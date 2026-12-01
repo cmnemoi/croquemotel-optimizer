@@ -43,6 +43,9 @@ export type PlanView = {
   valueAfter: number;
   /** Disagreements with the server, as the player sees them; empty when the driver cannot show any. */
   gaps: GapView[];
+  /** What the panel shows; absent when the driver has no panel. */
+  searchTimeShown?: boolean;
+  applyButton?: string | null;
   predictedSatisfactions: ReadonlyMap<string, number>;
 };
 

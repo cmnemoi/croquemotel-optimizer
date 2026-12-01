@@ -23,7 +23,9 @@ confiance au plan.
   sur deux drivers : `unit` (le core en mémoire) et `e2e` (le userscript dans
   le jeu d'un vrai serveur du remake, sous Chrome). La première fois, le remake est cloné et construit
   dans `.cache/` (quelques minutes).
-- `npm run test:fast` : la même chose, driver `unit` seulement (quelques secondes).
+- `npm run test:unit` : tous les tests sur le driver `unit` (quelques secondes) ;
+  `npm run test:e2e` : les scénarios sur le driver `e2e`. `npm test` enchaîne
+  les deux.
 - `npm run typecheck` : types.
 - `npm run build` : construit `dist/croquemotel-optimizer.user.js`.
 - `npm run test:mutation` : mutation testing (Stryker).

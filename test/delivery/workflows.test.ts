@@ -5,12 +5,15 @@ import { readFileSync } from "node:fs";
 const read = (path: string) => readFileSync(path, "utf8");
 
 /** @spec ci.main */
-test("CI checks types, runs the tests and builds the userscript on every push to main and every pull request", () => {
+test("CI checks types, runs the unit tests, then builds the userscript and runs the e2e tests on it, on every push to main and every pull request", () => {
   const ci = read(".github/workflows/ci.yml");
 
   assert.match(ci, /push:\s*\n\s*branches:\s*\[main\]/);
   assert.match(ci, /pull_request:/);
-  for (const step of ["npm ci", "npm run typecheck", "npm test", "npm run build"]) assert.ok(ci.includes(`run: ${step}`), step);
+  const steps = ["npm ci", "npm run typecheck", "npm run test:unit", "npm run test:e2e"].map(step => ci.indexOf(`run: ${step}`));
+  assert.ok(steps.every(position => position >= 0), "every step is there");
+  assert.deepEqual(steps, [...steps].sort((first, second) => first - second), "unit tests fail fast, before the e2e ones");
+  assert.match(JSON.parse(read("package.json")).scripts["test:e2e"], /^npm run build && /, "the e2e tests always run on a fresh build");
 });
 
 /** @spec cd.release */
@@ -43,5 +46,5 @@ test("CI runs every driver, with the remake cached by the file that pins its com
   assert.ok(ci.includes("${{ runner.temp }}/croquemotel\n"), "the remake is cached");
   assert.ok(ci.includes("!${{ runner.temp }}/croquemotel/parties"), "but not its database files");
   assert.ok(ci.includes("key: remake-${{ runner.os }}-${{ hashFiles('tools/remake.ts') }}"), "keyed by the file that pins the commit");
-  assert.ok(!ci.includes("DRIVERS="), "no driver is left out in CI");
+  assert.ok(ci.includes("run: npm run test:unit") && ci.includes("run: npm run test:e2e"), "both drivers run in CI");
 });

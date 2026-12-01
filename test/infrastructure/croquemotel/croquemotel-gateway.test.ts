@@ -105,6 +105,29 @@ test("a staff member, a forgotten item or a running construction keep a bedroom 
   assert.equal(snapshot.bedroom("12").forgottenItem, "radiator");
 });
 
+/** @spec panel.room-numbers */
+test("bedrooms are numbered like the game: a room at position -1 makes the first column -1", async () => {
+  const gateway = new CroquemotelGateway(serverWith(REAL.hotel, REAL.research).http);
+
+  await gateway.snapshot();
+
+  assert.equal(gateway.roomNumber("3761"), 101);
+  assert.equal(gateway.roomNumber("3755"), 103);
+  assert.equal(gateway.roomNumber("3756"), 104);
+  assert.equal(gateway.roomNumber("3759"), 204);
+});
+
+/** @spec panel.room-numbers */
+test("without any room at a negative position, the first column is 0", async () => {
+  const hotel = gameHotel({ rooms: [gameBedroom(10, { position: 0 }), gameBedroom(11, { position: 3 })] });
+  const gateway = new CroquemotelGateway(serverWith(hotel).http);
+
+  await gateway.snapshot();
+
+  assert.equal(gateway.roomNumber("10"), 101);
+  assert.equal(gateway.roomNumber("11"), 104);
+});
+
 /** @spec snapshot.server-time */
 test("dates are converted with the server's clock, whatever the browser's clock says", async () => {
   const twoHoursLater = new Date(SERVER_TIME + 2 * HOUR_MS).toISOString();

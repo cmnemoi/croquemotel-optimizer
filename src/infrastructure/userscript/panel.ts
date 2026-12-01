@@ -2,6 +2,8 @@ import type { ApplyResult } from "../../core/application/apply-plan.ts";
 import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import type { Action } from "../../core/domain/plan.ts";
+import { Duration } from "../../core/domain/values/duration.ts";
+import { applyLabel, searchTimeLabel } from "./wording.ts";
 
 /** What the panel needs from the rest of the userscript. */
 export type PanelServices = {
@@ -9,6 +11,7 @@ export type PanelServices = {
   applyPlan(plan: ProposedPlan): Promise<ApplyResult>;
   compareWithServer(): Promise<Gap[]>;
   guestName(guestId: string): string;
+  roomNumber(bedroomId: string): number;
   refreshGame(): Promise<void>;
 };
 
@@ -52,17 +55,23 @@ export function mountPanel(page: Document, services: PanelServices): void {
   const propose = async () => {
     show(text(page, "Calcul du meilleur plan…"));
     try {
-      const [plan, gaps] = await Promise.all([services.proposePlan(), services.compareWithServer()]);
-      showPlan(plan, gaps);
+      const started = performance.now();
+      const plan = await services.proposePlan();
+      const searchTime = Duration.between(started, performance.now());
+      showPlan(plan, await services.compareWithServer(), searchTime);
     } catch (failure) {
       show(warning(page, `Impossible de lire l'hôtel : ${messageOf(failure)}`));
     }
   };
 
-  const showPlan = (plan: ProposedPlan, gaps: Gap[]) => {
+  const showPlan = (plan: ProposedPlan, gaps: Gap[], searchTime: Duration) => {
     const content: Node[] = [
       text(page, `Valeur du séjour de tes clients : ${plan.valueBefore.amount} C€ → ${plan.valueAfter.amount} C€`),
-      text(page, plan.guaranteedOptimal ? "Plan optimal garanti." : "Meilleur plan trouvé dans le temps imparti.", "cmo-status"),
+      text(
+        page,
+        `${plan.guaranteedOptimal ? "Plan optimal garanti" : "Meilleur plan trouvé dans le temps imparti"}, ${searchTimeLabel(searchTime)}.`,
+        "cmo-status",
+      ),
     ];
     if (gaps.length > 0) content.push(gapsList(page, gaps, services));
     if (plan.actions.length === 0) {
@@ -71,7 +80,7 @@ export function mountPanel(page: Document, services: PanelServices): void {
     }
     const steps = page.createElement("ol");
     for (const action of plan.actions) steps.append(item(page, describe(action, plan, services)));
-    const apply = button(page, `Appliquer ces ${plan.actions.length} actions`);
+    const apply = button(page, applyLabel(plan.actions.length));
     apply.addEventListener("click", async () => {
       apply.disabled = true;
       apply.textContent = "Application en cours…";
@@ -88,7 +97,7 @@ export function mountPanel(page: Document, services: PanelServices): void {
       return show(warning(page, `Échec de l'application : ${messageOf(failure)}`));
     }
     if (result.kind === "outdated") {
-      showPlan(result.newPlan, await services.compareWithServer());
+      showPlan(result.newPlan, await services.compareWithServer(), Duration.ofMilliseconds(0));
       return panel.prepend(warning(page, "L'hôtel a changé depuis le calcul : voici le nouveau plan. Rien n'a été envoyé."));
     }
     await services.refreshGame();
@@ -106,11 +115,10 @@ export function mountPanel(page: Document, services: PanelServices): void {
 }
 
 function describe(action: Action, plan: ProposedPlan, services: PanelServices): string {
-  const bedroom = plan.basis.bedroom(action.bedroomId);
-  const where = `étage ${bedroom.floor}, place ${bedroom.position}`;
-  if (action.kind === "collect") return `Ramasser l'objet oublié (${where})`;
+  const where = `chambre ${services.roomNumber(action.bedroomId)}`;
+  if (action.kind === "collect") return `Ramasser l'objet oublié en ${where}`;
   const satisfaction = plan.predictedSatisfactions.get(action.guestId)?.value;
-  return `Placer ${services.guestName(action.guestId)} (${where}) → satisfaction ${satisfaction}/10`;
+  return `Placer ${services.guestName(action.guestId)} en ${where} → satisfaction ${satisfaction}/10`;
 }
 
 function gapsList(page: Document, gaps: Gap[], services: PanelServices): Node {

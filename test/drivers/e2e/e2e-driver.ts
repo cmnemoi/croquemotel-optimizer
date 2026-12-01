@@ -16,7 +16,7 @@ import { browser, userscriptSource } from "./browser.ts";
 
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
-const WHERE = /\(étage (-?\d+), place (-?\d+)\)/;
+const ROOM = /en chambre (\d+)/;
 
 /**
  * The e2e driver plays the scenarios like a player: the built userscript runs
@@ -177,16 +177,18 @@ export class E2eDriver implements HotelDriver {
       valueBefore: Number(values[1]),
       valueAfter: Number(values[2]),
       gaps: gapLines.map(gapFrom),
+      searchTimeShown: /calculé en (moins d'1 ms|\d+ ms|\d+,\d s)/.test(text),
+      applyButton: (await page.locator(`${PANEL} button`).allInnerTexts())[0] ?? null,
       predictedSatisfactions,
     };
   }
 
   #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
-    const where = WHERE.exec(step);
-    if (!where) throw new Error(`Unreadable step: ${step}`);
-    const room = this.#server.bedroomAliasAt(Number(where[1]), Number(where[2]));
+    const number = ROOM.exec(step);
+    if (!number) throw new Error(`Unreadable step: ${step}`);
+    const room = this.#server.bedroomAliasNumbered(Number(number[1]));
     if (step.startsWith("Ramasser")) return { kind: "collect", room };
-    const placement = /^Placer (.+) \(étage .*satisfaction (\d+)\/10$/.exec(step);
+    const placement = /^Placer (.+) en chambre \d+ → satisfaction (\d+)\/10$/.exec(step);
     if (!placement) throw new Error(`Unreadable step: ${step}`);
     predictedSatisfactions.set(placement[1]!, Number(placement[2]));
     return { kind: "assign", guest: placement[1]!, room };

@@ -32,6 +32,14 @@ export class OptimizerDsl {
     assert.deepEqual(this.#proposed().gaps, [{ guest, ...gap }], "gaps with the server shown to the player");
   }
 
+  async thenSearchTimeIsShown(): Promise<void> {
+    assert.equal(this.#proposed().searchTimeShown, true, "the panel should say how long the search took");
+  }
+
+  async thenApplyButtonSays(label: string): Promise<void> {
+    assert.equal(this.#proposed().applyButton, label, "label of the apply button");
+  }
+
   async thenNoGapIsShown(): Promise<void> {
     assert.deepEqual(this.#proposed().gaps, [], "no gap with the server should be shown");
   }

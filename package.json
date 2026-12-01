@@ -13,11 +13,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test --test-timeout=60000 --test-global-setup=test/support/global-setup.ts \"test/**/*.test.ts\"",
+    "test": "npm run test:unit && npm run test:e2e",
     "typecheck": "tsc --noEmit",
     "test:mutation": "DRIVERS=unit stryker run",
     "build": "node tools/build-userscript.ts",
-    "test:fast": "DRIVERS=unit npm test"
+    "test:unit": "DRIVERS=unit node --test --test-timeout=60000 \"test/**/*.test.ts\"",
+    "test:e2e": "npm run build && DRIVERS=e2e node --test --test-timeout=60000 --test-force-exit --test-global-setup=test/support/global-setup.ts \"test/scenarios/*.test.ts\""
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",

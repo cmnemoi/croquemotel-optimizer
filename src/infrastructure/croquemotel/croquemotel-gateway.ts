@@ -7,6 +7,7 @@ import type { Action } from "../../core/domain/plan.ts";
 import { ResearchBonuses } from "../../core/domain/research.ts";
 import { Stay } from "../../core/domain/stay.ts";
 import { Damage } from "../../core/domain/values/damage.ts";
+import { Duration } from "../../core/domain/values/duration.ts";
 import { Effects } from "../../core/domain/values/effects.ts";
 import { GameHour } from "../../core/domain/values/game-hour.ts";
 import { HotelLevel } from "../../core/domain/values/hotel-level.ts";
@@ -55,6 +56,7 @@ export const EQUIPMENT: Readonly<Record<string, Equipment>> = {
 export class CroquemotelGateway implements HotelGateway {
   readonly #http: Http;
   readonly #guestNames = new Map<string, string>();
+  readonly #roomNumbers = new Map<string, number>();
 
   constructor(http: Http) {
     this.#http = http;
@@ -97,6 +99,10 @@ export class CroquemotelGateway implements HotelGateway {
           : [],
       ),
     );
+    const firstColumn = Math.min(0, ...game.floors.flatMap(floor => floor.rooms.map(room => room.position)));
+    for (const floor of game.floors) {
+      for (const room of floor.rooms) this.#roomNumbers.set(String(room.id), floor.level * 100 + (room.position - firstColumn) + 1);
+    }
     for (const guest of [...(game.waitingList ?? []), ...game.floors.flatMap(floor => floor.rooms.flatMap(room => room.guest ?? []))]) {
       if (guest.name) this.#guestNames.set(String(guest.id), guest.name);
     }
@@ -106,6 +112,17 @@ export class CroquemotelGateway implements HotelGateway {
   /** The name the game shows for a guest seen in the last read, for the player's eyes only. */
   guestName(guestId: string): string {
     return this.#guestNames.get(guestId) ?? `client ${guestId}`;
+  }
+
+  /**
+   * The number the game shows for a bedroom seen in the last read — `_Room.getNumber`.
+   *
+   * @spec panel.room-numbers
+   */
+  roomNumber(bedroomId: string): number {
+    const number = this.#roomNumbers.get(bedroomId);
+    if (number === undefined) throw new Error(`No bedroom ${bedroomId} in the last read`);
+    return number;
   }
 
   /** @spec apply.sequential @spec apply.stop-on-failure */
@@ -142,8 +159,8 @@ class ServerClock {
   }
 
   at(isoDate: string): GameHour {
-    const elapsedMs = Date.parse(isoDate) - this.#gameTime.serverTime;
-    return this.now().plusHours(elapsedMs / this.#gameTime.hourMs);
+    const sinceServerRead = Duration.between(this.#gameTime.serverTime, Date.parse(isoDate));
+    return this.now().plusHours(sinceServerRead.dividedBy(Duration.ofMilliseconds(this.#gameTime.hourMs)));
   }
 }
 

@@ -82,6 +82,11 @@ ne se confondent donc jamais.
   - E : `NaN` et l'infini refusés.
 - `{#value.hotel-level}` `HotelLevel` : entier à partir de 1 ; il sait s'il
   est au plus d'un niveau donné.
+- `{#value.duration}` `Duration` : un écart de temps réel, en millisecondes.
+  Il peut être négatif, pour un instant déjà passé. Il se compare, et se
+  divise par un autre (combien d'heures de jeu dans un écart réel).
+  - S : entre 10 000 et 12 500 ms → 2,5 s.
+  - E : `NaN` et l'infini refusés.
 - `{#value.probability}` `Probability` : réel de 0 à 1.
 - `{#value.effects}` `Effects` : ensemble d'effets parmi voisinage, humidité,
   chaleur, bruit, odeurs, nourriture ; il se lit depuis le masque de bits du
@@ -388,6 +393,15 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   liste des actions avec la satisfaction prévue de chaque client concerné, le
   statut de la recherche, les écarts avec le serveur, et le bouton
   « Appliquer ».
+- `{#panel.room-numbers}` Le panneau nomme chaque chambre par le numéro que le
+  jeu affiche : étage × 100 + (position − première colonne) + 1, où la
+  première colonne est la plus petite position de toutes les pièces de
+  l'hôtel, plafonnée à 0 (`_Room.getNumber`).
+  - B : une pièce en position −1 → la position 2 de l'étage 1 est la 104.
+- `{#panel.search-time}` Le panneau dit en combien de temps le plan a été
+  calculé : en millisecondes sous une seconde, en secondes au-delà.
+- `{#panel.apply-label}` Le bouton dit « Appliquer cette action » pour une
+  action, « Appliquer ces N actions » au-delà.
 - `{#panel.settings}` Réglages : taux C€/jeton, budget de temps, plafond de
   déménagements. Ils sont gardés d'une visite à l'autre.
 
@@ -421,8 +435,9 @@ scenarioTest("a liked effect from one neighbour adds 2", async ({ hotel }) => {
 ```
 
 `scenarioTest` enregistre chaque scénario une fois par driver, comme un test
-paramétré. `npm test` lance les deux drivers ; `npm run test:fast` (ou
-`DRIVERS=unit npm test`) seulement le driver unitaire.
+paramétré. `npm run test:unit` lance tous les tests sur le driver `unit`,
+`npm run test:e2e` les scénarios sur le driver `e2e` ; `npm test` enchaîne les
+deux, comme la CI : les tests unitaires échouent vite, avant les e2e.
 
 | Driver | Ce qu'il exerce | Vitesse |
 |---|---|---|
@@ -437,8 +452,9 @@ panneau) le dit, et l'autre driver l'ignore en affichant pourquoi.
 ## Intégration et livraison continues
 
 - `{#ci.main}` GitHub Actions, développement trunk-based. À chaque push sur
-  `main` et sur chaque pull request : types, `npm test` sur tous les drivers,
-  puis build du userscript.
+  `main` et sur chaque pull request : types, tests unitaires, puis build du
+  userscript et tests e2e sur ce build. Un test unitaire en échec arrête la CI
+  avant les e2e ; les e2e testent toujours le fichier qui sera publié.
 - `{#ci.deep-cache}` Avant les tests, le remake est cloné à un commit fixé,
   installé et construit, une seule fois ; la CI le met en cache (clé = le
   fichier qui fixe le commit). PostgreSQL embarqué (`embedded-postgres`) et le

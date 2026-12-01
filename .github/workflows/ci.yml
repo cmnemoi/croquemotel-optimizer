@@ -20,6 +20,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
       - run: echo "REMAKE_DIR=$RUNNER_TEMP/croquemotel" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
@@ -27,9 +29,7 @@ jobs:
             ${{ runner.temp }}/croquemotel
             !${{ runner.temp }}/croquemotel/parties
           key: remake-${{ runner.os }}-${{ hashFiles('tools/remake.ts') }}
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         with:
           name: croquemotel-optimizer.user.js

@@ -3,6 +3,7 @@ import type { ResearchLevels } from "../../../src/core/domain/research.ts";
 import type { Http } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import type { GameHotel } from "../../../src/infrastructure/croquemotel/game-format.ts";
 import { NOON } from "../../dsl/hotel-dsl.ts";
+import { Duration } from "../../../src/core/domain/values/duration.ts";
 import type { Sandbox } from "./sandbox.ts";
 import type { BedroomDeclaration, GuestDeclaration, WaitingGuestDeclaration } from "../../dsl/hotel-driver.ts";
 import { gameEquipment, gameMask, gameType, talentRows } from "./sandbox-rows.ts";
@@ -114,7 +115,15 @@ export class SandboxHotel {
     await this.#pendingArrival;
   }
 
-  /** The alias of the declared bedroom at this place, as the panel describes it. */
+  /** The alias of the declared bedroom the game shows under this number. */
+  bedroomAliasNumbered(number: number): string {
+    const positions = [LOBBY_POSITION, ...[...this.#declared.bedrooms.values()].map(bedroom => bedroom.position)];
+    const firstColumn = Math.min(0, ...positions);
+    const floor = Math.floor(number / 100);
+    return this.bedroomAliasAt(floor, (number % 100) - 1 + firstColumn);
+  }
+
+  /** The alias of the declared bedroom at this place. */
   bedroomAliasAt(floor: number, position: number): string {
     const found = [...this.#declared.bedrooms].find(([, bedroom]) => bedroom.floor === floor && bedroom.position === position);
     if (!found) throw new Error(`No declared bedroom at floor ${floor}, position ${position}`);
@@ -227,11 +236,11 @@ export class SandboxHotel {
 
   /** The sandbox's game hour now: its clock started at noon of day 5000 and runs a hundred times slower than real time. */
   #nowHours(): number {
-    return (Date.now() - this.#sandbox.epochMs) / this.#sandbox.hourMs;
+    return Duration.between(this.#sandbox.epochMs, Date.now()).dividedBy(this.#sandbox.gameHour);
   }
 
   #dateAt(gameHours: number): Date {
-    return new Date(this.#sandbox.epochMs + gameHours * this.#sandbox.hourMs);
+    return new Date(this.#sandbox.epochMs + gameHours * this.#sandbox.gameHour.milliseconds);
   }
 
   async #withDatabase<Result>(work: (client: pg.Client) => Promise<Result>): Promise<Result> {

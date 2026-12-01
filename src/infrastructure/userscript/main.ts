@@ -1,17 +1,18 @@
 import { applyPlan } from "../../core/application/apply-plan.ts";
 import { compareWithServer } from "../../core/application/compare-with-server.ts";
 import { proposePlan } from "../../core/application/propose-plan.ts";
+import { Duration } from "../../core/domain/values/duration.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { browserHttp } from "./browser-http.ts";
 import { mountPanel } from "./panel.ts";
 
 /** Search budget until the Web Worker and the settings arrive. */
-const SEARCH_BUDGET_MS = 2000;
+const SEARCH_BUDGET = Duration.ofSeconds(2);
 
 type NuxtWindow = Window & { $nuxt?: { $store?: { dispatch(action: string): Promise<unknown> } } };
 
 function withinBudget() {
-  const deadline = Date.now() + SEARCH_BUDGET_MS;
+  const deadline = Date.now() + SEARCH_BUDGET.milliseconds;
   return { isOutOfTime: () => Date.now() > deadline };
 }
 
@@ -35,5 +36,6 @@ mountPanel(document, {
   applyPlan: plan => applyPlan(gateway, plan, withinBudget()),
   compareWithServer: () => compareWithServer(gateway),
   guestName: guestId => gateway.guestName(guestId),
+  roomNumber: bedroomId => gateway.roomNumber(bedroomId),
   refreshGame,
 });

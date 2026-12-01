@@ -2,7 +2,7 @@ import { scenarioTest, type ScenarioOptions } from "../dsl/scenario.ts";
 
 const ON_SCREEN: ScenarioOptions = { onlyOn: ["e2e"], because: "only the userscript has a panel on screen" };
 
-/** @spec panel.open @spec panel.content */
+/** @spec panel.open @spec panel.content @spec panel.room-numbers @spec panel.search-time @spec panel.apply-label */
 scenarioTest("the panel shows the stay value before and after, and each placement with its predicted satisfaction", ON_SCREEN, async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
@@ -17,6 +17,20 @@ scenarioTest("the panel shows the stay value before and after, and each placemen
   await optimizer.thenPredictedSatisfactionIs("Bob", 5);
   await optimizer.thenPlanIsGuaranteedOptimal();
   await optimizer.thenNoGapIsShown();
+  await optimizer.thenSearchTimeIsShown();
+  await optimizer.thenApplyButtonSays("Appliquer cette action");
+});
+
+/** @spec panel.room-numbers */
+scenarioTest("a bedroom left of the first column shifts every room number, like in the game", ON_SCREEN, async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("West", { floor: 1, position: -1 });
+  hotel.hasBedroom("C", { floor: 1, position: 2 });
+  hotel.hasLodgedGuest("Alice", { room: "West" });
+  hotel.hasWaitingGuest("Bob");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanPlaces("Bob", "C");
 });
 
 /** @spec apply.confirm @spec apply.refresh */
