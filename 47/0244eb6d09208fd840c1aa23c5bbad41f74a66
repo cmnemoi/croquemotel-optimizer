@@ -1,0 +1,72 @@
+test/dsl/hotel-dsl.ts
+  s_cba66028a384e7::t_f04bbdf4de5847 3,5-18,26,31-34,44-52,56-60
+  s_cba66028a384e7::t_208ccd0c7462ee 61,63-76
+  s_cba66028a384e7::t_e6b4cc95379a44 62
+test/drivers/in-memory-driver.ts
+  s_cba66028a384e7::t_208ccd0c7462ee 2-3,13,30-32,81-93,95-96,99-105,109-114,124-137
+  s_cba66028a384e7::t_fabcc1d9353497 4,8-12,14-21,26-27,29,34-36,55-57,64-70,74,78-80,94,107-108,116-123,138-153
+  s_cba66028a384e7::t_91a9348c5f639a 33,115
+test/dsl/hotel-driver.ts
+  s_cba66028a384e7::t_208ccd0c7462ee 42-46,58-61
+  s_cba66028a384e7::t_f04bbdf4de5847 10-13,16,28-41,49,54,57
+src/core/application/propose-plan.ts
+  s_cba66028a384e7::t_c8c7bcf286cb32 1-30
+src/core/application/apply-plan.ts
+  s_cba66028a384e7::t_208ccd0c7462ee 1-34
+docs/plan.md
+  s_cba66028a384e7::t_5d00e1fadedbb8 17,92-135,140-141,144-146,149,151,153,155,158-160,171,188,206,231,236,265-266,268
+test/scenarios/plan.test.ts
+  s_cba66028a384e7::t_e3c387cf214c9d 1-208
+src/core/domain/satisfaction.ts
+  s_cba66028a384e7::t_c8c7bcf286cb32 3,93
+src/core/domain/objective.ts
+  s_cba66028a384e7::t_1ae367eb5566da 1-47
+src/core/domain/rooms.ts
+  s_cba66028a384e7::t_1ae367eb5566da 1-12
+src/core/domain/hotel.ts
+  s_cba66028a384e7::t_208ccd0c7462ee 86-91
+  s_cba66028a384e7::t_1ae367eb5566da 35-37,40,63-66,79-80,84
+test/dsl/optimizer-dsl.ts
+  s_cba66028a384e7::t_f04bbdf4de5847 1,3-7,9-15,38-74
+  s_cba66028a384e7::t_208ccd0c7462ee 2,8,16-37
+test/dsl/scenario.ts
+  s_cba66028a384e7::t_f04bbdf4de5847 2,6,9-10
+src/core/domain/search.ts
+  s_cba66028a384e7::t_c8c7bcf286cb32 1-120
+src/core/domain/stay.ts
+  s_cba66028a384e7::t_1ae367eb5566da 1-19
+test/support/random-hotels.ts
+  s_cba66028a384e7::t_234065d452f0d2 1-72
+src/core/domain/plan.ts
+  s_cba66028a384e7::t_1ae367eb5566da 1-4,10-35
+  s_cba66028a384e7::t_2ecafe2367e0c1 5-9
+test/drivers/in-memory-gateway.ts
+  s_cba66028a384e7::t_fabcc1d9353497 1-12,14-18,28-40,43-60
+  s_cba66028a384e7::t_208ccd0c7462ee 13,19-27,41-42
+test/core/domain/plan-replay.test.ts
+  s_cba66028a384e7::t_8391dd67f06e58 1-21
+test/scenarios/apply.test.ts
+  s_cba66028a384e7::t_8391dd67f06e58 1-53
+src/core/application/hotel-gateway.ts
+  s_cba66028a384e7::t_c8c7bcf286cb32 2,4,7-8
+test/core/domain/search.test.ts
+  s_cba66028a384e7::t_234065d452f0d2 1-81
+src/core/domain/layout.ts
+  s_cba66028a384e7::t_c8c7bcf286cb32 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "470244eb6d09208fd840c1aa23c5bbad41f74a66",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
