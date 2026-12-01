@@ -1,8 +1,8 @@
-export type DriverName = "in-memory" | "croquemotel" | "userscript";
+export type DriverName = "unit" | "e2e";
 
-const ALL_DRIVERS: readonly DriverName[] = ["in-memory", "croquemotel", "userscript"];
+const ALL_DRIVERS: readonly DriverName[] = ["unit", "e2e"];
 
-/** Every driver by default; `DRIVERS=in-memory` (comma-separated) restricts a run. */
+/** Every driver by default; `DRIVERS=unit` (comma-separated) restricts a run. */
 export function activeDrivers(): DriverName[] {
   const chosen = process.env.DRIVERS?.split(",").map(name => name.trim());
   if (!chosen) return [...ALL_DRIVERS];

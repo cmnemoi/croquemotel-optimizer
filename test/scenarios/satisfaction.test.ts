@@ -272,7 +272,7 @@ scenarioTest("bonuses already received add up", async ({ hotel }) => {
 });
 
 /** @spec satisfaction.research-bonus */
-scenarioTest("the research satisfaction bonus adds to every guest", { onlyOn: ["in-memory"], because: "no talent of the remake grants satisfaction_bonus" }, async ({ hotel }) => {
+scenarioTest("the research satisfaction bonus adds to every guest", { onlyOn: ["unit"], because: "no talent of the remake grants satisfaction_bonus" }, async ({ hotel }) => {
   hotel.hasResearch({ satisfactionBonus: 1 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });

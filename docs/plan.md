@@ -197,8 +197,9 @@ Apache-2.0.
 
 ## Lot 6 — Drivers profonds ✅
 
-**Bilan.** `npm test` enregistre chaque scénario une fois par driver
-(`in-memory`, `croquemotel`, `userscript`) : 347 tests en ~35 s. Le remake est
+**Bilan.** `npm test` enregistre chaque scénario une fois par driver :
+`unit` (le core en mémoire) et `e2e` (le userscript dans le vrai jeu, sous
+Chrome, contre un vrai serveur du remake). Le remake est
 préparé une fois (`--test-global-setup`) ; chaque fichier de test a son bac à
 sable (port et base à lui) et son Chrome. Les règles du panneau ont enfin leurs
 scénarios.

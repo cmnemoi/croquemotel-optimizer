@@ -16,7 +16,7 @@ scenarioTest("applying a plan puts every guest where the plan said", async ({ ho
 });
 
 /** @spec apply.stop-on-failure @spec apply.sequential */
-scenarioTest("when the game refuses the second action, the third is never sent", { onlyOn: ["in-memory"], because: "the real game cannot be told to refuse one precise placement" }, async ({ hotel, optimizer }) => {
+scenarioTest("when the game refuses the second action, the third is never sent", { onlyOn: ["unit"], because: "the real game cannot be told to refuse one precise placement" }, async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });
   hotel.hasBedroom("E", { floor: 1, position: 4 });

@@ -10,8 +10,8 @@ import type {
   PlanView,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
-import { CroquemotelDriver } from "../croquemotel/croquemotel-driver.ts";
-import type { Sandbox } from "../croquemotel/sandbox.ts";
+import { SandboxHotel } from "./sandbox-hotel.ts";
+import type { Sandbox } from "./sandbox.ts";
 import { browser, userscriptSource } from "./browser.ts";
 
 const PANEL = "#cmo-panel";
@@ -19,24 +19,23 @@ const STILL_COMPUTING = "Calcul du meilleur plan";
 const WHERE = /\(étage (-?\d+), place (-?\d+)\)/;
 
 /**
- * Plays the scenarios like a player: the built userscript runs in the game,
- * in Chrome, against a real server; plans are read on the panel and applied
- * with its button. The hotel itself is set up and read like the croquemotel
- * driver does.
+ * The e2e driver plays the scenarios like a player: the built userscript runs
+ * in the game, in the installed Chrome, against a real server of the remake;
+ * plans are read on the panel and applied with its button.
  *
  * @spec panel.open
  * @spec panel.content
  * @spec apply.confirm
  */
-export class UserscriptDriver implements HotelDriver {
-  readonly #server: CroquemotelDriver;
+export class E2eDriver implements HotelDriver {
+  readonly #server: SandboxHotel;
   readonly #sandbox: Sandbox;
   readonly #announced = new Map<string, number>();
   #page: Page | null = null;
 
   constructor(sandbox: Sandbox) {
     this.#sandbox = sandbox;
-    this.#server = new CroquemotelDriver(sandbox);
+    this.#server = new SandboxHotel(sandbox);
   }
 
   declareTime(time: { day: number; hour: number }): void {

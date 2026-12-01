@@ -1,9 +1,8 @@
 import { after, test } from "node:test";
-import { CroquemotelDriver } from "../drivers/croquemotel/croquemotel-driver.ts";
-import { sandbox, stopSandbox } from "../drivers/croquemotel/sandbox.ts";
-import { InMemoryDriver } from "../drivers/in-memory-driver.ts";
-import { closeBrowser } from "../drivers/userscript/browser.ts";
-import { UserscriptDriver } from "../drivers/userscript/userscript-driver.ts";
+import { closeBrowser } from "../drivers/e2e/browser.ts";
+import { E2eDriver } from "../drivers/e2e/e2e-driver.ts";
+import { sandbox, stopSandbox } from "../drivers/e2e/sandbox.ts";
+import { UnitDriver } from "../drivers/unit/unit-driver.ts";
 import { activeDrivers, type DriverName } from "./drivers.ts";
 import { HotelDsl } from "./hotel-dsl.ts";
 import type { HotelDriver } from "./hotel-driver.ts";
@@ -11,13 +10,12 @@ import { OptimizerDsl } from "./optimizer-dsl.ts";
 
 export type Scenario = { hotel: HotelDsl; optimizer: OptimizerDsl };
 
-/** Some scenarios need what only some drivers can do; they say why they skip the others. */
+/** Some scenarios need what only one driver can do; they say why they skip the other. */
 export type ScenarioOptions = { onlyOn: DriverName[]; because: string };
 
 const CREATE_DRIVER: Record<DriverName, () => Promise<HotelDriver>> = {
-  "in-memory": async () => new InMemoryDriver(),
-  croquemotel: async () => new CroquemotelDriver(await sandbox()),
-  userscript: async () => new UserscriptDriver(await sandbox()),
+  unit: async () => new UnitDriver(),
+  e2e: async () => new E2eDriver(await sandbox()),
 };
 
 after(async () => {
@@ -27,8 +25,8 @@ after(async () => {
 
 /**
  * Registers the scenario once per active driver, like a parametrized test:
- * the same business steps run in memory, against a real server, and in the
- * userscript.
+ * the same business steps run on the core in memory (unit) and on the
+ * userscript in the real game (e2e).
  */
 export function scenarioTest(name: string, body: (scenario: Scenario) => Promise<void>): void;
 export function scenarioTest(name: string, options: ScenarioOptions, body: (scenario: Scenario) => Promise<void>): void;

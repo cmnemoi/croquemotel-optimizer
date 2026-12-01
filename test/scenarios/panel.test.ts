@@ -1,6 +1,6 @@
 import { scenarioTest, type ScenarioOptions } from "../dsl/scenario.ts";
 
-const ON_SCREEN: ScenarioOptions = { onlyOn: ["userscript"], because: "only the userscript has a panel on screen" };
+const ON_SCREEN: ScenarioOptions = { onlyOn: ["e2e"], because: "only the userscript has a panel on screen" };
 
 /** @spec panel.open @spec panel.content */
 scenarioTest("the panel shows the stay value before and after, and each placement with its predicted satisfaction", ON_SCREEN, async ({ hotel, optimizer }) => {

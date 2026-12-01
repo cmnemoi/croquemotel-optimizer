@@ -83,7 +83,7 @@ scenarioTest("a guest pays every midnight and once more on departure", async ({ 
 });
 
 /** @spec stay.payments */
-scenarioTest("a lodged guest who leaves this morning has one payment left", { onlyOn: ["in-memory"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
+scenarioTest("a lodged guest who leaves this morning has one payment left", { onlyOn: ["unit"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
   hotel.isAt({ hour: 8 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 0 });
@@ -94,7 +94,7 @@ scenarioTest("a lodged guest who leaves this morning has one payment left", { on
 });
 
 /** @spec stay.payments */
-scenarioTest("a lodged guest who leaves in two nights has three payments left", { onlyOn: ["in-memory"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
+scenarioTest("a lodged guest who leaves in two nights has three payments left", { onlyOn: ["unit"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
   hotel.isAt({ hour: 23 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 2 });

@@ -1,18 +1,18 @@
-import { assessHotel } from "../../src/core/application/assess-hotel.ts";
-import { applyPlan } from "../../src/core/application/apply-plan.ts";
-import { proposePlan, type ProposedPlan } from "../../src/core/application/propose-plan.ts";
-import { Bedroom } from "../../src/core/domain/bedroom.ts";
-import type { Action } from "../../src/core/domain/plan.ts";
-import { Guest } from "../../src/core/domain/guest.ts";
-import { Hotel } from "../../src/core/domain/hotel.ts";
-import { ResearchBonuses, type ResearchLevels } from "../../src/core/domain/research.ts";
-import { Damage } from "../../src/core/domain/values/damage.ts";
-import { Stay } from "../../src/core/domain/stay.ts";
-import { Effects } from "../../src/core/domain/values/effects.ts";
-import { GameHour } from "../../src/core/domain/values/game-hour.ts";
-import { HotelLevel } from "../../src/core/domain/values/hotel-level.ts";
-import { RoomLevel } from "../../src/core/domain/values/room-level.ts";
-import { NO_RESEARCH, NOON } from "../dsl/hotel-dsl.ts";
+import { assessHotel } from "../../../src/core/application/assess-hotel.ts";
+import { applyPlan } from "../../../src/core/application/apply-plan.ts";
+import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
+import { Bedroom } from "../../../src/core/domain/bedroom.ts";
+import type { Action } from "../../../src/core/domain/plan.ts";
+import { Guest } from "../../../src/core/domain/guest.ts";
+import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { ResearchBonuses, type ResearchLevels } from "../../../src/core/domain/research.ts";
+import { Damage } from "../../../src/core/domain/values/damage.ts";
+import { Stay } from "../../../src/core/domain/stay.ts";
+import { Effects } from "../../../src/core/domain/values/effects.ts";
+import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
+import { HotelLevel } from "../../../src/core/domain/values/hotel-level.ts";
+import { RoomLevel } from "../../../src/core/domain/values/room-level.ts";
+import { NO_RESEARCH, NOON } from "../../dsl/hotel-dsl.ts";
 import type {
   BedroomDeclaration,
   GuestDeclaration,
@@ -22,14 +22,14 @@ import type {
   PlannedAction,
   PlanView,
   WaitingGuestDeclaration,
-} from "../dsl/hotel-driver.ts";
+} from "../../dsl/hotel-driver.ts";
 import { InMemoryHotelGateway } from "./in-memory-gateway.ts";
 
 const HOURS_PER_DAY = 24;
 const CHECKOUT_HOUR = 10;
 
-/** Runs the core directly, with a hotel held in memory. Aliases are used as ids. */
-export class InMemoryDriver implements HotelDriver {
+/** The unit driver: runs the core directly, with a hotel held in memory. Aliases are used as ids. */
+export class UnitDriver implements HotelDriver {
   readonly #bedrooms = new Map<string, Bedroom>();
   readonly #waitingGuests: Guest[] = [];
   #now = NOON.day * HOURS_PER_DAY + NOON.hour;

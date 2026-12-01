@@ -1,21 +1,10 @@
 import pg from "pg";
-import { applyPlan } from "../../../src/core/application/apply-plan.ts";
-import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
-import type { Action } from "../../../src/core/domain/plan.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
-import { CroquemotelGateway, type Http } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
+import type { Http } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import type { GameHotel } from "../../../src/infrastructure/croquemotel/game-format.ts";
 import { NOON } from "../../dsl/hotel-dsl.ts";
 import type { Sandbox } from "./sandbox.ts";
-import type {
-  ApplicationView,
-  BedroomDeclaration,
-  GuestDeclaration,
-  HotelDriver,
-  PlannedAction,
-  PlanView,
-  WaitingGuestDeclaration,
-} from "../../dsl/hotel-driver.ts";
+import type { BedroomDeclaration, GuestDeclaration, WaitingGuestDeclaration } from "../../dsl/hotel-driver.ts";
 import { gameEquipment, gameMask, gameType, talentRows } from "./sandbox-rows.ts";
 
 const HOTEL_ID = 1;
@@ -31,20 +20,18 @@ type Declared = {
 };
 
 /**
- * Runs the scenarios against a real server of the remake: the hotel is
- * written straight into its database, then read and changed through the real
- * gateway; satisfactions and gains are the server's own.
+ * The e2e driver's hotel: written straight into the database of a real
+ * server of the remake, and read back from that server, whose satisfactions
+ * and gains are the ones expected.
  */
-export class CroquemotelDriver implements HotelDriver {
+export class SandboxHotel {
   readonly #declared: Declared = { bedrooms: new Map(), lodged: new Map(), waiting: new Map() };
   #level = 1;
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
   #nextId = 1000;
   #written = false;
-  #lastPlan: ProposedPlan | null = null;
   readonly #sandbox: Sandbox;
   readonly #http: Http;
-  readonly #gateway: CroquemotelGateway;
 
   constructor(sandbox: Sandbox) {
     this.#sandbox = sandbox;
@@ -54,7 +41,6 @@ export class CroquemotelDriver implements HotelDriver {
         body: init?.body,
         headers: { Origin: sandbox.url, ...(init?.body ? { "Content-Type": "application/json" } : {}) },
       });
-    this.#gateway = new CroquemotelGateway(this.#http);
   }
 
   declareTime(time: { day: number; hour: number }): void {
@@ -106,39 +92,6 @@ export class CroquemotelDriver implements HotelDriver {
     return room ? this.#bedroomAlias(String(room.id)) : null;
   }
 
-  async roomShownByGameOf(): Promise<string | null> {
-    throw new Error("Only the userscript driver shows the game on screen");
-  }
-
-  makeServerAnnounce(): void {
-    throw new Error("Only the userscript driver can make the server announce a figure");
-  }
-
-  async applyLastPlanWithDoubleClick(): Promise<ApplicationView> {
-    throw new Error("Only the userscript driver has a button to click");
-  }
-
-  async proposePlan(): Promise<PlanView> {
-    await this.#write();
-    this.#lastPlan = await proposePlan(this.#gateway, { isOutOfTime: () => false });
-    return this.#planView(this.#lastPlan);
-  }
-
-  async applyLastPlan(): Promise<ApplicationView> {
-    if (!this.#lastPlan) throw new Error("No plan to apply");
-    await this.#pendingArrival;
-    const result = await applyPlan(this.#gateway, this.#lastPlan, { isOutOfTime: () => false });
-    if (result.kind === "applied") return result;
-    if (result.kind === "outdated") return { kind: "outdated", newPlan: this.#planView(result.newPlan) };
-    if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");
-    return {
-      kind: "refused",
-      done: result.done.map(action => this.#plannedAction(action)),
-      refusedGuest: this.#guestAlias(result.refused.guestId),
-      reason: result.reason,
-    };
-  }
-
   async #serverFigures(guestAlias: string): Promise<{ satisfaction: number; gain: number }> {
     const room = (await this.#gameHotel()).floors.flatMap(floor => floor.rooms).find(candidate => candidate.guest?.name === guestAlias);
     if (room?.satisfaction === undefined || room.gain === undefined) throw new Error(`The server shows no figures for ${guestAlias}`);
@@ -151,32 +104,8 @@ export class CroquemotelDriver implements HotelDriver {
     return (await (await this.#http("/api/hotel")).json()) as never;
   }
 
-  #planView(plan: ProposedPlan): PlanView {
-    return {
-      actions: plan.actions.map(action => this.#plannedAction(action)),
-      guaranteedOptimal: plan.guaranteedOptimal,
-      valueBefore: plan.valueBefore.amount,
-      valueAfter: plan.valueAfter.amount,
-      gaps: [],
-      predictedSatisfactions: new Map(
-        [...plan.predictedSatisfactions].map(([guestId, satisfaction]) => [this.#guestAlias(guestId), satisfaction.value]),
-      ),
-    };
-  }
-
-  #plannedAction(action: Action): PlannedAction {
-    return action.kind === "collect"
-      ? { kind: "collect", room: this.#bedroomAlias(action.bedroomId) }
-      : { kind: "assign", guest: this.#guestAlias(action.guestId), room: this.#bedroomAlias(action.bedroomId) };
-  }
-
   #bedroomAlias(bedroomId: string): string {
     return [...this.#declared.bedrooms].find(([, bedroom]) => String(bedroom.id) === bedroomId)?.[0] ?? `room ${bedroomId}`;
-  }
-
-  #guestAlias(guestId: string): string {
-    const all = [...this.#declared.lodged, ...this.#declared.waiting];
-    return all.find(([, guest]) => String(guest.id) === guestId)?.[0] ?? `guest ${guestId}`;
   }
 
   /** Writes the declared hotel into the sandbox's database, once, before the first read. */

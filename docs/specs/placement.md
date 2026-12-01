@@ -421,18 +421,18 @@ scenarioTest("a liked effect from one neighbour adds 2", async ({ hotel }) => {
 ```
 
 `scenarioTest` enregistre chaque scénario une fois par driver, comme un test
-paramétré. `npm test` lance tous les drivers ; `npm run test:fast` (ou
-`DRIVERS=in-memory npm test`) seulement le driver en mémoire.
+paramétré. `npm test` lance les deux drivers ; `npm run test:fast` (ou
+`DRIVERS=unit npm test`) seulement le driver unitaire.
 
-| Driver | Ce qu'il exerce | Mise en place | Vitesse |
-|---|---|---|---|
-| `in-memory` | core + cas d'usage, `HotelGateway` en mémoire qui refuse les actions invalides comme le serveur | en mémoire | ms |
-| `croquemotel` | core + vrai `HotelGateway` HTTP contre le remake local (bac à sable, `DEV_AUTH=1`, horloge figée à midi) ; les satisfactions et les gains attendus sont ceux du serveur | écriture directe en base du bac à sable | ~0,1 s |
-| `userscript` | le userscript construit, dans le jeu local, sous le Chrome installé (Playwright) : « Optimiser », lecture du panneau, « Appliquer » | comme `croquemotel` | ~0,6 s |
+| Driver | Ce qu'il exerce | Vitesse |
+|---|---|---|
+| `unit` | le core et ses cas d'usage, avec un `HotelGateway` en mémoire qui refuse les actions invalides comme le serveur | ms |
+| `e2e` | le userscript construit, dans le jeu d'un vrai serveur du remake (bac à sable, `DEV_AUTH=1`, horloge figée à midi), sous le Chrome installé : « Optimiser », lecture du panneau, « Appliquer » ; l'hôtel est écrit en base, et les satisfactions et gains attendus sont ceux du serveur | ~0,6 s |
 
-Un scénario qui demande ce qu'un seul driver sait faire (déplacer l'horloge,
-faire refuser une action précise, cliquer dans le panneau) le dit, et les
-autres drivers l'ignorent en affichant pourquoi.
+L'adaptateur HTTP a ses propres tests unitaires, avec un faux serveur et le
+JSON réel d'une partie. Un scénario qui demande ce qu'un seul driver sait
+faire (déplacer l'horloge, faire refuser une action précise, cliquer dans le
+panneau) le dit, et l'autre driver l'ignore en affichant pourquoi.
 
 ## Intégration et livraison continues
 

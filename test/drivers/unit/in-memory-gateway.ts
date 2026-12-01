@@ -1,7 +1,7 @@
-import type { HotelGateway } from "../../src/core/application/hotel-gateway.ts";
-import type { Guest } from "../../src/core/domain/guest.ts";
-import type { Hotel } from "../../src/core/domain/hotel.ts";
-import type { Action } from "../../src/core/domain/plan.ts";
+import type { HotelGateway } from "../../../src/core/application/hotel-gateway.ts";
+import type { Guest } from "../../../src/core/domain/guest.ts";
+import type { Hotel } from "../../../src/core/domain/hotel.ts";
+import type { Action } from "../../../src/core/domain/plan.ts";
 
 /**
  * A fake game server holding one hotel. It refuses actions with its own copy
