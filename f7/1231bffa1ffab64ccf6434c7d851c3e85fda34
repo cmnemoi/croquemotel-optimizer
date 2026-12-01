@@ -1,0 +1,19 @@
+docs/plan.md
+  s_cba66028a384e7::t_d7133a99c770f9 1-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f71231bffa1ffab64ccf6434c7d851c3e85fda34",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
