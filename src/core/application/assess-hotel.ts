@@ -1,5 +1,4 @@
 import { paymentOf } from "../domain/gain.ts";
-import type { Bedroom, Guest, HotelSnapshot } from "../domain/hotel.ts";
 import { satisfactionsIn } from "../domain/satisfaction.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
@@ -22,15 +21,8 @@ export async function assessHotel(gateway: HotelGateway): Promise<HotelAssessmen
   return {
     satisfactionOf,
     nightGainOf(guestId) {
-      const [bedroom, guest] = lodging(guestId, hotel);
-      return paymentOf(guest, bedroom, satisfactionOf(guestId), hotel.research);
+      const bedroom = hotel.bedroomOf(guestId);
+      return paymentOf(bedroom.guest!, bedroom, satisfactionOf(guestId), hotel.research);
     },
   };
-}
-
-function lodging(guestId: string, hotel: HotelSnapshot): [Bedroom, Guest] {
-  for (const bedroom of hotel.bedrooms) {
-    if (bedroom.guest?.id === guestId) return [bedroom, bedroom.guest];
-  }
-  throw new Error(`No lodged guest ${guestId}`);
 }

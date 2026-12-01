@@ -1,0 +1,93 @@
+import type { Stay } from "./stay.ts";
+import type { Effects } from "./values/effects.ts";
+import type { GameHour } from "./values/game-hour.ts";
+import { Integer } from "./values/number-sets.ts";
+
+
+export type GuestFamily =
+  | "witch"
+  | "capitalist"
+  | "pyromaniac"
+  | "abomination"
+  | "zombie"
+  | "hypnoCat"
+  | "blob"
+  | "deafFish"
+  | "hysteric"
+  | "plant"
+  | "ghost"
+  | "bomb"
+  | "parcel";
+
+export type GuestTraits = {
+  id: string;
+  stay: Stay;
+  family: GuestFamily;
+  isVip: boolean;
+  likes: Effects;
+  dislikes: Effects;
+  emits: Effects;
+  /** Base bonus from a monster mastery, frozen when the guest was born. */
+  masteryBonus: number;
+  /** Bonuses already received: attentions, services, gifts, happy events. */
+  bonus: number;
+  /** Troubles already suffered: sacrifices seen, unhappy events. */
+  troubles: number;
+  movePenalty: number;
+};
+
+const COUNTS = Integer.from(0);
+const MOVE_PENALTIES = Integer.between(-2, 0);
+
+export class Guest {
+  readonly id: string;
+  readonly stay: Stay;
+  readonly family: GuestFamily;
+  readonly isVip: boolean;
+  readonly likes: Effects;
+  readonly dislikes: Effects;
+  readonly emits: Effects;
+  readonly masteryBonus: number;
+  readonly bonus: number;
+  readonly troubles: number;
+  readonly movePenalty: number;
+
+  /** @spec snapshot.whole-counts */
+  constructor(traits: GuestTraits) {
+    this.id = traits.id;
+    this.stay = traits.stay;
+    this.family = traits.family;
+    this.isVip = traits.isVip;
+    this.likes = traits.likes;
+    this.dislikes = traits.dislikes;
+    this.emits = traits.emits;
+    this.masteryBonus = COUNTS.require(traits.masteryBonus, "A mastery bonus");
+    this.bonus = COUNTS.require(traits.bonus, "A bonus");
+    this.troubles = COUNTS.require(traits.troubles, "A count of troubles");
+    this.movePenalty = MOVE_PENALTIES.require(traits.movePenalty, "A move penalty");
+  }
+
+  isGhost(): boolean {
+    return this.family === "ghost";
+  }
+
+  isZombie(): boolean {
+    return this.family === "zombie";
+  }
+
+  isHysteric(): boolean {
+    return this.family === "hysteric";
+  }
+
+  isBrokeBlob(): boolean {
+    return this.family === "blob";
+  }
+
+  isParcel(): boolean {
+    return this.family === "parcel";
+  }
+
+  paymentsLeftAt(now: GameHour): number {
+    return this.stay.paymentsLeftAt(now);
+  }
+}

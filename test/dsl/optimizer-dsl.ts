@@ -24,8 +24,14 @@ export class OptimizerDsl {
     assert.deepEqual(this.#applied(), { kind: "applied" });
   }
 
-  async thenApplicationStoppedOn(guest: string, reason: string): Promise<void> {
-    assert.deepEqual(this.#applied(), { kind: "refused", refusedGuest: guest, reason });
+  async thenApplicationStoppedOn(guest: string, reason: string, already: { placed: string[] }): Promise<void> {
+    const application = this.#applied();
+    assert.equal(application.kind, "refused", "the application should have stopped on a refusal");
+    if (application.kind !== "refused") return;
+    assert.equal(application.refusedGuest, guest, "refused guest");
+    assert.equal(application.reason, reason, "message shown to the player");
+    const placed = application.done.flatMap(action => (action.kind === "assign" ? [action.guest] : []));
+    assert.deepEqual(placed, already.placed, "guests placed before the refusal");
   }
 
   async thenPlanWasOutdated(): Promise<void> {

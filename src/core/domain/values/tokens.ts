@@ -1,3 +1,4 @@
+import { Integer } from "./number-sets.ts";
 import { Money } from "./money.ts";
 
 /** @spec value.tokens */
@@ -9,8 +10,7 @@ export class Tokens {
   }
 
   static of(count: number): Tokens {
-    if (!Number.isInteger(count) || count < 0) throw new RangeError(`Tokens are a whole count from 0, not ${count}`);
-    return new Tokens(count);
+    return new Tokens(Integer.from(0).require(count, "A count of tokens"));
   }
 
   valuedAt(moneyPerToken: Money): Money {

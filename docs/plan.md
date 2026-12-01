@@ -105,7 +105,7 @@ arrêt au premier refus.
 
 ---
 
-## Lot 4 — Modèle objet riche et mutation testing
+## Lot 4 — Modèle objet riche et mutation testing ✅
 
 **But.** Le domaine devient un modèle objet : chaque objet porte son
 comportement. Aucun comportement ne change : c'est un pur refactoring, fait
@@ -129,6 +129,14 @@ seulement sur du vert, testé par les scénarios existants.
 
 **Fini quand.** Tous les tests restent verts à chaque étape, et le score de
 mutation n'a pas baissé.
+
+**Bilan.** Score de mutation : 82 % au départ, 91,8 % à la fin
+(`npm run test:mutation`). Nombres fondamentaux `Integer` et `Real`
+(ensembles composables), `HotelLevel`, comptes entiers vérifiés dans la photo.
+Survivants acceptés : libellés des messages d'erreur ; élagage et borne de la
+recherche (vitesse seulement, couverts par le test de budget du lot 8) ;
+mutants équivalents (`× 1` de la joie du Zombie, limite exacte de tolérance
+de `Money`).
 
 ---
 

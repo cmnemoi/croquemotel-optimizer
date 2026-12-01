@@ -1,4 +1,6 @@
-import type { Bedroom, Guest, ResearchBonuses } from "./hotel.ts";
+import type { Bedroom } from "./bedroom.ts";
+import type { Guest } from "./guest.ts";
+import type { ResearchBonuses } from "./research.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
 
@@ -21,9 +23,9 @@ const FLOAT_TOLERANCE = 1e-9;
  * @spec gain.parcel
  */
 export function paymentOf(guest: Guest, bedroom: Bedroom, satisfaction: Satisfaction, research: ResearchBonuses): Money {
-  if (guest.family === "parcel") return Money.of(0);
+  if (guest.isParcel()) return Money.ZERO;
   const share = PAYMENT_SHARE_BY_SATISFACTION[satisfaction.value]!;
-  const diamondBed = bedroom.equipment.includes("diamondBed") ? DIAMOND_BED_FACTOR : 1;
+  const diamondBed = bedroom.has("diamondBed") ? DIAMOND_BED_FACTOR : 1;
   const amount =
     blobAdjusted(FULL_PAYMENT * share, guest, satisfaction) *
     masteryFactor(guest, research) *
@@ -34,7 +36,7 @@ export function paymentOf(guest: Guest, bedroom: Bedroom, satisfaction: Satisfac
 
 /** @spec gain.blob */
 function blobAdjusted(amount: number, guest: Guest, satisfaction: Satisfaction): number {
-  if (guest.family !== "blob") return amount;
+  if (!guest.isBrokeBlob()) return amount;
   const factor = satisfaction.value === 10 ? BLOB_DELIGHTED_FACTOR : BLOB_BROKE_FACTOR;
   return Math.round(amount * factor);
 }

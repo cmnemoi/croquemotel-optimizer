@@ -1,9 +1,16 @@
 import { assessHotel } from "../../src/core/application/assess-hotel.ts";
 import { applyPlan } from "../../src/core/application/apply-plan.ts";
 import { proposePlan, type ProposedPlan } from "../../src/core/application/propose-plan.ts";
-import type { Bedroom, Guest, HotelSnapshot, ResearchBonuses } from "../../src/core/domain/hotel.ts";
+import { Bedroom } from "../../src/core/domain/bedroom.ts";
+import type { Action } from "../../src/core/domain/plan.ts";
+import { Guest } from "../../src/core/domain/guest.ts";
+import { Hotel } from "../../src/core/domain/hotel.ts";
+import { ResearchBonuses, type ResearchLevels } from "../../src/core/domain/research.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
+import { Stay } from "../../src/core/domain/stay.ts";
 import { Effects } from "../../src/core/domain/values/effects.ts";
+import { GameHour } from "../../src/core/domain/values/game-hour.ts";
+import { HotelLevel } from "../../src/core/domain/values/hotel-level.ts";
 import { RoomLevel } from "../../src/core/domain/values/room-level.ts";
 import { NO_RESEARCH, NOON } from "../dsl/hotel-dsl.ts";
 import type {
@@ -12,6 +19,7 @@ import type {
   GuestTraits,
   ApplicationView,
   HotelDriver,
+  PlannedAction,
   PlanView,
   WaitingGuestDeclaration,
 } from "../dsl/hotel-driver.ts";
@@ -26,7 +34,7 @@ export class InMemoryDriver implements HotelDriver {
   readonly #waitingGuests: Guest[] = [];
   #now = NOON.day * HOURS_PER_DAY + NOON.hour;
   #level = 1;
-  #research: ResearchBonuses = NO_RESEARCH;
+  #research: ResearchLevels = NO_RESEARCH;
   #game: InMemoryHotelGateway | null = null;
   #lastPlan: ProposedPlan | null = null;
   readonly #pendingRefusals = new Map<string, string>();
@@ -39,12 +47,12 @@ export class InMemoryDriver implements HotelDriver {
     this.#level = level;
   }
 
-  declareResearch(research: ResearchBonuses): void {
+  declareResearch(research: ResearchLevels): void {
     this.#research = research;
   }
 
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void {
-    this.#bedrooms.set(alias, {
+    this.#bedrooms.set(alias, new Bedroom({
       id: alias,
       floor: bedroom.floor,
       position: bedroom.position,
@@ -52,22 +60,22 @@ export class InMemoryDriver implements HotelDriver {
       damage: Damage.boundedFrom(bedroom.damages),
       equipment: bedroom.equipment,
       guest: null,
-      constructionEndHours: bedroom.constructionEndsInHours === null ? null : this.#now + bedroom.constructionEndsInHours,
+      constructionEnd: bedroom.constructionEndsInHours === null ? null : GameHour.of(this.#now + bedroom.constructionEndsInHours),
       forgottenItem: bedroom.forgottenItem,
       hasStaff: bedroom.staffInside,
-    });
+    }));
   }
 
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void {
     const bedroom = this.#bedrooms.get(guest.room);
     if (!bedroom) throw new Error(`Unknown bedroom ${guest.room}`);
     const today = Math.floor(this.#now / HOURS_PER_DAY);
-    const departureHours = (today + guest.leavesAfterNights) * HOURS_PER_DAY + CHECKOUT_HOUR;
-    this.#bedrooms.set(guest.room, { ...bedroom, guest: guestFrom(alias, guest, { kind: "lodged", departureHours }) });
+    const departure = GameHour.of((today + guest.leavesAfterNights) * HOURS_PER_DAY + CHECKOUT_HOUR);
+    this.#bedrooms.set(guest.room, bedroom.withGuest(guestFrom(alias, guest, Stay.lodgedUntil(departure))));
   }
 
   declareWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void {
-    this.#waitingGuests.push(guestFrom(alias, guest, { kind: "waiting", nights: guest.stayNights }));
+    this.#waitingGuests.push(guestFrom(alias, guest, Stay.waiting(guest.stayNights)));
   }
 
   async satisfactionOf(guestAlias: string): Promise<number> {
@@ -83,7 +91,7 @@ export class InMemoryDriver implements HotelDriver {
   }
 
   welcomeWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void {
-    this.#gateway().welcome(guestFrom(alias, guest, { kind: "waiting", nights: guest.stayNights }));
+    this.#gateway().welcome(guestFrom(alias, guest, Stay.waiting(guest.stayNights)));
   }
 
   async roomOf(guestAlias: string): Promise<string | null> {
@@ -102,7 +110,7 @@ export class InMemoryDriver implements HotelDriver {
     if (result.kind === "applied") return result;
     if (result.kind === "outdated") return { kind: "outdated", newPlan: planView(result.newPlan) };
     if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");
-    return { kind: "refused", refusedGuest: result.refused.guestId, reason: result.reason };
+    return { kind: "refused", done: result.done.map(plannedAction), refusedGuest: result.refused.guestId, reason: result.reason };
   }
 
   #gateway(): InMemoryHotelGateway {
@@ -113,32 +121,34 @@ export class InMemoryDriver implements HotelDriver {
     return this.#game;
   }
 
-  #snapshot(): HotelSnapshot {
-    return {
-      now: this.#now,
-      level: this.#level,
-      research: this.#research,
+  #snapshot(): Hotel {
+    return new Hotel({
+      now: GameHour.of(this.#now),
+      level: HotelLevel.of(this.#level),
+      research: new ResearchBonuses(this.#research),
       bedrooms: [...this.#bedrooms.values()],
       waitingGuests: [...this.#waitingGuests],
-    };
+    });
   }
 }
 
 function planView(plan: ProposedPlan): PlanView {
     return {
-      actions: plan.actions.map(action =>
-        action.kind === "collect"
-          ? { kind: "collect", room: action.bedroomId }
-          : { kind: "assign", guest: action.guestId, room: action.bedroomId },
-      ),
+      actions: plan.actions.map(plannedAction),
       guaranteedOptimal: plan.guaranteedOptimal,
       valueAfter: plan.valueAfter.amount,
       predictedSatisfactions: new Map([...plan.predictedSatisfactions].map(([guest, satisfaction]) => [guest, satisfaction.value])),
     };
 }
 
+function plannedAction(action: Action): PlannedAction {
+  return action.kind === "collect"
+    ? { kind: "collect", room: action.bedroomId }
+    : { kind: "assign", guest: action.guestId, room: action.bedroomId };
+}
+
 function guestFrom(alias: string, traits: GuestTraits, stay: Guest["stay"]): Guest {
-  return {
+  return new Guest({
     id: alias,
     stay,
     family: traits.family,
@@ -150,5 +160,5 @@ function guestFrom(alias: string, traits: GuestTraits, stay: Guest["stay"]): Gue
     bonus: traits.bonus,
     troubles: traits.troubles,
     movePenalty: traits.movePenalty,
-  };
+  });
 }

@@ -1,5 +1,19 @@
-import type { Equipment } from "./hotel.ts";
 import { Effects } from "./values/effects.ts";
+
+export type Equipment =
+  | "radiator"
+  | "humidifier"
+  | "hifi"
+  | "dj"
+  | "mummy"
+  | "buffet"
+  | "oldBuffet"
+  | "friend"
+  | "isolation"
+  | "mattress"
+  | "fireworks"
+  | "diamondBed"
+  | "cupboard";
 
 /**
  * @spec satisfaction.multi-effect-sources

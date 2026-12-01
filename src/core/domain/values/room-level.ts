@@ -1,3 +1,4 @@
+import { Integer } from "./number-sets.ts";
 /** @spec value.room-level */
 export class RoomLevel {
   readonly level: 1 | 2 | 3;
@@ -7,7 +8,6 @@ export class RoomLevel {
   }
 
   static of(level: number): RoomLevel {
-    if (level !== 1 && level !== 2 && level !== 3) throw new RangeError(`A room level is 1, 2 or 3, not ${level}`);
-    return new RoomLevel(level);
+    return new RoomLevel(Integer.between(1, 3).require(level, "A room level") as 1 | 2 | 3);
   }
 }

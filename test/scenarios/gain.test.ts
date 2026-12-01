@@ -114,3 +114,13 @@ test("a suspicious parcel never pays", async () => {
 
   await hotel.thenNightGainIs("Parcel", 0);
 });
+
+/** @spec gain.mastery */
+test("no mastery pays for an ordinary witch", async () => {
+  const { hotel } = scenario();
+  hotel.hasResearch({ bombMastery: 2, deafFishMastery: 2, plantMastery: 2 });
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Bob", { room: "A", bonus: 7 });
+
+  await hotel.thenNightGainIs("Bob", 50);
+});

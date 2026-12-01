@@ -1,5 +1,13 @@
-import type { Bedroom, Equipment, Guest, GuestFamily, HotelSnapshot } from "../../src/core/domain/hotel.ts";
+import { Bedroom } from "../../src/core/domain/bedroom.ts";
+import { Guest } from "../../src/core/domain/guest.ts";
+import type { Equipment } from "../../src/core/domain/equipment.ts";
+import type { GuestFamily } from "../../src/core/domain/guest.ts";
+import { Hotel } from "../../src/core/domain/hotel.ts";
+import { ResearchBonuses } from "../../src/core/domain/research.ts";
+import { Stay } from "../../src/core/domain/stay.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
+import { GameHour } from "../../src/core/domain/values/game-hour.ts";
+import { HotelLevel } from "../../src/core/domain/values/hotel-level.ts";
 import { Effects, type Effect } from "../../src/core/domain/values/effects.ts";
 import { RoomLevel } from "../../src/core/domain/values/room-level.ts";
 
@@ -20,11 +28,11 @@ export function seededRandom(seed: number): () => number {
 }
 
 /** Small hotels, small enough for a brute force, varied enough to exercise every rule. */
-export function randomSmallHotel(random: () => number): HotelSnapshot {
+export function randomSmallHotel(random: () => number): Hotel {
   const pick = <Item>(items: readonly Item[]): Item => items[Math.floor(random() * items.length)]!;
   const chance = (probability: number) => random() < probability;
   const someEffects = (count: number) => Effects.of(...Array.from({ length: count }, () => pick(EFFECTS)));
-  const guest = (id: string, stay: Guest["stay"]): Guest => ({
+  const guest = (id: string, stay: Guest["stay"]): Guest => new Guest({
     id,
     stay,
     family: pick(FAMILIES),
@@ -45,28 +53,28 @@ export function randomSmallHotel(random: () => number): HotelSnapshot {
     for (let position = 0; position < width; position++) {
       const id = `R${floor}${position}`;
       const lodged = chance(0.4);
-      bedrooms.push({
+      bedrooms.push(new Bedroom({
         id,
         floor,
         position,
         level: RoomLevel.of(pick([1, 1, 2, 3])),
         damage: Damage.of(chance(0.2) ? 1 + Math.floor(random() * 3) : 0),
         equipment: chance(0.3) ? [pick(EQUIPMENT)] : [],
-        guest: lodged ? guest(`L${id}`, { kind: "lodged", departureHours: NOON_OF_DAY_5000 + 22 + 24 * Math.floor(random() * 3) }) : null,
-        constructionEndHours: null,
+        guest: lodged ? guest(`L${id}`, Stay.lodgedUntil(GameHour.of(NOON_OF_DAY_5000 + 22 + 24 * Math.floor(random() * 3)))) : null,
+        constructionEnd: null,
         forgottenItem: !lodged && chance(0.15) ? "radiator" : null,
         hasStaff: !lodged && chance(0.1),
-      });
+      }));
     }
   }
   const waitingCount = Math.floor(random() * 4);
-  return {
-    now: NOON_OF_DAY_5000,
-    level: 1 + Math.floor(random() * 5),
-    research: { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 },
+  return new Hotel({
+    now: GameHour.of(NOON_OF_DAY_5000),
+    level: HotelLevel.of(1 + Math.floor(random() * 5)),
+    research: new ResearchBonuses({ satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 }),
     bedrooms,
     waitingGuests: Array.from({ length: waitingCount }, (_, index) =>
-      guest(`W${index}`, { kind: "waiting", nights: 1 + Math.floor(random() * 3) }),
+      guest(`W${index}`, Stay.waiting(1 + Math.floor(random() * 3))),
     ),
-  };
+  });
 }

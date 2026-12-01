@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outcomeOf } from "../../../src/core/domain/objective.ts";
+import { Outcome } from "../../../src/core/domain/objective.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { InMemoryHotelGateway } from "../../drivers/in-memory-gateway.ts";
 import { randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
@@ -15,7 +15,7 @@ test("on 200 small random hotels, the game accepts every action of the plan, in 
 
     for (const action of best.actions) await game.execute(action);
 
-    const reached = outcomeOf(await game.snapshot(), []);
+    const reached = Outcome.of(await game.snapshot(), []);
     assert.equal(reached.value.amount, best.value.amount, `random hotel #${index}`);
   }
 });

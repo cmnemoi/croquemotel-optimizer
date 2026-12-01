@@ -1,35 +1,35 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { HotelSnapshot } from "../../../src/core/domain/hotel.ts";
-import { isBetter, outcomeOf, type Outcome } from "../../../src/core/domain/objective.ts";
-import type { Action } from "../../../src/core/domain/plan.ts";
-import { acceptsGuest } from "../../../src/core/domain/rooms.ts";
+import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { Outcome } from "../../../src/core/domain/objective.ts";
+import { AssignAction, CollectAction, type Action } from "../../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
+import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 import { randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
 
 const HOTELS = 200;
 const NEVER_OUT_OF_TIME = () => false;
 
 /** Tries every placement, without any pruning: slow, obviously right. */
-function bruteForceBest(hotel: HotelSnapshot): Outcome {
+function bruteForceBest(hotel: Hotel): Outcome {
   const collects: Action[] = hotel.bedrooms
     .filter(bedroom => bedroom.forgottenItem)
-    .map(bedroom => ({ kind: "collect" as const, bedroomId: bedroom.id }))
+    .map(bedroom => new CollectAction(bedroom.id))
     .sort((first, second) => (first.bedroomId < second.bedroomId ? -1 : 1));
   const freeIds = hotel.bedrooms
-    .filter(bedroom => acceptsGuest({ ...bedroom, forgottenItem: null }, hotel.now))
+    .filter(bedroom => bedroom.withoutForgottenItem().acceptsGuestAt(hotel.now))
     .map(bedroom => bedroom.id);
   const guestIds = hotel.waitingGuests.map(guest => guest.id).sort();
   let best: Outcome | null = null;
   const tryAll = (index: number, placements: Action[], used: Set<string>) => {
     if (index === guestIds.length) {
-      const candidate = outcomeOf(hotel, [...collects, ...placements]);
-      if (!best || isBetter(candidate, best)) best = candidate;
+      const candidate = Outcome.of(hotel, [...collects, ...placements]);
+      if (!best || candidate.isBetterThan(best)) best = candidate;
       return;
     }
     tryAll(index + 1, placements, used);
     for (const bedroomId of freeIds.filter(id => !used.has(id))) {
-      const placement: Action = { kind: "assign", guestId: guestIds[index]!, bedroomId };
+      const placement = new AssignAction({ guest: guestIds[index]!, bedroom: bedroomId });
       tryAll(index + 1, [...placements, placement], new Set([...used, bedroomId]));
     }
   };
@@ -37,7 +37,7 @@ function bruteForceBest(hotel: HotelSnapshot): Outcome {
   return best!;
 }
 
-function eachRandomHotel(check: (hotel: HotelSnapshot, label: string) => void): void {
+function eachRandomHotel(check: (hotel: Hotel, label: string) => void): void {
   const random = seededRandom(20261201);
   for (let index = 0; index < HOTELS; index++) check(randomSmallHotel(random), `random hotel #${index}`);
 }
@@ -56,7 +56,7 @@ test("on 200 small random hotels, the exact search finds the brute-force plan", 
 /** @spec objective.never-worse */
 test("on 200 small random hotels, the plan is never worth less than collecting only", () => {
   eachRandomHotel((hotel, label) => {
-    const collectOnly = outcomeOf(hotel, hotel.bedrooms.filter(bedroom => bedroom.forgottenItem).map(bedroom => ({ kind: "collect", bedroomId: bedroom.id })));
+    const collectOnly = Outcome.of(hotel, hotel.bedrooms.filter(bedroom => bedroom.forgottenItem).map(bedroom => new CollectAction(bedroom.id)));
     const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
 
     assert.ok(best.value.amount >= collectOnly.value.amount, label);
@@ -73,9 +73,19 @@ test("the same hotel always gives the same plan", () => {
 /** @spec search.exact-first */
 test("a search that runs out of time keeps a plan but does not claim it is optimal", () => {
   const hotel = randomSmallHotel(seededRandom(7));
-  const withGuests: HotelSnapshot = { ...hotel, waitingGuests: randomSmallHotel(seededRandom(11)).waitingGuests.slice(0, 1).concat(hotel.waitingGuests) };
+  const withGuests = hotel.withWaitingGuest(randomSmallHotel(seededRandom(11)).waitingGuests[0]!);
 
   const { guaranteedOptimal } = searchBestPlan(withGuests, () => true);
 
   assert.equal(guaranteedOptimal, false);
+});
+
+/** @spec search.exact-first */
+test("a search that runs out of time at once still places an obvious guest", () => {
+  const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")]);
+
+  const { best, guaranteedOptimal } = searchBestPlan(hotel, () => true);
+
+  assert.equal(guaranteedOptimal, false);
+  assert.deepEqual(best.actions.map(action => action.describe()), ["assign Bob A"]);
 });

@@ -1,91 +1,92 @@
-import type { Damage } from "./values/damage.ts";
-import type { Effects } from "./values/effects.ts";
-import type { RoomLevel } from "./values/room-level.ts";
+import type { Bedroom } from "./bedroom.ts";
+import type { Guest } from "./guest.ts";
+import type { ResearchBonuses } from "./research.ts";
+import type { GameHour } from "./values/game-hour.ts";
+import type { HotelLevel } from "./values/hotel-level.ts";
 
-export type GuestFamily =
-  | "witch"
-  | "capitalist"
-  | "pyromaniac"
-  | "abomination"
-  | "zombie"
-  | "hypnoCat"
-  | "blob"
-  | "deafFish"
-  | "hysteric"
-  | "plant"
-  | "ghost"
-  | "bomb"
-  | "parcel";
-
-export type Equipment =
-  | "radiator"
-  | "humidifier"
-  | "hifi"
-  | "dj"
-  | "mummy"
-  | "buffet"
-  | "oldBuffet"
-  | "friend"
-  | "isolation"
-  | "mattress"
-  | "fireworks"
-  | "diamondBed"
-  | "cupboard";
-
-/** Where a guest stands in their stay. Hours are game hours, as the server counts them. */
-export type Stay = { kind: "waiting"; nights: number } | { kind: "lodged"; departureHours: number };
-
-export type Guest = {
-  id: string;
-  stay: Stay;
-  family: GuestFamily;
-  isVip: boolean;
-  likes: Effects;
-  dislikes: Effects;
-  emits: Effects;
-  /** Base bonus from a monster mastery, frozen when the guest was born. */
-  masteryBonus: number;
-  /** Bonuses already received: attentions, services, gifts, happy events. */
-  bonus: number;
-  /** Troubles already suffered: sacrifices seen, unhappy events. */
-  troubles: number;
-  movePenalty: number;
-};
-
-export type Bedroom = {
-  id: string;
-  floor: number;
-  position: number;
-  level: RoomLevel;
-  damage: Damage;
-  equipment: Equipment[];
-  guest: Guest | null;
-  /** Game hour when the current construction ends, if any. */
-  constructionEndHours: number | null;
-  forgottenItem: string | null;
-  hasStaff: boolean;
-};
-
-/** Levels of the lab talents the rules read. */
-export type ResearchBonuses = {
-  satisfactionBonus: number;
-  bombMastery: number;
-  deafFishMastery: number;
-  plantMastery: number;
-};
-
-/** What the rules read about the hotel at one instant. */
-export type HotelSnapshot = {
-  /** The server's game hour at the instant of the snapshot. */
-  now: number;
-  level: number;
+export type HotelState = {
+  /** The server's game hour at the instant the hotel was read. */
+  now: GameHour;
+  level: HotelLevel;
   research: ResearchBonuses;
-  bedrooms: Bedroom[];
-  waitingGuests: Guest[];
+  bedrooms: readonly Bedroom[];
+  waitingGuests: readonly Guest[];
 };
 
-/** A text that changes whenever something the rules read changes, except the clock. */
-export function describeHotel(hotel: HotelSnapshot): string {
-  const { now: _clock, ...withoutClock } = hotel;
-  return JSON.stringify(withoutClock, (_key, value) => (value && typeof value.list === "function" ? value.list() : value));
+/** The hotel at one instant: the aggregate every rule reads. Changing it gives a new hotel. */
+export class Hotel {
+  readonly now: GameHour;
+  readonly level: HotelLevel;
+  readonly research: ResearchBonuses;
+  readonly bedrooms: readonly Bedroom[];
+  readonly waitingGuests: readonly Guest[];
+
+  constructor(state: HotelState) {
+    this.now = state.now;
+    this.level = state.level;
+    this.research = state.research;
+    this.bedrooms = state.bedrooms;
+    this.waitingGuests = state.waitingGuests;
+  }
+
+  bedroom(bedroomId: string): Bedroom {
+    const bedroom = this.bedrooms.find(candidate => candidate.id === bedroomId);
+    if (!bedroom) throw new Error(`No bedroom ${bedroomId}`);
+    return bedroom;
+  }
+
+  bedroomOf(guestId: string): Bedroom {
+    const bedroom = this.bedrooms.find(candidate => candidate.guest?.id === guestId);
+    if (!bedroom) throw new Error(`No lodged guest ${guestId}`);
+    return bedroom;
+  }
+
+  waitingGuest(guestId: string): Guest {
+    const guest = this.waitingGuests.find(candidate => candidate.id === guestId);
+    if (!guest) throw new Error(`Guest ${guestId} is not waiting`);
+    return guest;
+  }
+
+  neighboursOf(bedroom: Bedroom): Bedroom[] {
+    return this.bedrooms.filter(other => bedroom.isCrossNeighbourOf(other));
+  }
+
+  occupiedBedrooms(): Bedroom[] {
+    return this.bedrooms.filter(bedroom => bedroom.guest);
+  }
+
+  freeBedrooms(): Bedroom[] {
+    return this.bedrooms.filter(bedroom => bedroom.acceptsGuestAt(this.now));
+  }
+
+  bedroomsWithForgottenItems(): Bedroom[] {
+    return this.bedrooms.filter(bedroom => bedroom.forgottenItem);
+  }
+
+  withBedroom(replacement: Bedroom): Hotel {
+    return this.#with({ bedrooms: this.bedrooms.map(bedroom => (bedroom.id === replacement.id ? replacement : bedroom)) });
+  }
+
+  withWaitingGuest(guest: Guest): Hotel {
+    return this.#with({ waitingGuests: [...this.waitingGuests, guest] });
+  }
+
+  withoutWaitingGuest(guest: Guest): Hotel {
+    return this.#with({ waitingGuests: this.waitingGuests.filter(waiting => waiting.id !== guest.id) });
+  }
+
+  /** The hotel as it will be once the changes are done, in order. */
+  after(changes: readonly { appliedTo(hotel: Hotel): Hotel }[]): Hotel {
+    return changes.reduce<Hotel>((current, change) => change.appliedTo(current), this);
+  }
+
+  /** A text that changes whenever something the rules read changes, except the clock. */
+  fingerprint(): string {
+    const { now: _clock, ...withoutClock } = this;
+    return JSON.stringify(withoutClock, (_key, value) => (value && typeof value.list === "function" ? value.list() : value));
+  }
+
+  #with(changes: Partial<HotelState>): Hotel {
+    return new Hotel({ ...this, ...changes });
+  }
 }

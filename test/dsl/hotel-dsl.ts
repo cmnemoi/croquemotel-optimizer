@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import type { ResearchBonuses } from "../../src/core/domain/hotel.ts";
+import type { ResearchLevels } from "../../src/core/domain/research.ts";
 import type { BedroomDeclaration, GuestDeclaration, GuestTraits, HotelDriver, WaitingGuestDeclaration } from "./hotel-driver.ts";
 
-export const NO_RESEARCH: ResearchBonuses = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
+export const NO_RESEARCH: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
 export const NOON = { day: 5000, hour: 12 };
 
 const ORDINARY_GUEST: GuestTraits = {
@@ -36,7 +36,7 @@ export class HotelDsl {
     this.#driver.declareHotelLevel(level);
   }
 
-  hasResearch(research: Partial<ResearchBonuses>): void {
+  hasResearch(research: Partial<ResearchLevels>): void {
     this.#driver.declareResearch({ ...NO_RESEARCH, ...research });
   }
 

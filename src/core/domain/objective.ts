@@ -1,47 +1,53 @@
 import { paymentOf } from "./gain.ts";
-import type { HotelSnapshot } from "./hotel.ts";
-import { afterActions, describeActions, type Action } from "./plan.ts";
+import type { Hotel } from "./hotel.ts";
+import type { Action } from "./plan.ts";
 import { satisfactionsIn } from "./satisfaction.ts";
-import { paymentsLeft } from "./stay.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
 
-/** Sums of money closer than this are equal: they only differ by float rounding. */
-const SAME_VALUE_TOLERANCE = 1e-6;
+/** What a list of actions leads to, and everything needed to rank it. */
+export class Outcome {
+  readonly actions: readonly Action[];
+  readonly value: Money;
+  readonly guestsAtTen: number;
+  readonly satisfactions: ReadonlyMap<string, Satisfaction>;
 
-/** How good a list of actions is, and everything needed to rank it. */
-export type Outcome = {
-  actions: readonly Action[];
-  value: Money;
-  guestsAtTen: number;
-  satisfactions: ReadonlyMap<string, Satisfaction>;
-};
-
-/** @spec objective.net-value */
-export function outcomeOf(hotel: HotelSnapshot, actions: readonly Action[]): Outcome {
-  const after = afterActions(hotel, actions);
-  const satisfactions = satisfactionsIn(after);
-  let value = 0;
-  for (const bedroom of after.bedrooms) {
-    const guest = bedroom.guest;
-    if (!guest) continue;
-    const satisfaction = satisfactions.get(guest.id)!;
-    value += paymentOf(guest, bedroom, satisfaction, after.research).amount * paymentsLeft(guest, after.now);
+  private constructor(outcome: Pick<Outcome, "actions" | "value" | "guestsAtTen" | "satisfactions">) {
+    this.actions = outcome.actions;
+    this.value = outcome.value;
+    this.guestsAtTen = outcome.guestsAtTen;
+    this.satisfactions = outcome.satisfactions;
   }
-  const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.value === 10).length;
-  return { actions, value: Money.of(value), guestsAtTen, satisfactions };
-}
 
-/**
- * Highest value, then most guests at 10, then fewest actions, then a stable
- * order of the actions.
- *
- * @spec objective.ranking
- */
-export function isBetter(candidate: Outcome, incumbent: Outcome): boolean {
-  const valueGap = candidate.value.amount - incumbent.value.amount;
-  if (Math.abs(valueGap) > SAME_VALUE_TOLERANCE) return valueGap > 0;
-  if (candidate.guestsAtTen !== incumbent.guestsAtTen) return candidate.guestsAtTen > incumbent.guestsAtTen;
-  if (candidate.actions.length !== incumbent.actions.length) return candidate.actions.length < incumbent.actions.length;
-  return describeActions(candidate.actions) < describeActions(incumbent.actions);
+  /** @spec objective.net-value */
+  static of(hotel: Hotel, actions: readonly Action[]): Outcome {
+    const after = hotel.after(actions);
+    const satisfactions = satisfactionsIn(after);
+    const value = Money.sum(
+      after.occupiedBedrooms().map(bedroom => {
+        const guest = bedroom.guest!;
+        const payment = paymentOf(guest, bedroom, satisfactions.get(guest.id)!, after.research);
+        return payment.times(guest.paymentsLeftAt(after.now));
+      }),
+    );
+    const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
+    return new Outcome({ actions, value, guestsAtTen, satisfactions });
+  }
+
+  /**
+   * Highest value, then most guests at 10, then fewest actions, then a stable
+   * order of the actions.
+   *
+   * @spec objective.ranking
+   */
+  isBetterThan(other: Outcome): boolean {
+    if (!this.value.isSameAs(other.value)) return this.value.isGreaterThan(other.value);
+    if (this.guestsAtTen !== other.guestsAtTen) return this.guestsAtTen > other.guestsAtTen;
+    if (this.actions.length !== other.actions.length) return this.actions.length < other.actions.length;
+    return this.#description() < other.#description();
+  }
+
+  #description(): string {
+    return this.actions.map(action => action.describe()).join(" ; ");
+  }
 }

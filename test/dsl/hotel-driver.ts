@@ -1,4 +1,6 @@
-import type { Equipment, GuestFamily, ResearchBonuses } from "../../src/core/domain/hotel.ts";
+import type { Equipment } from "../../src/core/domain/equipment.ts";
+import type { GuestFamily } from "../../src/core/domain/guest.ts";
+import type { ResearchLevels } from "../../src/core/domain/research.ts";
 import type { Effect } from "../../src/core/domain/values/effects.ts";
 
 export type BedroomDeclaration = {
@@ -42,13 +44,13 @@ export type PlanView = {
 export type ApplicationView =
   | { kind: "applied" }
   | { kind: "outdated"; newPlan: PlanView }
-  | { kind: "refused"; refusedGuest: string; reason: string };
+  | { kind: "refused"; done: PlannedAction[]; refusedGuest: string; reason: string };
 
 /** What a driver must offer the DSL: business declarations in, business facts out. */
 export interface HotelDriver {
   declareTime(time: { day: number; hour: number }): void;
   declareHotelLevel(level: number): void;
-  declareResearch(research: ResearchBonuses): void;
+  declareResearch(research: ResearchLevels): void;
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void;
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void;
   declareWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void;

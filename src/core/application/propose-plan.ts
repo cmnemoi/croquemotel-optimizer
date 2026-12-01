@@ -1,5 +1,5 @@
-import type { HotelSnapshot } from "../domain/hotel.ts";
-import { outcomeOf } from "../domain/objective.ts";
+import type { Hotel } from "../domain/hotel.ts";
+import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
 import { searchBestPlan } from "../domain/search.ts";
 import type { Money } from "../domain/values/money.ts";
@@ -8,7 +8,7 @@ import type { HotelGateway } from "./hotel-gateway.ts";
 
 export type ProposedPlan = {
   /** The hotel the plan was computed on. */
-  basis: HotelSnapshot;
+  basis: Hotel;
   actions: readonly Action[];
   guaranteedOptimal: boolean;
   valueBefore: Money;
@@ -23,7 +23,7 @@ export async function proposePlan(gateway: HotelGateway, search: { isOutOfTime: 
     basis: hotel,
     actions: best.actions,
     guaranteedOptimal,
-    valueBefore: outcomeOf(hotel, []).value,
+    valueBefore: Outcome.of(hotel, []).value,
     valueAfter: best.value,
     predictedSatisfactions: best.satisfactions,
   };

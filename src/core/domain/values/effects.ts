@@ -1,3 +1,5 @@
+import { Integer } from "./number-sets.ts";
+
 export type Effect = "neighborhood" | "humidity" | "heat" | "noise" | "smells" | "food";
 
 /** The server's `GuestLikes` bits, in the order the server reads them. */
@@ -24,7 +26,7 @@ export class Effects {
   }
 
   static fromServerMask(mask: number): Effects {
-    if (!Number.isInteger(mask) || mask < 0 || (mask & ~KNOWN_BITS) !== 0) {
+    if (!Integer.from(0).contains(mask) || (mask & ~KNOWN_BITS) !== 0) {
       throw new RangeError(`The effect mask ${mask} holds an unknown bit`);
     }
     return new Effects(SERVER_BITS.filter(([, bit]) => (mask & bit) !== 0).map(([effect]) => effect));

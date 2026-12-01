@@ -31,7 +31,7 @@ test("when the game refuses the second action, the third is never sent", async (
 
   await optimizer.appliesPlan();
 
-  await optimizer.thenApplicationStoppedOn("Bob", "Cette chambre est en travaux");
+  await optimizer.thenApplicationStoppedOn("Bob", "Cette chambre est en travaux", { placed: ["Alice"] });
   await hotel.thenGuestIsIn("Alice", "A");
   await hotel.thenGuestIsWaiting("Bob");
   await hotel.thenGuestIsWaiting("Carl");

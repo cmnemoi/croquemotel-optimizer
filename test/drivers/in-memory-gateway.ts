@@ -1,5 +1,6 @@
 import type { HotelGateway } from "../../src/core/application/hotel-gateway.ts";
-import type { HotelSnapshot } from "../../src/core/domain/hotel.ts";
+import type { Guest } from "../../src/core/domain/guest.ts";
+import type { Hotel } from "../../src/core/domain/hotel.ts";
 import type { Action } from "../../src/core/domain/plan.ts";
 
 /**
@@ -8,11 +9,11 @@ import type { Action } from "../../src/core/domain/plan.ts";
  * independently from the core so that replaying a plan proves something.
  */
 export class InMemoryHotelGateway implements HotelGateway {
-  #hotel: HotelSnapshot;
+  #hotel: Hotel;
   readonly executed: Action[] = [];
   readonly #refusals = new Map<string, string>();
 
-  constructor(hotel: HotelSnapshot) {
+  constructor(hotel: Hotel) {
     this.#hotel = hotel;
   }
 
@@ -21,11 +22,11 @@ export class InMemoryHotelGateway implements HotelGateway {
     this.#refusals.set(guestId, reason);
   }
 
-  welcome(guest: HotelSnapshot["waitingGuests"][number]): void {
-    this.#hotel = { ...this.#hotel, waitingGuests: [...this.#hotel.waitingGuests, guest] };
+  welcome(guest: Guest): void {
+    this.#hotel = this.#hotel.withWaitingGuest(guest);
   }
 
-  async snapshot(): Promise<HotelSnapshot> {
+  async snapshot(): Promise<Hotel> {
     return this.#hotel;
   }
 
@@ -34,7 +35,7 @@ export class InMemoryHotelGateway implements HotelGateway {
     if (!bedroom) throw new Error("Pièce introuvable");
     if (action.kind === "collect") {
       if (!bedroom.forgottenItem) throw new Error("Rien à ramasser ici");
-      this.#replaceBedroom({ ...bedroom, forgottenItem: null });
+      this.#replaceBedroom(bedroom.withoutForgottenItem());
     } else {
       const guest = this.#hotel.waitingGuests.find(waiting => waiting.id === action.guestId);
       if (!guest) throw new Error("Client introuvable");
@@ -42,19 +43,16 @@ export class InMemoryHotelGateway implements HotelGateway {
       if (refusal) throw new Error(refusal);
       if (bedroom.guest || bedroom.hasStaff) throw new Error("Cette chambre n'est pas libre");
       if (bedroom.forgottenItem) throw new Error("Un objet est à ramasser dans cette chambre");
-      if (bedroom.constructionEndHours !== null && bedroom.constructionEndHours > this.#hotel.now) {
+      if (bedroom.constructionEnd !== null && bedroom.constructionEnd.hours > this.#hotel.now.hours) {
         throw new Error("Cette chambre est en travaux");
       }
-      this.#hotel = { ...this.#hotel, waitingGuests: this.#hotel.waitingGuests.filter(waiting => waiting !== guest) };
-      this.#replaceBedroom({ ...bedroom, guest });
+      this.#hotel = this.#hotel.withoutWaitingGuest(guest);
+      this.#replaceBedroom(bedroom.withGuest(guest));
     }
     this.executed.push(action);
   }
 
-  #replaceBedroom(replacement: HotelSnapshot["bedrooms"][number]): void {
-    this.#hotel = {
-      ...this.#hotel,
-      bedrooms: this.#hotel.bedrooms.map(bedroom => (bedroom.id === replacement.id ? replacement : bedroom)),
-    };
+  #replaceBedroom(replacement: Hotel["bedrooms"][number]): void {
+    this.#hotel = this.#hotel.withBedroom(replacement);
   }
 }

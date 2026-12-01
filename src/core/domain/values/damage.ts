@@ -1,3 +1,4 @@
+import { Integer } from "./number-sets.ts";
 /** @spec value.damage */
 export class Damage {
   static readonly NONE = 0;
@@ -10,10 +11,7 @@ export class Damage {
   }
 
   static of(points: number): Damage {
-    if (!Number.isInteger(points) || points < Damage.NONE || points > Damage.DESTROYED) {
-      throw new RangeError(`Damage is an integer from 0 to 5, not ${points}`);
-    }
-    return new Damage(points);
+    return new Damage(Integer.between(Damage.NONE, Damage.DESTROYED).require(points, "Damage"));
   }
 
   /** @spec satisfaction.damages */

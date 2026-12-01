@@ -1,19 +1,35 @@
-import type { Guest } from "./hotel.ts";
-
-const HOURS_PER_DAY = 24;
+import type { GameHour } from "./values/game-hour.ts";
+import { Integer } from "./values/number-sets.ts";
 
 /**
- * Payments still to come: one per midnight before the departure, plus the
- * departure itself.
- *
- * @spec stay.payments
+ * Where a guest stands in their stay: still waiting for a bedroom, or lodged
+ * until a departure hour given by the server.
  */
-export function paymentsLeft(guest: Guest, now: number): number {
-  if (guest.stay.kind === "waiting") return guest.stay.nights + 1;
-  const midnightsBeforeDeparture = dayOf(guest.stay.departureHours) - dayOf(now);
-  return midnightsBeforeDeparture + 1;
-}
+export class Stay {
+  readonly nightsBooked: number | null;
+  readonly departure: GameHour | null;
 
-function dayOf(hours: number): number {
-  return Math.floor(hours / HOURS_PER_DAY);
+  private constructor(nightsBooked: number | null, departure: GameHour | null) {
+    this.nightsBooked = nightsBooked;
+    this.departure = departure;
+  }
+
+  /** @spec snapshot.whole-counts */
+  static waiting(nights: number): Stay {
+    return new Stay(Integer.from(1).require(nights, "A number of booked nights"), null);
+  }
+
+  static lodgedUntil(departure: GameHour): Stay {
+    return new Stay(null, departure);
+  }
+
+  /**
+   * One payment per midnight before the departure, plus the departure itself.
+   *
+   * @spec stay.payments
+   */
+  paymentsLeftAt(now: GameHour): number {
+    const midnightsBeforeDeparture = this.departure ? now.midnightsUntil(this.departure) : this.nightsBooked!;
+    return midnightsBeforeDeparture + 1;
+  }
 }

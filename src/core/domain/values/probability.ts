@@ -1,3 +1,4 @@
+import { Real } from "./number-sets.ts";
 /** @spec value.probability */
 export class Probability {
   readonly chance: number;
@@ -7,7 +8,6 @@ export class Probability {
   }
 
   static of(chance: number): Probability {
-    if (!(chance >= 0 && chance <= 1)) throw new RangeError(`A probability is from 0 to 1, not ${chance}`);
-    return new Probability(chance);
+    return new Probability(Real.between(0, 1).require(chance, "A probability"));
   }
 }

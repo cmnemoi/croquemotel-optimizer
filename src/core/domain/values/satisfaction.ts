@@ -1,7 +1,9 @@
+import { Integer } from "./number-sets.ts";
 /** @spec value.satisfaction */
 export class Satisfaction {
   static readonly LOWEST = 0;
   static readonly HIGHEST = 10;
+  static readonly #SCALE = Integer.between(Satisfaction.LOWEST, Satisfaction.HIGHEST);
 
   readonly value: number;
 
@@ -10,9 +12,10 @@ export class Satisfaction {
   }
 
   static of(value: number): Satisfaction {
-    if (!Number.isInteger(value) || value < Satisfaction.LOWEST || value > Satisfaction.HIGHEST) {
-      throw new RangeError(`A satisfaction is an integer from 0 to 10, not ${value}`);
-    }
-    return new Satisfaction(value);
+    return new Satisfaction(Satisfaction.#SCALE.require(value, "A satisfaction"));
+  }
+
+  isHighest(): boolean {
+    return this.value === Satisfaction.HIGHEST;
   }
 }

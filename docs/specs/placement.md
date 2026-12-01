@@ -53,6 +53,13 @@ Les nombres du jeu sont des value objects : ils portent leur unité et
 refusent les valeurs impossibles. Un score brut et une satisfaction bornée
 ne se confondent donc jamais.
 
+- `{#value.integer}` `Integer` : un ensemble d'entiers, tous, à partir d'une
+  valeur, ou entre deux valeurs. Chaque value object entier déclare le sien.
+  - B : `Integer.between(0, 10)` accepte 0 et 10, refuse −1 et 11.
+  - E : une fraction, `NaN` et l'infini sont refusés ; le message nomme la
+    grandeur et l'ensemble.
+- `{#value.real}` `Real` : un ensemble de réels finis, éventuellement bornés.
+  - E : `NaN` et l'infini sont refusés.
 - `{#value.satisfaction}` `Satisfaction` : entier de 0 à 10.
   - B : 0 et 10 acceptés ; −1, 11 et 4,5 refusés.
 - `{#value.raw-score}` `RawScore` : somme non bornée des termes de
@@ -66,6 +73,15 @@ ne se confondent donc jamais.
   - S : 4 jetons à 3 C€/jeton → 12 C€.
 - `{#value.damage}` `Damage` : entier de 0 à 5.
 - `{#value.room-level}` `RoomLevel` : 1, 2 ou 3.
+- `{#value.game-hour}` `GameHour` : un instant du jeu, en heures de jeu
+  comptées comme le serveur. Il compte les minuits jusqu'à un instant plus
+  tard.
+  - S : de 23 h à 10 h le lendemain → 1 minuit.
+  - B : de 8 h à 10 h le même jour → 0 minuit ; à minuit pile → le jour
+    suivant a commencé.
+  - E : `NaN` et l'infini refusés.
+- `{#value.hotel-level}` `HotelLevel` : entier à partir de 1 ; il sait s'il
+  est au plus d'un niveau donné.
 - `{#value.probability}` `Probability` : réel de 0 à 1.
 - `{#value.effects}` `Effects` : ensemble d'effets parmi voisinage, humidité,
   chaleur, bruit, odeurs, nourriture ; il se lit depuis le masque de bits du
@@ -90,6 +106,12 @@ ne se confondent donc jamais.
   `satisfaction_bonus`, `adaptability`, `spec_bomb`, `spec_aqua`,
   `spec_vegetal`, `spec_fire`, `damage_resist`, `repair_cost`.
   - Z : aucun talent → tous à 0.
+- `{#snapshot.whole-counts}` Les comptes de la photo sont des entiers :
+  étage (à partir de 0), position, nuits réservées (à partir de 1), bonus,
+  tracas et niveaux de talents (à partir de 0), malus de déménagement (de −2
+  à 0).
+  - E : un bonus de 1,5, 0 nuit, un malus de −3 ou un talent négatif sont
+    refusés.
 - `{#snapshot.from-api}` L'adaptateur traduit `/api/hotel` en photo : famille
   et équipement en texte ou en objet, champs absents à leur valeur neutre.
   - I 🔥 : un JSON réel et anonymisé de `/api/hotel` donne la photo attendue.

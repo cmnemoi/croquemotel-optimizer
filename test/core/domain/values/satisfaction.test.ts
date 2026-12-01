@@ -23,3 +23,9 @@ test("a satisfaction refuses a fractional value", () => {
 test("a satisfaction refuses a value that is not a number", () => {
   assert.throws(() => Satisfaction.of(Number.NaN), RangeError);
 });
+
+/** @spec value.satisfaction */
+test("only a satisfaction of 10 is the highest", () => {
+  assert.equal(Satisfaction.of(10).isHighest(), true);
+  assert.equal(Satisfaction.of(9).isHighest(), false);
+});

@@ -1,0 +1,99 @@
+import { effectsEmittedBy, type Equipment } from "./equipment.ts";
+import type { Guest } from "./guest.ts";
+import type { Damage } from "./values/damage.ts";
+import type { Effect } from "./values/effects.ts";
+import type { GameHour } from "./values/game-hour.ts";
+import type { HotelLevel } from "./values/hotel-level.ts";
+import { Integer } from "./values/number-sets.ts";
+import type { RoomLevel } from "./values/room-level.ts";
+
+export type BedroomState = {
+  id: string;
+  floor: number;
+  position: number;
+  level: RoomLevel;
+  damage: Damage;
+  equipment: readonly Equipment[];
+  guest: Guest | null;
+  constructionEnd: GameHour | null;
+  forgottenItem: string | null;
+  hasStaff: boolean;
+};
+
+const LAST_HOTEL_LEVEL_WHERE_LEVEL_2_IS_LUXURY = 3;
+
+export class Bedroom {
+  readonly id: string;
+  readonly floor: number;
+  readonly position: number;
+  readonly level: RoomLevel;
+  readonly damage: Damage;
+  readonly equipment: readonly Equipment[];
+  readonly guest: Guest | null;
+  readonly constructionEnd: GameHour | null;
+  readonly forgottenItem: string | null;
+  readonly hasStaff: boolean;
+
+  /** @spec snapshot.whole-counts */
+  constructor(state: BedroomState) {
+    this.id = state.id;
+    this.floor = Integer.from(0).require(state.floor, "A floor");
+    this.position = Integer.any().require(state.position, "A position");
+    this.level = state.level;
+    this.damage = state.damage;
+    this.equipment = state.equipment;
+    this.guest = state.guest;
+    this.constructionEnd = state.constructionEnd;
+    this.forgottenItem = state.forgottenItem;
+    this.hasStaff = state.hasStaff;
+  }
+
+  /**
+   * Left, right, above and below: the cross along which effects spread.
+   *
+   * @spec satisfaction.neighbor-effects
+   */
+  isCrossNeighbourOf(other: Bedroom): boolean {
+    const besideOnSameFloor = other.floor === this.floor && Math.abs(other.position - this.position) === 1;
+    const rightAboveOrBelow = other.position === this.position && Math.abs(other.floor - this.floor) === 1;
+    return besideOnSameFloor || rightAboveOrBelow;
+  }
+
+  has(equipment: Equipment): boolean {
+    return this.equipment.includes(equipment);
+  }
+
+  isIsolated(): boolean {
+    return this.has("isolation");
+  }
+
+  /** @spec satisfaction.equipment-effects @spec satisfaction.multi-effect-sources */
+  emittedEffects(): Effect[] {
+    return this.equipment.flatMap(equipment => effectsEmittedBy(equipment).list());
+  }
+
+  /**
+   * The server's `refusalReason`: a damaged bedroom is fine.
+   *
+   * @spec room.accepts-guest
+   * @spec room.damaged-accepts
+   */
+  acceptsGuestAt(now: GameHour): boolean {
+    const underConstruction = this.constructionEnd !== null && this.constructionEnd.isAfter(now);
+    return !this.guest && !underConstruction && !this.forgottenItem && !this.hasStaff;
+  }
+
+  /** @spec satisfaction.vip-luxury */
+  isLuxuryFor(hotelLevel: HotelLevel): boolean {
+    const lowestLuxuryLevel = hotelLevel.isAtMost(LAST_HOTEL_LEVEL_WHERE_LEVEL_2_IS_LUXURY) ? 2 : 3;
+    return this.level.level >= lowestLuxuryLevel;
+  }
+
+  withGuest(guest: Guest | null): Bedroom {
+    return new Bedroom({ ...this, guest });
+  }
+
+  withoutForgottenItem(): Bedroom {
+    return new Bedroom({ ...this, forgottenItem: null });
+  }
+}

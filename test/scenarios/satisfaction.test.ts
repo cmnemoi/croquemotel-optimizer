@@ -376,3 +376,24 @@ test("a raw score below 0 gives a satisfaction of 0", async () => {
 
   await hotel.thenSatisfactionIs("Bob", 0);
 });
+
+/** @spec satisfaction.multi-effect-sources @spec satisfaction.equipment-effects */
+test("each ordinary equipment gives off its own effect", async () => {
+  const { hotel } = scenario();
+  hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["humidifier", "hifi"] });
+  hotel.hasBedroom("C", { floor: 1, position: 2, equipment: ["mummy", "buffet"] });
+  hotel.hasLodgedGuest("Bob", { room: "A", likes: ["humidity", "noise"] });
+  hotel.hasLodgedGuest("Carl", { room: "C", likes: ["smells", "food"] });
+
+  await hotel.thenSatisfactionIs("Bob", 7);
+  await hotel.thenSatisfactionIs("Carl", 7);
+});
+
+/** @spec satisfaction.liked-absent */
+test("humidity is a taste like the others", async () => {
+  const { hotel } = scenario();
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Bob", { room: "A", likes: ["humidity"] });
+
+  await hotel.thenSatisfactionIs("Bob", 0);
+});

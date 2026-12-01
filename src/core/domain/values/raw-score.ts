@@ -1,3 +1,4 @@
+import { Integer } from "./number-sets.ts";
 import { Satisfaction } from "./satisfaction.ts";
 
 /** @spec value.raw-score */
@@ -9,8 +10,7 @@ export class RawScore {
   }
 
   static of(value: number): RawScore {
-    if (!Number.isInteger(value)) throw new RangeError(`A raw score is an integer, not ${value}`);
-    return new RawScore(value);
+    return new RawScore(Integer.any().require(value, "A raw score"));
   }
 
   plus(other: RawScore): RawScore {
