@@ -40,7 +40,7 @@ test("CI runs the scenarios against the remake, cached by the remake's pinned co
   const pinnedCommit = /REMAKE_COMMIT = "([0-9a-f]{40})"/.exec(read("tools/remake.ts"))?.[1];
 
   assert.ok(pinnedCommit, "tools/remake.ts pins a commit");
-  assert.ok(ci.includes("REMAKE_DIR: ${{ runner.temp }}/croquemotel"), "in a folder short enough for PostgreSQL's socket");
+  assert.ok(ci.includes('echo "REMAKE_DIR=$RUNNER_TEMP/croquemotel" >> "$GITHUB_ENV"'), "in a folder short enough for PostgreSQL's socket");
   assert.ok(ci.includes("${{ runner.temp }}/croquemotel\n"), "the remake is cached");
   assert.ok(ci.includes("!${{ runner.temp }}/croquemotel/parties"), "but not its database files");
   assert.ok(ci.includes("key: remake-${{ runner.os }}-${{ steps.remake.outputs.commit }}"), "keyed by the pinned commit");
