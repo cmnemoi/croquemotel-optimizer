@@ -345,6 +345,11 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   et le plan est marqué « meilleur trouvé en X s ».
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
+- `{#search.budget-starts-with-search}` Le budget de temps part du début de
+  la recherche, pas du clic du joueur : les lectures de l'hôtel avant la
+  recherche ne le consomment pas.
+  - 🔥 : plan périmé recalculé après une relecture lente → la recherche a
+    encore tout son budget.
 - `{#search.budget}` Budget réglable, 2 s par défaut.
   - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
     réponse dans le budget + 200 ms.

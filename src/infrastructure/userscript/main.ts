@@ -5,15 +5,15 @@ import { Duration } from "../../core/domain/values/duration.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { browserHttp } from "./browser-http.ts";
 import { mountPanel } from "./panel.ts";
+import { SearchBudget } from "./search-budget.ts";
 
 /** Search budget until the Web Worker and the settings arrive. */
 const SEARCH_BUDGET = Duration.ofSeconds(2);
 
 type NuxtWindow = Window & { $nuxt?: { $store?: { dispatch(action: string): Promise<unknown> } } };
 
-function withinBudget() {
-  const deadline = Date.now() + SEARCH_BUDGET.milliseconds;
-  return { isOutOfTime: () => Date.now() > deadline };
+function withinBudget(): SearchBudget {
+  return new SearchBudget(SEARCH_BUDGET);
 }
 
 /** Asks the game to reload its hotel; reloads the page if the game's store cannot be reached. */
