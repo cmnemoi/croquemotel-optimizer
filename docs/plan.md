@@ -14,7 +14,7 @@ un état vert, poussé sur `main`.
   pour un value object ou un outil (architecture, traçabilité).
 - Le skill `micro-design` s'applique à tout code écrit ou modifié.
 - AGENTS.md demande de livrer le plus tôt possible : le userscript utilisable
-  arrive au lot 3, avant les règles avancées.
+  arrive au lot 5, avant les règles avancées.
 
 ---
 
@@ -89,41 +89,74 @@ reste, et c'est aussi le contrôle `oracle.compare`.
 
 ---
 
-## Lot 3 — Premier plan, première version en jeu
+## Lot 3 — Proposer et appliquer un plan ✅
+
+**But.** Le core propose le meilleur placement de la file et l'applique par
+le port `HotelGateway`.
+
+**IDs.** `stay.payments`, `objective.*`, `room.*`, `collect.always`,
+`assign.*`, `search.exact-first`, `search.deterministic`, `plan.ordered`,
+`apply.stale-check`, `apply.sequential`, `apply.stop-on-failure`.
+
+**Fait.** Branch and bound amorcé par un plan glouton ; comparaison à une
+force brute sur 200 hôtels aléatoires (graine fixe) ; rejeu de chaque plan sur
+une passerelle en mémoire qui refuse comme le serveur ; plan périmé recalculé ;
+arrêt au premier refus.
+
+---
+
+## Lot 4 — Modèle objet riche et mutation testing
+
+**But.** Le domaine devient un modèle objet : chaque objet porte son
+comportement. Aucun comportement ne change : c'est un pur refactoring, fait
+seulement sur du vert, testé par les scénarios existants.
+
+**Étapes.**
+1. Mutation testing avec Stryker : mesure de départ sur `src/core`.
+2. Value objects du temps de jeu : `GameHour`, `GameDay` (fin du `dayOf`
+   isolé, heure de départ à 10 h nommée).
+3. `Money` : addition, multiplication, comparaison, somme, tolérance d'égalité.
+4. `Stay` : séjour en file ou en chambre, paiements restants.
+5. `Guest` et `Bedroom` deviennent des classes : `isCrossNeighbourOf`,
+   `isIsolated`, `acceptsGuestAt`, `withGuest`, etc.
+6. `Hotel` devient l'agrégat : voisins d'une chambre, chambres libres,
+   `after(action)`, description pour le contrôle de plan périmé.
+7. `Action` devient polymorphe : `CollectAction`, `AssignAction`, chacune sait
+   s'appliquer à un `Hotel` et se décrire.
+8. `Outcome.isBetterThan(other)`.
+9. Mutation testing : même score ou mieux qu'à l'étape 1 ; les mutants
+   survivants sont listés et traités.
+
+**Fini quand.** Tous les tests restent verts à chaque étape, et le score de
+mutation n'a pas baissé.
+
+---
+
+## Lot 5 — Première version en jeu
 
 **But.** Le joueur installe le userscript. Il clique sur « Optimiser » et voit
 où placer les clients de la file. Il peut appliquer le plan.
 
-**IDs.** `snapshot.*`, `stay.payments`, `objective.*` (sans les objets),
-`room.*`, `collect.always`, `assign.*`, `search.exact-first`,
-`search.deterministic`, `plan.ordered`, `apply.*`, `read.*`, `oracle.*`,
-`panel.open`, `panel.content`.
+**IDs.** `snapshot.*`, `read.*`, `oracle.*`, `panel.open`, `panel.content`,
+`apply.confirm`, `apply.single-run`, `apply.refresh`.
 
 **Étapes.**
-1. `stay.payments` puis `objective.net-value` (paiements × gain, pas encore de
-   coût de départ), `objective.ranking`, `objective.never-worse`.
-2. `room.accepts-guest`, `room.damaged-accepts`, `collect.always`,
-   `assign.*`.
-3. Recherche exacte (branch & bound) : la borne d'un client est son meilleur
-   gain possible seul, sans hystérie. Test 🔥 « exact = force brute sur 200
-   petits hôtels aléatoires » avec une graine fixe.
-4. Cas d'usage `proposePlan` et `applyPlan` ; port `HotelGateway`. Le driver
-   `in-memory` refuse les actions invalides comme le serveur
-   (`plan.ordered` 🔥 : tout plan rejoué ne subit aucun refus).
-5. `apply.stale-check`, `apply.sequential`, `apply.stop-on-failure`,
-   `apply.single-run`.
-6. Adaptateur `infrastructure/croquemotel` :
-   - lecture de `/api/hotel` et `/api/research/bonuses` vers la photo ;
+1. Adaptateur `infrastructure/croquemotel` :
+   - lecture de `/api/hotel` et `/api/research/bonuses` vers le `Hotel` ;
+     conversion des dates par `gameTime`, jamais par l'horloge du navigateur ;
    - test I 🔥 sur un JSON réel anonymisé, enregistré une fois depuis ta
      partie ;
-   - exécution de `collect`, `assign` ;
+   - exécution de `collect` et `assign` ;
    - `read.fail-loudly`, `read.unknown-data`.
-7. `oracle.compare` et `oracle.show-gaps` : comparaison avec
+2. `oracle.compare` et `oracle.show-gaps` : comparaison avec
    `room.satisfaction` et `room.gain`.
-8. Userscript : en-tête Tampermonkey, bouton, panneau, composition. Build avec
+3. Userscript : en-tête Tampermonkey, bouton, panneau, composition. Build avec
    `esbuild` vers `dist/croquemotel-optimizer.user.js`.
-9. Vérification manuelle dans ton navigateur : l'oracle ne montre aucun écart
+4. Vérification manuelle dans ton navigateur : l'oracle ne montre aucun écart
    sur ta vraie partie.
+
+Les règles d'interface (`panel.*`, `apply.confirm`, `apply.single-run`,
+`apply.refresh`) restent « en attente » jusqu'au driver `userscript` du lot 6.
 
 **Fini quand.** Tu installes le fichier dans Tampermonkey, tu obtiens un plan
 pour ta file, et le panneau n'affiche aucun écart avec le serveur.
@@ -133,11 +166,9 @@ pour ta file, et le panneau n'affiche aucun écart avec le serveur.
 - Le jeu ne voit pas nos appels : `apply.refresh` utilise le store Nuxt
   s'il est accessible, sinon recharge la page.
 
-**Commits.** 1 par règle ; 1 pour le build ; 1 pour le userscript.
-
 ---
 
-## Lot 4 — Drivers profonds et CI
+## Lot 6 — Drivers profonds et CI
 
 **But.** Les mêmes scénarios tournent contre un vrai serveur du remake et dans
 un vrai navigateur, à chaque push.
@@ -154,7 +185,7 @@ un vrai navigateur, à chaque push.
 3. Driver `userscript` : Playwright ouvre le jeu local avec le userscript
    injecté ; il clique sur « Optimiser », lit le panneau, clique sur
    « Appliquer ».
-4. `npm run test:deep` : lance les scénarios des lots 2 et 3 sur les deux
+4. `npm run test:deep` : lance les scénarios des lots 2, 3 et 5 sur les deux
    drivers.
 5. Workflow GitHub Actions sur `main` : typecheck, `npm test`,
    `npm run test:deep`, avec cache du build du remake.
@@ -172,7 +203,7 @@ verts sur les mêmes scénarios.
 
 ---
 
-## Lot 5 — Séjour complet, départs, équipements, objets
+## Lot 7 — Séjour complet, départs, équipements, objets
 
 **But.** Le plan pose les équipements et utilise les objets, et il compte les
 coûts de départ.
@@ -197,12 +228,12 @@ coûts de départ.
 drivers.
 
 **Risque.** La recherche exacte ralentit avec les objets : elle bascule sur la
-recherche approchée du lot 6 ; d'ici là, le budget arrête la recherche et le
+recherche approchée du lot 8 ; d'ici là, le budget arrête la recherche et le
 plan est marqué « meilleur trouvé ».
 
 ---
 
-## Lot 6 — Déménagements et grands hôtels
+## Lot 8 — Déménagements et grands hôtels
 
 **But.** Le plan déménage des clients, et il reste rapide sur un hôtel
 maximal.
@@ -231,8 +262,8 @@ liste « en attente » est vide.
 Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
 ZOMBIES, avant tout code.
 
-- **Lot 7 — Machines de service.** Quelles demandes servir, dans quel ordre.
-- **Lot 8 — Petites attentions.** Quel larbin chez quel client, en valeur
+- **Lot 9 — Machines de service.** Quelles demandes servir, dans quel ordre.
+- **Lot 10 — Petites attentions.** Quel larbin chez quel client, en valeur
   moyenne.
-- **Lot 9 — Réparations par les larbins.** Quelles chambres réparer avant
+- **Lot 11 — Réparations par les larbins.** Quelles chambres réparer avant
   d'y placer un client.

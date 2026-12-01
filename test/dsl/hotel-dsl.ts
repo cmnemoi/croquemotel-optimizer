@@ -1,8 +1,21 @@
 import assert from "node:assert/strict";
 import type { ResearchBonuses } from "../../src/core/domain/hotel.ts";
-import type { BedroomDeclaration, GuestDeclaration, HotelDriver } from "./hotel-driver.ts";
+import type { BedroomDeclaration, GuestDeclaration, GuestTraits, HotelDriver, WaitingGuestDeclaration } from "./hotel-driver.ts";
 
-const NO_RESEARCH: ResearchBonuses = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
+export const NO_RESEARCH: ResearchBonuses = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
+export const NOON = { day: 5000, hour: 12 };
+
+const ORDINARY_GUEST: GuestTraits = {
+  family: "witch",
+  vip: false,
+  likes: [],
+  dislikes: [],
+  emits: [],
+  masteryBonus: 0,
+  bonus: 0,
+  troubles: 0,
+  movePenalty: 0,
+};
 
 /** Business language of the scenarios; defaults describe the most ordinary hotel. */
 export class HotelDsl {
@@ -10,8 +23,13 @@ export class HotelDsl {
 
   constructor(driver: HotelDriver) {
     this.#driver = driver;
+    driver.declareTime(NOON);
     driver.declareHotelLevel(1);
     driver.declareResearch(NO_RESEARCH);
+  }
+
+  isAt(time: { day?: number; hour: number }): void {
+    this.#driver.declareTime({ ...NOON, ...time });
   }
 
   isAtLevel(level: number): void {
@@ -23,22 +41,39 @@ export class HotelDsl {
   }
 
   hasBedroom(alias: string, bedroom: Pick<BedroomDeclaration, "floor" | "position"> & Partial<BedroomDeclaration>): void {
-    this.#driver.declareBedroom(alias, { level: 1, damages: 0, equipment: [], ...bedroom });
+    this.#driver.declareBedroom(alias, {
+      level: 1,
+      damages: 0,
+      equipment: [],
+      staffInside: false,
+      constructionEndsInHours: null,
+      forgottenItem: null,
+      ...bedroom,
+    });
   }
 
   hasLodgedGuest(alias: string, guest: Pick<GuestDeclaration, "room"> & Partial<GuestDeclaration>): void {
-    this.#driver.declareLodgedGuest(alias, {
-      family: "witch",
-      vip: false,
-      likes: [],
-      dislikes: [],
-      emits: [],
-      masteryBonus: 0,
-      bonus: 0,
-      troubles: 0,
-      movePenalty: 0,
-      ...guest,
-    });
+    this.#driver.declareLodgedGuest(alias, { ...ORDINARY_GUEST, leavesAfterNights: 1, ...guest });
+  }
+
+  hasWaitingGuest(alias: string, guest: Partial<WaitingGuestDeclaration> = {}): void {
+    this.#driver.declareWaitingGuest(alias, { ...ORDINARY_GUEST, stayNights: 1, ...guest });
+  }
+
+  refusesToPlace(guestAlias: string, reason: string): void {
+    this.#driver.refuseToPlace(guestAlias, reason);
+  }
+
+  welcomesWaitingGuest(alias: string, guest: Partial<WaitingGuestDeclaration> = {}): void {
+    this.#driver.welcomeWaitingGuest(alias, { ...ORDINARY_GUEST, stayNights: 1, ...guest });
+  }
+
+  async thenGuestIsIn(guestAlias: string, room: string): Promise<void> {
+    assert.equal(await this.#driver.roomOf(guestAlias), room, `${guestAlias} should be in ${room}`);
+  }
+
+  async thenGuestIsWaiting(guestAlias: string): Promise<void> {
+    assert.equal(await this.#driver.roomOf(guestAlias), null, `${guestAlias} should still be waiting`);
   }
 
   async thenNightGainIs(guestAlias: string, expected: number): Promise<void> {

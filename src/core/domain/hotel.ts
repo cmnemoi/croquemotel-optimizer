@@ -32,8 +32,12 @@ export type Equipment =
   | "diamondBed"
   | "cupboard";
 
+/** Where a guest stands in their stay. Hours are game hours, as the server counts them. */
+export type Stay = { kind: "waiting"; nights: number } | { kind: "lodged"; departureHours: number };
+
 export type Guest = {
   id: string;
+  stay: Stay;
   family: GuestFamily;
   isVip: boolean;
   likes: Effects;
@@ -56,6 +60,10 @@ export type Bedroom = {
   damage: Damage;
   equipment: Equipment[];
   guest: Guest | null;
+  /** Game hour when the current construction ends, if any. */
+  constructionEndHours: number | null;
+  forgottenItem: string | null;
+  hasStaff: boolean;
 };
 
 /** Levels of the lab talents the rules read. */
@@ -68,7 +76,16 @@ export type ResearchBonuses = {
 
 /** What the rules read about the hotel at one instant. */
 export type HotelSnapshot = {
+  /** The server's game hour at the instant of the snapshot. */
+  now: number;
   level: number;
   research: ResearchBonuses;
   bedrooms: Bedroom[];
+  waitingGuests: Guest[];
 };
+
+/** A text that changes whenever something the rules read changes, except the clock. */
+export function describeHotel(hotel: HotelSnapshot): string {
+  const { now: _clock, ...withoutClock } = hotel;
+  return JSON.stringify(withoutClock, (_key, value) => (value && typeof value.list === "function" ? value.list() : value));
+}

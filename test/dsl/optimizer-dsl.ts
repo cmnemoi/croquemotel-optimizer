@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import type { ApplicationView, HotelDriver, PlanView } from "./hotel-driver.ts";
+
+/** Business language for asking a plan and checking it. */
+export class OptimizerDsl {
+  readonly #driver: HotelDriver;
+  #plan: PlanView | null = null;
+  #application: ApplicationView | null = null;
+
+  constructor(driver: HotelDriver) {
+    this.#driver = driver;
+  }
+
+  async proposesPlan(): Promise<void> {
+    this.#plan = await this.#driver.proposePlan();
+  }
+
+  async appliesPlan(): Promise<void> {
+    this.#application = await this.#driver.applyLastPlan();
+    if (this.#application.kind === "outdated") this.#plan = this.#application.newPlan;
+  }
+
+  async thenApplicationSucceeded(): Promise<void> {
+    assert.deepEqual(this.#applied(), { kind: "applied" });
+  }
+
+  async thenApplicationStoppedOn(guest: string, reason: string): Promise<void> {
+    assert.deepEqual(this.#applied(), { kind: "refused", refusedGuest: guest, reason });
+  }
+
+  async thenPlanWasOutdated(): Promise<void> {
+    assert.equal(this.#applied().kind, "outdated", "the plan should have been recomputed instead of applied");
+  }
+
+  #applied(): ApplicationView {
+    if (!this.#application) throw new Error("Apply a plan first");
+    return this.#application;
+  }
+
+  async thenPlanHasNoAction(): Promise<void> {
+    assert.deepEqual(this.#proposed().actions, [], "the plan should do nothing");
+  }
+
+  async thenPlanIsGuaranteedOptimal(): Promise<void> {
+    assert.equal(this.#proposed().guaranteedOptimal, true, "the plan should be guaranteed optimal");
+  }
+
+  async thenPlanPlaces(guest: string, room: string): Promise<void> {
+    const placement = this.#proposed().actions.find(action => action.kind === "assign" && action.guest === guest);
+    assert.deepEqual(placement, { kind: "assign", guest, room }, `${guest} should be placed in ${room}`);
+  }
+
+  async thenPlanLeavesWaiting(guest: string): Promise<void> {
+    const placement = this.#proposed().actions.find(action => action.kind === "assign" && action.guest === guest);
+    assert.equal(placement, undefined, `${guest} should stay in the queue`);
+  }
+
+  async thenPlanStartsByCollectingIn(room: string): Promise<void> {
+    assert.deepEqual(this.#proposed().actions[0], { kind: "collect", room }, `the plan should first collect in ${room}`);
+  }
+
+  async thenPlanValueIs(expected: number): Promise<void> {
+    assert.equal(this.#proposed().valueAfter, expected, "net value of the hotel after the plan, in C€");
+  }
+
+  async thenPredictedSatisfactionIs(guest: string, expected: number): Promise<void> {
+    assert.equal(this.#proposed().predictedSatisfactions.get(guest), expected, `predicted satisfaction of ${guest}`);
+  }
+
+  #proposed(): PlanView {
+    if (!this.#plan) throw new Error("Ask for a plan first");
+    return this.#plan;
+  }
+}

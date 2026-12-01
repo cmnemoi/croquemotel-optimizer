@@ -1,5 +1,6 @@
 import { effectsEmittedBy } from "./equipment.ts";
 import type { Bedroom, Guest, HotelSnapshot } from "./hotel.ts";
+import { areCrossNeighbours } from "./layout.ts";
 import type { Effect } from "./values/effects.ts";
 import { RawScore } from "./values/raw-score.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
@@ -89,18 +90,12 @@ function baseOf(guest: Guest): number {
 function neighbouringGuests(bedroom: Bedroom, hotel: HotelSnapshot): Guest[] {
   if (isIsolated(bedroom)) return [];
   return hotel.bedrooms
-    .filter(other => isCrossNeighbour(bedroom, other) && !isIsolated(other))
+    .filter(other => areCrossNeighbours(bedroom, other) && !isIsolated(other))
     .flatMap(other => (other.guest ? [other.guest] : []));
 }
 
 function isIsolated(bedroom: Bedroom): boolean {
   return bedroom.equipment.includes("isolation");
-}
-
-function isCrossNeighbour(bedroom: Bedroom, other: Bedroom): boolean {
-  const besideOnSameFloor = other.floor === bedroom.floor && Math.abs(other.position - bedroom.position) === 1;
-  const rightAboveOrBelow = other.position === bedroom.position && Math.abs(other.floor - bedroom.floor) === 1;
-  return besideOnSameFloor || rightAboveOrBelow;
 }
 
 /**
