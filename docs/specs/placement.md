@@ -445,7 +445,7 @@ traçabilité. `npm run test:deep` lance les scénarios sur `croquemotel` et
   pull request de release : la version suit les commits conventionnels
   (`feat` → mineure, `fix` → correctif, `!` → majeure ; avant 1.0.0, `feat`
   monte la mineure) et le `CHANGELOG.md` en est tiré. Fusionner cette pull
-  request crée le tag `vX.Y.Z` et la release GitHub.
+  request crée le tag `croquemotel-optimizer-vX.Y.Z` et la release GitHub.
 - `{#cd.userscript-asset}` Quand une release est créée, le userscript est
   construit à la version de la release et attaché à la release sous le nom
   `croquemotel-optimizer.user.js`.
