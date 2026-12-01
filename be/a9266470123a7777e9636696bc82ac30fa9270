@@ -1,0 +1,52 @@
+architecture.config.ts
+  s_cba66028a384e7::t_3e4d5433887c4b 1-6
+  s_cba66028a384e7::t_070d142119e98c 7-27
+test/fixtures/architecture/browser-global/core/domain/leak.ts
+  s_cba66028a384e7::t_376bb017de2e14 1
+test/architecture/architecture.test.ts
+  s_cba66028a384e7::t_376bb017de2e14 1-15,17-18,22-40,43-46,48-53
+  s_cba66028a384e7::t_185c16df4c6745 16,19-21,42,47
+  s_cba66028a384e7::t_3e4d5433887c4b 41
+test/fixtures/architecture/infrastructure-import/core/domain/leak.ts
+  s_cba66028a384e7::t_376bb017de2e14 1-2
+test/fixtures/architecture/application-import/core/application/use-case.ts
+  s_cba66028a384e7::t_376bb017de2e14 1
+.gitignore
+  s_cba66028a384e7::t_0b751986d04d44 1-3
+test/fixtures/architecture/application-import/core/domain/leak.ts
+  s_cba66028a384e7::t_376bb017de2e14 1-2
+package.json
+  s_cba66028a384e7::t_3e4d5433887c4b 15
+  s_cba66028a384e7::t_0b751986d04d44 1-14,16-17
+test/fixtures/architecture/browser-global/tsconfig.json
+  s_cba66028a384e7::t_185c16df4c6745 1
+test/fixtures/architecture/infrastructure-import/infrastructure/gateway.ts
+  s_cba66028a384e7::t_376bb017de2e14 1
+test/fixtures/architecture/package-import/core/domain/leak.ts
+  s_cba66028a384e7::t_376bb017de2e14 1-2
+tsconfig.json
+  s_cba66028a384e7::t_0b751986d04d44 1-18,24-25
+  s_cba66028a384e7::t_f0075e01a58987 19-23
+package-lock.json
+  s_cba66028a384e7::t_16993b5305fb78 1-598
+tsconfig.core.json
+  s_cba66028a384e7::t_039fa2e451624e 1-5
+mise.toml
+  s_cba66028a384e7::t_ef6b00dd237194 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bea9266470123a7777e9636696bc82ac30fa9270",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
