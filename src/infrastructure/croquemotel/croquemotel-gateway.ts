@@ -17,7 +17,8 @@ export type HttpResponse = { ok: boolean; status: number; json(): Promise<unknow
 /** The part of `fetch` the adapter needs, so that tests can answer in the game's place. */
 export type Http = (path: string, init?: { method: string; body: string }) => Promise<HttpResponse>;
 
-const FAMILIES: Readonly<Record<string, GuestFamily>> = {
+/** The game's guest types, named the domain's way. */
+export const FAMILIES: Readonly<Record<string, GuestFamily>> = {
   witch: "witch",
   business: "capitalist",
   fire: "pyromaniac",
@@ -33,7 +34,8 @@ const FAMILIES: Readonly<Record<string, GuestFamily>> = {
   gift: "parcel",
 };
 
-const EQUIPMENT: Readonly<Record<string, Equipment>> = {
+/** The game's equipment names, named the domain's way. */
+export const EQUIPMENT: Readonly<Record<string, Equipment>> = {
   radiator: "radiator",
   humidifier: "humidifier",
   hifi_system: "hifi",

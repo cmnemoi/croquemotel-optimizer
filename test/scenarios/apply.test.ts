@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { inMemoryOnly } from "../dsl/drivers.ts";
 import { scenario } from "../dsl/scenario.ts";
 
 /** @spec apply.sequential */
@@ -18,7 +19,7 @@ test("applying a plan puts every guest where the plan said", async () => {
 });
 
 /** @spec apply.stop-on-failure @spec apply.sequential */
-test("when the game refuses the second action, the third is never sent", async () => {
+test("when the game refuses the second action, the third is never sent", inMemoryOnly("the real game cannot be told to refuse one precise placement"), async () => {
   const { hotel, optimizer } = scenario();
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });

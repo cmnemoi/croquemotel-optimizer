@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { inMemoryOnly } from "../dsl/drivers.ts";
 import { scenario } from "../dsl/scenario.ts";
 
 /** @spec assign.from-queue */
@@ -91,7 +92,7 @@ test("a guest pays every midnight and once more on departure", async () => {
 });
 
 /** @spec stay.payments */
-test("a lodged guest who leaves this morning has one payment left", async () => {
+test("a lodged guest who leaves this morning has one payment left", inMemoryOnly("the real server's clock cannot be moved"), async () => {
   const { hotel, optimizer } = scenario();
   hotel.isAt({ hour: 8 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
@@ -103,7 +104,7 @@ test("a lodged guest who leaves this morning has one payment left", async () => 
 });
 
 /** @spec stay.payments */
-test("a lodged guest who leaves in two nights has three payments left", async () => {
+test("a lodged guest who leaves in two nights has three payments left", inMemoryOnly("the real server's clock cannot be moved"), async () => {
   const { hotel, optimizer } = scenario();
   hotel.isAt({ hour: 23 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });

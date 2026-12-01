@@ -33,3 +33,15 @@ test("a created release receives the userscript built at its version", () => {
   assert.ok(release.includes("run: npm run build"));
   assert.ok(release.includes("gh release upload ${{ steps.release.outputs.tag_name }} dist/croquemotel-optimizer.user.js"));
 });
+
+/** @spec ci.deep-cache */
+test("CI runs the scenarios against the remake, cached by the remake's pinned commit", () => {
+  const ci = read(".github/workflows/ci.yml");
+  const pinnedCommit = /REMAKE_COMMIT = "([0-9a-f]{40})"/.exec(read("tools/remake.ts"))?.[1];
+
+  assert.ok(pinnedCommit, "tools/remake.ts pins a commit");
+  assert.ok(ci.includes(".cache/croquemotel\n"), "the remake is cached");
+  assert.ok(ci.includes("!.cache/croquemotel/parties"), "but not its database files");
+  assert.ok(ci.includes("key: remake-${{ runner.os }}-${{ steps.remake.outputs.commit }}"), "keyed by the pinned commit");
+  assert.ok(ci.includes("run: npm run test:deep"));
+});

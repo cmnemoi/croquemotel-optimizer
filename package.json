@@ -2,7 +2,7 @@
   "name": "croquemotel-optimizer",
   "version": "0.1.0",
   "private": true,
-  "description": "Userscript Tampermonkey qui place les clients de CroqueMotel là où ils rapportent le plus.",
+  "description": "Userscript Tampermonkey qui place les clients de CroqueMotel l\u00e0 o\u00f9 ils rapportent le plus.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -16,14 +16,17 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "test:mutation": "stryker run",
-    "build": "node tools/build-userscript.ts"
+    "build": "node tools/build-userscript.ts",
+    "test:deep": "node tools/deep-tests.ts"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/tap-runner": "10.1.1",
     "@types/node": "26.6.7",
+    "@types/pg": "8.23.1",
     "dependency-cruiser": "18.9.0",
     "esbuild": "0.28.2",
+    "pg": "8.23.1",
     "typescript": "5.9.3"
   }
 }

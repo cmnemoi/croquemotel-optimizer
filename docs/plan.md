@@ -195,7 +195,7 @@ Apache-2.0.
 
 ---
 
-## Lot 6 — Drivers profonds
+## Lot 6 — Drivers profonds (driver `croquemotel` ✅, driver `userscript` à faire)
 
 **But.** Les mêmes scénarios tournent contre un vrai serveur du remake et dans
 un vrai navigateur, à chaque push.

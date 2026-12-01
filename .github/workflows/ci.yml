@@ -1,4 +1,4 @@
-# @spec ci.main
+# @spec ci.main @spec ci.deep-cache
 name: CI
 
 on:
@@ -26,3 +26,22 @@ jobs:
         with:
           name: croquemotel-optimizer.user.js
           path: dist/croquemotel-optimizer.user.js
+
+  deep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: remake
+        run: echo "commit=$(grep -oE '[0-9a-f]{40}' tools/remake.ts | head -1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .cache/croquemotel
+            !.cache/croquemotel/parties
+          key: remake-${{ runner.os }}-${{ steps.remake.outputs.commit }}
+      - run: npm run test:deep

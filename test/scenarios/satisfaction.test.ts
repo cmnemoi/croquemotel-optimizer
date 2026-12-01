@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { inMemoryOnly } from "../dsl/drivers.ts";
 import { scenario } from "../dsl/scenario.ts";
 
 /** @spec satisfaction.base */
@@ -301,7 +302,7 @@ test("bonuses already received add up", async () => {
 });
 
 /** @spec satisfaction.research-bonus */
-test("the research satisfaction bonus adds to every guest", async () => {
+test("the research satisfaction bonus adds to every guest", inMemoryOnly("no talent of the remake grants satisfaction_bonus"), async () => {
   const { hotel } = scenario();
   hotel.hasResearch({ satisfactionBonus: 1 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
