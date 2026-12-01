@@ -486,5 +486,8 @@ règles et IDs quand leur lot commencera :
 - Événements aléatoires du serveur pendant l'application d'un plan.
 - Deux onglets qui appliquent en même temps.
 - Dessin sur le canvas PIXI.
+- Minification du userscript : le code reste lisible, pour que chaque joueur
+  puisse vérifier ce qui agit avec sa session. Le gain de taille serait
+  négligeable (environ 40 Ko).
 - API pour le bot Discord : un adaptateur à venir. Un serveur ne peut pas lire
   `/api/hotel` sans le cookie de session du joueur, ce qui reste à décider.
