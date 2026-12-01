@@ -13,6 +13,12 @@ const HOURS_PER_DAY = 24;
 const CHECKOUT_HOUR = 10;
 const FAR_AWAY_HOURS = 10_000;
 const LOBBY_POSITION = 50;
+/** The remake's `EPOCH_WEEKDAY`: day 0 of the game clock was a Friday (Monday = 0). */
+const EPOCH_WEEKDAY = 4;
+
+function weekdayOf(day: number): number {
+  return (((day + EPOCH_WEEKDAY) % 7) + 7) % 7;
+}
 
 type Declared = {
   bedrooms: Map<string, BedroomDeclaration & { id: number }>;
@@ -153,11 +159,15 @@ export class SandboxHotel {
 
   async #writeHotel(client: pg.Client): Promise<void> {
     const today = NOON.day;
+    // The server reads `lastTaxDay` as the Monday of the week whose tax was
+    // settled; a later day looks invalid to it, and it charges the tax again,
+    // which raises the hotel by one level in the middle of a scenario.
+    const thisWeeksMonday = today - weekdayOf(today);
     await client.query(
       `UPDATE hotel SET level = $2, items = '{}', "pendingCampaigns" = '[]', "gameLog" = '[]',
-        "lastWakeUpDay" = $3, "lastMidnightDay" = $3, "lastTaxDay" = $3, "nextEventHours" = $4,
+        "lastWakeUpDay" = $3, "lastMidnightDay" = $3, "lastTaxDay" = $7, "nextEventHours" = $4,
         "lastClientAt" = $5, "lastSeenAt" = $5, "nextSpawnAt" = $6 WHERE id = $1`,
-      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS)],
+      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS), thisWeeksMonday],
     );
   }
 
