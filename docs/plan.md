@@ -1,0 +1,238 @@
+# Plan d'implémentation
+
+Ce plan découpe `docs/specs/placement.md` en lots. Chaque lot se termine par
+un état vert, poussé sur `main`.
+
+## Règles communes à tous les lots
+
+- Une règle de la spec à la fois : test rouge (pour la bonne raison), code
+  minimal, vert, refactoring, commit.
+- Avant et après chaque règle : `npm test` et `npm run typecheck`.
+- Chaque test et chaque code cite son ID avec `@spec`. Quand une règle devient
+  verte, son ID sort de la liste « en attente » (`trace.pending-shrinks`).
+- Les scénarios passent par le DSL métier. Un test direct est permis seulement
+  pour un value object ou un outil (architecture, traçabilité).
+- Le skill `micro-design` s'applique à tout code écrit ou modifié.
+- AGENTS.md demande de livrer le plus tôt possible : le userscript utilisable
+  arrive au lot 3, avant les règles avancées.
+
+---
+
+## Lot 1 — Outillage, architecture, traçabilité ✅
+
+**But.** Le dépôt refuse tout seul une erreur d'architecture et une règle sans
+test ou sans code.
+
+**IDs.** `arch.core-is-isolated`, `arch.domain-does-not-know-application`,
+`trace.every-id-has-code-and-test`, `trace.no-unknown-id`,
+`trace.pending-shrinks`.
+
+**Étapes.**
+1. ✅ TypeScript 5.9, `node:test` (TypeScript exécuté directement par Node),
+   `dependency-cruiser`. Tests d'architecture avec un fixture qui viole chaque
+   règle.
+2. ✅ Fonctions pures de traçabilité dans `tools/traceability.ts` : lire les
+   `{#id}` de la spec, lire les `@spec` d'un ensemble de fichiers, calculer
+   les IDs sans test, sans code, inconnus, et les IDs « en attente » déjà
+   couverts. Testées sur des exemples en mémoire (faute de frappe, ID couvert
+   seulement par un test, etc.).
+3. ✅ Test de traçabilité réel sur le dépôt, avec `test/traceability/pending-ids.txt`
+   qui liste tous les IDs pas encore faits.
+
+**Fichiers.** `architecture.config.ts`, `tsconfig.core.json`,
+`tools/`, `test/architecture/`, `test/traceability/`.
+
+**Fini quand.** `npm test` échoue si : le core importe l'infrastructure ou un
+paquet, le core utilise `window`, un ID n'a pas de test ou de code, un `@spec`
+désigne un ID inconnu, ou un ID couvert reste « en attente ».
+
+**Commits.** 1 par étape.
+
+---
+
+## Lot 2 — Évaluer un hôtel
+
+**But.** Pour une photo donnée, le core calcule la satisfaction et le gain de
+chaque client logé, exactement comme le serveur. C'est la base de tout le
+reste, et c'est aussi le contrôle `oracle.compare`.
+
+**IDs.** `value.*`, `satisfaction.*`, `isolation.*`, `hysteria.*`, `gain.*`.
+
+**Étapes.**
+1. Value objects un par un : `Satisfaction`, `RawScore`, `Money`, `Tokens`,
+   `Damage`, `RoomLevel`, `Probability`, `Effects`. Tests directs sur les
+   bornes (B) et la lecture du masque de bits (I).
+2. Modèle de la photo dans `core/domain` : `HotelSnapshot`, `Bedroom`,
+   `Guest`, `GuestFamily`, `Equipment`. Seulement les champs que les règles
+   lisent.
+3. Premier scénario du DSL et driver `in-memory` :
+   - `hotel.hasBedroom(alias, { floor, position, level?, damages?, equipment? })`
+   - `hotel.hasLodgedGuest(alias, { room, family?, likes?, dislikes?, emits?, vip? … })`
+   - `hotel.hasResearch({ … })`, `hotel.atLevel(n)`
+   - `hotel.thenSatisfactionIs(alias, n)`, `hotel.thenNightGainIs(alias, n)`
+   - Le cas d'usage `assessHotel(snapshot)` dans `core/application`.
+4. Règles `satisfaction.*` dans l'ordre de la spec : base, goûts, voisins en
+   croix, Fantôme, Zombie, VIP, bonus, dégâts, borne. Un scénario par cas
+   ZOMBIES.
+5. `isolation.*`, puis `hysteria.*` (seuil, cascade, malus, pas elle-même).
+6. `gain.*` : facteur, niveau de chambre (cas 41,999 → 42), Blob, maîtrise,
+   Lit de diamants, Colis suspect.
+
+**Fichiers.** `src/core/domain/values/`, `src/core/domain/satisfaction.ts`,
+`src/core/domain/gain.ts`, `src/core/application/assess-hotel.ts`,
+`test/dsl/`, `test/drivers/in-memory/`, `test/scenarios/assess-hotel/`.
+
+**Fini quand.** Tous les cas ZOMBIES de ces IDs sont verts. Le test
+« le core compile sans API du navigateur » n'est plus marqué « à faire ».
+
+**Commits.** 1 par value object, puis 1 par règle.
+
+---
+
+## Lot 3 — Premier plan, première version en jeu
+
+**But.** Le joueur installe le userscript. Il clique sur « Optimiser » et voit
+où placer les clients de la file. Il peut appliquer le plan.
+
+**IDs.** `snapshot.*`, `stay.payments`, `objective.*` (sans les objets),
+`room.*`, `collect.always`, `assign.*`, `search.exact-first`,
+`search.deterministic`, `plan.ordered`, `apply.*`, `read.*`, `oracle.*`,
+`panel.open`, `panel.content`.
+
+**Étapes.**
+1. `stay.payments` puis `objective.net-value` (paiements × gain, pas encore de
+   coût de départ), `objective.ranking`, `objective.never-worse`.
+2. `room.accepts-guest`, `room.damaged-accepts`, `collect.always`,
+   `assign.*`.
+3. Recherche exacte (branch & bound) : la borne d'un client est son meilleur
+   gain possible seul, sans hystérie. Test 🔥 « exact = force brute sur 200
+   petits hôtels aléatoires » avec une graine fixe.
+4. Cas d'usage `proposePlan` et `applyPlan` ; port `HotelGateway`. Le driver
+   `in-memory` refuse les actions invalides comme le serveur
+   (`plan.ordered` 🔥 : tout plan rejoué ne subit aucun refus).
+5. `apply.stale-check`, `apply.sequential`, `apply.stop-on-failure`,
+   `apply.single-run`.
+6. Adaptateur `infrastructure/croquemotel` :
+   - lecture de `/api/hotel` et `/api/research/bonuses` vers la photo ;
+   - test I 🔥 sur un JSON réel anonymisé, enregistré une fois depuis ta
+     partie ;
+   - exécution de `collect`, `assign` ;
+   - `read.fail-loudly`, `read.unknown-data`.
+7. `oracle.compare` et `oracle.show-gaps` : comparaison avec
+   `room.satisfaction` et `room.gain`.
+8. Userscript : en-tête Tampermonkey, bouton, panneau, composition. Build avec
+   `esbuild` vers `dist/croquemotel-optimizer.user.js`.
+9. Vérification manuelle dans ton navigateur : l'oracle ne montre aucun écart
+   sur ta vraie partie.
+
+**Fini quand.** Tu installes le fichier dans Tampermonkey, tu obtiens un plan
+pour ta file, et le panneau n'affiche aucun écart avec le serveur.
+
+**Risques.**
+- Le panneau peut gêner l'interface du jeu : position fixe, repliable.
+- Le jeu ne voit pas nos appels : `apply.refresh` utilise le store Nuxt
+  s'il est accessible, sinon recharge la page.
+
+**Commits.** 1 par règle ; 1 pour le build ; 1 pour le userscript.
+
+---
+
+## Lot 4 — Drivers profonds et CI
+
+**But.** Les mêmes scénarios tournent contre un vrai serveur du remake et dans
+un vrai navigateur, à chaque push.
+
+**IDs.** `ci.main`, `ci.deep-cache`.
+
+**Étapes.**
+1. Script `test/deep/remake.ts` : clone du remake au commit fixé dans
+   `.cache/`, `npm ci`, build si absent, base jetable (outils du remake),
+   serveur avec `DEV_AUTH=1`.
+2. Driver `croquemotel` : `hotel.has…` écrit en base du bac à sable ; les
+   actions et les lectures passent par le vrai `HotelGateway` HTTP ; les
+   assertions de satisfaction lisent la valeur du serveur.
+3. Driver `userscript` : Playwright ouvre le jeu local avec le userscript
+   injecté ; il clique sur « Optimiser », lit le panneau, clique sur
+   « Appliquer ».
+4. `npm run test:deep` : lance les scénarios des lots 2 et 3 sur les deux
+   drivers.
+5. Workflow GitHub Actions sur `main` : typecheck, `npm test`,
+   `npm run test:deep`, avec cache du build du remake.
+
+**Fini quand.** Un push sur `main` lance tout, et les trois drivers sont
+verts sur les mêmes scénarios.
+
+**Risques.**
+- Le schéma de base du remake change : le commit fixé protège ; on le monte à
+  la main.
+- Un scénario du DSL ne se traduit pas sur un driver : on corrige le DSL, pas
+  le scénario.
+
+**Commits.** 1 par étape.
+
+---
+
+## Lot 5 — Séjour complet, départs, équipements, objets
+
+**But.** Le plan pose les équipements et utilise les objets, et il compte les
+coûts de départ.
+
+**IDs.** `stay.night-items-before-payment`, `stay.departure-payment`,
+`departure.*`, `item.*`, `equip.*`.
+
+**Étapes.**
+1. Séjour nuit par nuit : chaque minuit applique les objets de nuit, puis
+   paie ; le départ paie avec l'état de la dernière minuit.
+2. `departure.repair-cost`, `departure.destruction-cost`,
+   `departure.zero-satisfaction`, `departure.bomb`, `departure.pyromaniac`.
+3. `item.value`, `item.expected-drop`.
+4. `equip.*` dans l'ordre de la spec, avec le cas 🔥 de l'Hystérique calmée.
+5. `item.present`, `item.mattress`, `item.fireworks`, `item.wallet`,
+   `item.cupboard`, `item.repair-kit`, `item.isolation`.
+6. Adaptateur : actions `equip` et `use`.
+7. Panneau : coûts de départ prévus ; réglage du taux C€/jeton
+   (`panel.settings`, partiel).
+
+**Fini quand.** Tous les cas ZOMBIES de ces IDs sont verts sur les trois
+drivers.
+
+**Risque.** La recherche exacte ralentit avec les objets : elle bascule sur la
+recherche approchée du lot 6 ; d'ici là, le budget arrête la recherche et le
+plan est marqué « meilleur trouvé ».
+
+---
+
+## Lot 6 — Déménagements et grands hôtels
+
+**But.** Le plan déménage des clients, et il reste rapide sur un hôtel
+maximal.
+
+**IDs.** `move.*`, `plan.cycle-buffer`, `search.fallback`, `search.budget`,
+`panel.settings`.
+
+**Étapes.**
+1. `move.not-last-day`, `move.free-destination`, `move.sets-penalty`,
+   `move.staff-follows`, `move.cap`, `move.worth-for-neighbors`.
+2. `plan.cycle-buffer` : cycles par une chambre tampon.
+3. Évaluation incrémentale : un mouvement ne recalcule que la chambre, ses
+   quatre voisins et les Hystériques.
+4. Recherche tabou avec perturbations, graine fixe.
+5. `search.budget` : test sur l'hôtel maximal.
+6. Web Worker dans le userscript ; réglages du budget et du plafond.
+7. Adaptateur : action `move`.
+
+**Fini quand.** L'hôtel maximal donne un plan dans le budget + 200 ms, et la
+liste « en attente » est vide.
+
+---
+
+## Lots suivants — à spécifier
+
+Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
+ZOMBIES, avant tout code.
+
+- **Lot 7 — Machines de service.** Quelles demandes servir, dans quel ordre.
+- **Lot 8 — Petites attentions.** Quel larbin chez quel client, en valeur
+  moyenne.
+- **Lot 9 — Réparations par les larbins.** Quelles chambres réparer avant
+  d'y placer un client.

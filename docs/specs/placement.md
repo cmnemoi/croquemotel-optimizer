@@ -1,0 +1,452 @@
+# Spec — Optimiseur de placement CroqueMotel
+
+## Pourquoi
+
+Placer les clients, les équipements et les objets à la main est un casse-tête :
+la satisfaction d'un client dépend de ce que dégagent ses quatre voisins en
+croix, et l'argent gagné suit une table très non linéaire (un 10 vaut 50, un 9
+vaut 40). L'outil propose le plan qui rapporte le plus, et l'applique sur
+demande.
+
+Source de vérité des règles : le remake
+(`gitlab.com/eternaltwin/croquemotel/croquemotel`), surtout
+`server/modules/guest/guest.service.ts`, `server/contracts/gains.ts`,
+`server/contracts/staff.ts`, `server/modules/hotel/build.service.ts`. Quand le
+wiki diverge, le code fait foi.
+
+## Comment lire cette spec
+
+- Chaque règle métier porte un ID stable : `{#zone.règle}`.
+- Chaque ID est cité par au moins un test (`@spec zone.règle`) et au moins un
+  endroit du code (`@spec zone.règle`). Un test le vérifie
+  (`trace.every-id-has-code-and-test`).
+- Sous chaque règle, les cas ZOMBIES qui portent un risque :
+  **Z**éro, **O**ne, **M**any, **B**oundary, **I**nterface, **E**xceptional,
+  **S**imple. Chaque cas devient un scénario du DSL. 🔥 marque un cas qu'une
+  implémentation naïve rate.
+- Les noms (« Bob », « chambre A ») sont des alias de test.
+
+## Architecture
+
+```
+src/
+  core/
+    domain/        satisfaction, gain, séjour, optimiseur, HotelSnapshot, Plan
+    application/   cas d'usage proposePlan, applyPlan ; port HotelGateway
+  infrastructure/
+    croquemotel/   HotelGateway : lit /api/hotel et /api/research/bonuses,
+                   exécute collect, assign, move, equip, use
+    userscript/    panneau, Web Worker, réglages, composition
+```
+
+- `{#arch.core-is-isolated}` Aucun fichier de `src/core/` n'importe un fichier
+  de `src/infrastructure/`, une API du navigateur, ni un paquet npm.
+  Vérifié par `dependency-cruiser`.
+  - E 🔥 : un import ajouté dans `core/domain` vers `infrastructure/` fait
+    échouer le test.
+- `{#arch.domain-does-not-know-application}` `src/core/domain/` n'importe
+  rien de `src/core/application/`.
+
+## Valeurs du domaine
+
+Les nombres du jeu sont des value objects : ils portent leur unité et
+refusent les valeurs impossibles. Un score brut et une satisfaction bornée
+ne se confondent donc jamais.
+
+- `{#value.satisfaction}` `Satisfaction` : entier de 0 à 10.
+  - B : 0 et 10 acceptés ; −1, 11 et 4,5 refusés.
+- `{#value.raw-score}` `RawScore` : somme non bornée des termes de
+  satisfaction ; il devient une `Satisfaction` seulement par bornage.
+- `{#value.money}` `Money` : montant entier en C€, positif ou négatif.
+- `{#value.tokens}` `Tokens` : nombre entier positif de jetons ; il devient du
+  `Money` seulement par le taux C€/jeton.
+- `{#value.damage}` `Damage` : entier de 0 à 5.
+- `{#value.room-level}` `RoomLevel` : 1, 2 ou 3.
+- `{#value.probability}` `Probability` : réel de 0 à 1.
+- `{#value.effects}` `Effects` : ensemble d'effets parmi voisinage, humidité,
+  chaleur, bruit, odeurs, nourriture ; il se lit depuis le masque de bits du
+  serveur.
+  - I : masque `20` → odeurs + chaleur ; bit inconnu → erreur.
+
+## Philosophie
+
+- `{#objective.instant-t}` L'outil optimise à l'instant T avec ce qu'il sait à
+  l'instant T. On le relance à chaque changement. Il ne prédit ni les
+  arrivées, ni les départs, ni les événements.
+- `{#objective.known-consequences}` Il compte jusqu'au bout les conséquences
+  connues d'un choix : la durée de séjour de chaque client est connue. On
+  suppose que l'hôtel ne change plus jusqu'au départ de chaque client.
+
+## Photo de l'hôtel
+
+- `{#snapshot.server-time}` « Maintenant » est l'heure du serveur
+  (`gameTime`), jamais celle du navigateur.
+  - B 🔥 : navigateur réglé sur un autre fuseau horaire → mêmes décisions.
+- `{#snapshot.research-bonuses}` La photo contient les talents du Labo :
+  `satisfaction_bonus`, `adaptability`, `spec_bomb`, `spec_aqua`,
+  `spec_vegetal`, `spec_fire`, `damage_resist`, `repair_cost`.
+  - Z : aucun talent → tous à 0.
+- `{#snapshot.from-api}` L'adaptateur traduit `/api/hotel` en photo : famille
+  et équipement en texte ou en objet, champs absents à leur valeur neutre.
+  - I 🔥 : un JSON réel et anonymisé de `/api/hotel` donne la photo attendue.
+
+## Satisfaction
+
+Valeur prévue par le serveur pour un client logé, à un instant donné.
+
+- `{#satisfaction.base}` Base 3.
+  - S : aucun voisin, aucun goût → 3.
+- `{#satisfaction.vip-base}` Base 1 pour un VIP.
+- `{#satisfaction.mastery-base}` `baseHappyBonus` du client s'ajoute.
+- `{#satisfaction.liked-present}` Goût aimé présent : +2 **par source**.
+  - O : un voisin dégage la chaleur aimée → 5.
+  - M : trois voisins dégagent la chaleur aimée → 9.
+- `{#satisfaction.liked-absent}` Goût aimé absent : −3.
+  - S : aime la chaleur, aucune source → 0.
+- `{#satisfaction.disliked-present}` Goût détesté présent : −3 **par source**.
+  - M : deux voisins dégagent l'odeur détestée, et un troisième la chaleur
+    aimée → 3 − 6 + 2 = −1, borné à 0 ; avec deux sources de chaleur → 1.
+- `{#satisfaction.disliked-absent}` Goût détesté absent : +2.
+- `{#satisfaction.neighbor-effects}` Les effets d'un client vont à ses quatre
+  voisins en croix : positions ±1 sur le même étage, même position à l'étage
+  du dessus et du dessous.
+  - B : positions 0 et 2 sur le même étage → pas voisins.
+  - B : position −1 existe et touche la position 0.
+  - B : étage 1 et accueil au rez-de-chaussée → pas voisins.
+- `{#satisfaction.no-self-effect}` Un client ne reçoit jamais son propre effet.
+  - 🔥 : dégage la chaleur et l'aime, seul → −3 pour chaleur absente.
+- `{#satisfaction.multi-effect-sources}` Une Plante dégage deux effets ; le DJ
+  porte bruit + chaleur ; le Buffet d'il y a un an porte nourriture + odeurs.
+  Chaque effet compte comme une source.
+- `{#satisfaction.neighborhood}` Chaque voisin occupé compte comme une source
+  de voisinage.
+- `{#satisfaction.ghost}` Un Fantôme ne dégage rien et ne compte pas comme
+  voisinage.
+- `{#satisfaction.friend-equipment}` L'équipement « Ami » est une source de
+  voisinage pour sa chambre.
+- `{#satisfaction.equipment-effects}` Les équipements d'une chambre agissent
+  seulement sur cette chambre.
+  - 🔥 : un radiateur dans la chambre A ne chauffe pas la chambre B voisine.
+- `{#satisfaction.zombie-joy}` +1 par Zombie voisin, que le client aime le
+  voisinage ou non.
+  - 🔥 : déteste le voisinage, un Zombie voisin → +1 et −3.
+- `{#satisfaction.vip-luxury}` VIP : +2 si la chambre est de luxe, −3 sinon.
+  Luxe : niveau ≥ 2 si l'hôtel est au niveau ≤ 3, niveau 3 sinon.
+  - B : hôtel 3 et chambre 2 → luxe ; hôtel 4 et chambre 2 → pas luxe.
+- `{#satisfaction.bonus}` `bonusHappy` s'ajoute.
+- `{#satisfaction.research-bonus}` `satisfaction_bonus` s'ajoute à tous.
+- `{#satisfaction.troubles}` `troubleCount` se retire.
+- `{#satisfaction.move-penalty}` `movePenalty` s'ajoute.
+- `{#satisfaction.damages}` −1 par point de dégât, dégâts bornés à 0..5.
+  - B : dégâts 6 lus comme 5.
+- `{#satisfaction.vip-damages}` −2 par point de dégât pour un VIP.
+- `{#satisfaction.clamp}` Le résultat est borné à [0, 10].
+  - B : score brut 13 → 10 ; −7 → 0.
+
+### Caisson d'isolation
+
+- `{#isolation.blocks-incoming}` Une chambre isolée ne reçoit rien de ses
+  voisins : effets, voisinage, joie du Zombie.
+- `{#isolation.blocks-outgoing}` Une chambre isolée n'envoie rien à ses
+  voisins.
+- `{#isolation.own-equipment-works}` Les équipements d'une chambre isolée
+  agissent toujours sur elle.
+
+### Hystériques
+
+- `{#hysteria.scream-threshold}` Une Hystérique hurle si sa satisfaction
+  bornée, sans hystérie, moins 3 × le nombre d'autres hurleuses, vaut 4 ou
+  moins.
+  - B : à 4 → hurle ; à 5 → rien.
+  - B 🔥 : score brut 12, borné à 10, avec 2 autres hurleuses → 4 → hurle.
+- `{#hysteria.cascade}` On ajoute les hurleuses jusqu'à stabilité.
+  - M 🔥 : H1 à 4 hurle, H2 passe de 7 à 4 et hurle aussi.
+- `{#hysteria.penalty}` Chaque hurleuse retire 3 à tous les autres clients
+  logés, isolés compris.
+- `{#hysteria.not-herself}` Une hurleuse ne se retire rien à elle-même.
+
+## Séjour
+
+- `{#stay.payments}` Un client paie à chaque minuit, puis encore à son départ à
+  10 h. Un client en file qui reste `stayDays` nuits paie `stayDays + 1` fois.
+  Un client logé paie une fois par minuit avant son départ, plus une fois au
+  départ.
+  - B : client logé qui part ce matin → 1 paiement.
+- `{#stay.night-items-before-payment}` À chaque minuit, les objets de nuit
+  agissent **avant** le paiement.
+- `{#stay.departure-payment}` Le paiement de départ utilise la satisfaction
+  après la dernière minuit.
+
+## Gain d'un paiement
+
+- `{#gain.factor}` `floor(50 × facteur(satisfaction) × …)` avec facteur 0,
+  0.05, 0.1, 0.15, 0.2, 0.3, 0.45, 0.55, 0.7, 0.8, 1.
+  - S : chambre 1 à 10 → 50.
+- `{#gain.room-level}` ×1 / ×1,2 / ×1,6 selon le niveau de chambre.
+  - B 🔥 : chambre 2 à 8 → 42, pas 41 (arrondi flottant).
+- `{#gain.blob}` Blob fauché : arrondi de ×1,7 à 10, de ×0,5 sinon, avant les
+  autres facteurs.
+  - B : Blob 10 → 85 ; Blob 9 → 20.
+- `{#gain.mastery}` ×(1 + 0,5 × niveau du talent) pour la Bombe, le Poisson,
+  la Plante.
+- `{#gain.wallet}` ×1,25 si la chambre a un Lit de diamants.
+- `{#gain.parcel}` Un Colis suspect rapporte 0.
+
+## Coûts de départ
+
+- `{#departure.repair-cost}` Réparer un point coûte
+  `ceil(ceil(6 × [1; 1,5; 2][niveau]) × (1 − 0,5 × r(repair_cost)))`, où
+  `r(talent)` est le niveau du talent divisé par son maximum.
+- `{#departure.destruction-cost}` Détruire une chambre coûte la réparation
+  jusqu'à 5 points, plus la valeur de son équipement.
+  - B : chambre déjà à 5 dégâts → réparation 0.
+- `{#departure.zero-satisfaction}` Un client à 0 au départ paie 0 et détruit
+  sa chambre.
+  - 🔥 : un client à 0 qui rapporte assez à ses voisins pour couvrir la
+    destruction est placé ; sinon il reste en file.
+- `{#departure.bomb}` Une Bombe émotive à 0 ou à 10 explose 3 h plus tard :
+  elle ne paie plus rien et détruit sa chambre.
+  - 🔥 : une Bombe à 10 sur 3 nuits vaut moins qu'une Bombe à 9.
+- `{#departure.pyromaniac}` Un Pyromane casse toujours tout l'équipement. Il
+  détruit sa chambre avec la probabilité
+  `min(1, (50 − 20 × r(damage_resist) + 100 − 75 × r(spec_fire) + 1) / 100)`,
+  divisée par deux si `hotel.level ≤ 0`. Le coût compte en moyenne.
+  - 🔥 : un Pyromane coûte plus en chambre 3 équipée qu'en chambre 1 vide.
+- `{#departure.no-ordinary-wear}` L'usure ordinaire (50 % de chance d'un point
+  de dégât et de casse) n'est pas comptée.
+- `{#departure.debt-allowed}` L'argent disponible n'est pas une contrainte :
+  le jeu fait payer les réparations même caisse vide.
+
+## Valeur des objets
+
+- `{#item.value}` La valeur d'un objet en stock vaut son prix au Supermarché
+  en jetons × un taux réglable (3 C€/jeton par défaut). L'objet « argent »
+  vaut 25 C€. Prix : 2 jetons pour le cadeau ; 4 pour Radiateur, Climatiseur,
+  Momie, Buffet, Chaîne HIFI, Ami, DJ, Buffet d'il y a un an ; 5 pour Gros
+  cadeau, Caisson, Lit de diamants, Matelalala, Feux d'artifice, Armoire,
+  kit de réparation.
+- `{#item.expected-drop}` La valeur moyenne d'un objet oublié est la moyenne
+  des valeurs pondérée par les poids de tirage du serveur.
+
+## Objectif
+
+- `{#objective.net-value}` Valeur nette d'un plan, en C€ : pour chaque client
+  logé, la somme de ses paiements restants, moins ses coûts de départ prévus ;
+  plus les gains certains (objets ramassés, réparations évitées) ; moins la
+  valeur des objets consommés.
+- `{#objective.ranking}` Les plans se classent par : valeur nette la plus
+  haute, puis le plus de clients à 10, puis le moins d'actions, puis un ordre
+  stable (identifiants des clients et des chambres).
+  - M : deux plans de même valeur → toujours le même plan.
+- `{#objective.never-worse}` Le plan n'est jamais moins bon que « ne rien
+  faire ».
+  - M 🔥 : sur 200 hôtels aléatoires, valeur du plan ≥ valeur sans action.
+
+## Chambres et actions
+
+- `{#room.accepts-guest}` Une chambre accepte un client si c'est une chambre
+  (`type: "bed"`), sans client, sans chantier en cours, sans objet oublié, et
+  sans larbin.
+  - B : chantier fini il y a 1 s (heure du serveur) → acceptée.
+  - I : accueil, machine, Institut, emplacement vide → jamais.
+- `{#room.damaged-accepts}` Une chambre abîmée accepte un client.
+- `{#collect.always}` Le plan commence par ramasser tous les objets oubliés.
+  La chambre redevient libre et l'objet rejoint l'inventaire du plan.
+  - 🔥 : un radiateur ramassé sert dans le même plan.
+- `{#assign.from-queue}` Un client de la file peut aller dans une chambre libre.
+  - Z : file vide → aucun placement.
+  - M : 15 clients, 1 chambre → le plus rentable.
+  - M 🔥 : un client de 3 nuits passe avant un client d'1 nuit pour la chambre
+    de luxe.
+- `{#assign.unplaced-worth-nothing}` Un client laissé en file ne rapporte rien
+  et ne coûte rien.
+- `{#move.not-last-day}` Un client ne déménage pas le jour de son départ (jour
+  de jeu du serveur).
+  - B 🔥 : départ demain → déplaçable ; départ aujourd'hui → jamais.
+- `{#move.free-destination}` La destination est une chambre libre au moment du
+  déménagement.
+- `{#move.sets-penalty}` Un déménagement **fixe** `movePenalty` à −2, ou à −1
+  avec « Faculté d'adaptation ».
+  - B : `movePenalty` déjà à −2 → un nouveau déménagement ne coûte rien.
+  - B : talent acquis après un premier déménagement → remonte à −1.
+- `{#move.staff-follows}` Le larbin du client le suit : sa chambre de départ
+  devient libre.
+- `{#move.cap}` Au plus N déménagements par plan (réglage, 10 par défaut).
+- `{#move.worth-for-neighbors}` 🔥 Un déménagement qui coûte au client mais
+  rapporte plus aux voisins est retenu.
+- `{#equip.slots}` Une chambre a deux emplacements d'équipement.
+- `{#equip.no-duplicate}` Une chambre n'a jamais deux fois le même équipement.
+- `{#equip.not-under-construction}` Une chambre en chantier ne reçoit pas
+  d'équipement.
+- `{#equip.from-inventory}` On pose seulement ce que l'inventaire contient.
+  - Z : inventaire vide → aucun équipement.
+- `{#equip.never-remove}` On ne retire jamais un équipement : le retrait le
+  détruit.
+- `{#equip.global-effect}` 🔥 Un équipement qui calme une Hystérique compte
+  pour le gain de tout l'hôtel.
+- `{#item.present}` Cadeau : +1 de `bonusHappy` ; Gros cadeau : +2. Refusé si
+  le client a déjà `bonusHappy > 0`.
+  - B 🔥 : deux cadeaux pour le même client → un seul.
+- `{#item.mattress}` Matelalala (équipement) : +1 de `bonusHappy` à chaque
+  minuit.
+  - M : séjour de 3 nuits → +1, +2, +3 aux trois paiements de minuit, +3 au
+    départ.
+- `{#item.fireworks}` Feux d'artifice (équipement) : à la première minuit,
+  +6 de `bonusHappy`, puis +3 points de dégât, puis tout l'équipement de la
+  chambre disparaît.
+  - 🔥 : VIP → +6 et −6, net 0 ; Matelalala dans la même chambre → perdu.
+- `{#item.wallet}` Lit de diamants (équipement) : gain ×1,25 ; disparaît au
+  départ du client.
+- `{#item.cupboard}` Armoire labyrinthique (équipement) : +30 points de chance
+  d'objet oublié au départ, compté à la valeur moyenne d'un objet.
+- `{#item.repair-kit}` Kit de réparation : remet les dégâts à 0. Refusé si la
+  chambre est propre. Il évite la réparation des points effacés.
+  - B : chambre propre → jamais utilisé.
+- `{#item.isolation}` Caisson d'isolation (équipement) : voir `isolation.*` ;
+  disparaît au départ du client.
+
+## Recherche
+
+- `{#search.exact-first}` L'outil lance d'abord une recherche exacte. S'il la
+  termine dans le budget, le plan est marqué « optimal garanti ».
+  - M 🔥 : sur 200 petits hôtels aléatoires, recherche exacte = force brute.
+- `{#search.fallback}` Sinon, il lance une recherche tabou avec perturbations,
+  et le plan est marqué « meilleur trouvé en X s ».
+- `{#search.deterministic}` La recherche utilise une graine fixe : la même
+  photo donne toujours le même plan.
+- `{#search.budget}` Budget réglable, 2 s par défaut.
+  - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
+    réponse dans le budget + 200 ms.
+
+## Plan
+
+- `{#plan.ordered}` Le plan est une liste ordonnée d'actions `collect`,
+  `assign`, `move`, `equip`, `use`. Chaque action est valide au moment où elle
+  s'exécute.
+  - M 🔥 : tout plan rejoué sur le driver en mémoire ne subit aucun refus.
+- `{#plan.cycle-buffer}` Un cycle de déménagements passe par une chambre libre
+  qui sert de tampon ; ce pas compte comme une action. Sans chambre libre, pas
+  de cycle.
+
+## Application
+
+- `{#apply.confirm}` Le joueur voit le récapitulatif et confirme.
+- `{#apply.stale-check}` Juste avant, l'outil relit la photo. Si elle a
+  changé, il n'envoie rien, recalcule et montre le nouveau plan.
+- `{#apply.sequential}` Les actions partent une par une, dans l'ordre.
+- `{#apply.stop-on-failure}` Au premier refus, rien d'autre ne part ; l'outil
+  affiche l'erreur et les actions déjà faites.
+  - E 🔥 : 2ᵉ action refusée → 3ᵉ jamais envoyée.
+  - E : refus entre 23 h 59 et 0 h 01 → message du serveur affiché.
+- `{#apply.single-run}` Le bouton « Appliquer » est inactif pendant
+  l'application.
+- `{#apply.refresh}` À la fin, l'outil relit l'hôtel et le jeu affiche le
+  nouvel état.
+
+## Erreurs et contrôle
+
+- `{#read.fail-loudly}` Si l'hôtel est illisible (pas connecté, serveur en
+  erreur, réseau coupé), l'outil affiche l'erreur et aucun plan.
+- `{#read.unknown-data}` Une famille de client ou un objet inconnu donne une
+  erreur et aucun plan.
+- `{#oracle.compare}` À chaque lecture, l'outil compare sa satisfaction et son
+  gain avec `room.satisfaction` et `room.gain` du serveur, pour chaque chambre
+  occupée.
+- `{#oracle.show-gaps}` S'il y a un écart, le panneau l'affiche : chambre,
+  valeur du serveur, valeur calculée.
+
+## Panneau
+
+- `{#panel.open}` Sur `/game`, un bouton « Optimiser » ouvre le panneau.
+- `{#panel.content}` Le panneau affiche : la valeur nette avant et après, la
+  liste des actions avec la satisfaction prévue de chaque client concerné, le
+  statut de la recherche, les écarts avec le serveur, et le bouton
+  « Appliquer ».
+- `{#panel.settings}` Réglages : taux C€/jeton, budget de temps, plafond de
+  déménagements. Ils sont gardés d'une visite à l'autre.
+
+## Traçabilité
+
+- `{#trace.every-id-has-code-and-test}` Chaque ID de cette spec est cité par au
+  moins un test (`test/`) et au moins un fichier de code (tout le dépôt sauf
+  `test/` et `docs/` : `src/`, configuration, workflows de CI).
+- `{#trace.pending-shrinks}` Tant que le produit n'est pas fini, une liste
+  « en attente » nomme les IDs pas encore faits. Un ID de cette liste qui
+  devient couvert fait échouer le test tant qu'il n'est pas retiré de la liste.
+- `{#trace.no-unknown-id}` Toute citation `@spec` dans le code ou les tests
+  désigne un ID de cette spec.
+  - E 🔥 : une faute de frappe dans un `@spec` fait échouer le test.
+
+## Tests : DSL métier et drivers
+
+Les scénarios parlent la langue du jeu. Ils ne contiennent ni URL, ni
+sélecteur, ni identifiant technique.
+
+```ts
+/** @spec satisfaction.liked-present */
+test("un client qui aime la chaleur gagne 2 près d'un client qui en dégage", async () => {
+  await hotel.hasBedroom("A", { floor: 1, position: 0 });
+  await hotel.hasBedroom("B", { floor: 1, position: 1 });
+  await hotel.hasLodgedGuest("Alice", { room: "A", emits: ["heat"] });
+  await hotel.hasWaitingGuest("Bob", { likes: ["heat"] });
+
+  await optimizer.proposePlan();
+
+  await optimizer.thenPlanPlaces("Bob", "B");
+  await optimizer.thenPredictedSatisfactionIs("Bob", 5);
+});
+```
+
+| Driver | Ce qu'il exerce | Mise en place | Vitesse |
+|---|---|---|---|
+| `in-memory` | core + cas d'usage, `HotelGateway` en mémoire qui refuse les actions invalides comme le serveur | en mémoire | ms |
+| `croquemotel` | core + vrai `HotelGateway` HTTP contre le remake local (bac à sable, `DEV_AUTH=1`) ; le serveur valide les actions et sert d'oracle | écriture directe en base du bac à sable | s |
+| `userscript` | le userscript injecté par Playwright dans le jeu local : « Optimiser », lecture du panneau, « Appliquer » | comme `croquemotel` | s |
+
+`npm test` lance tout sur `in-memory`, plus les tests d'architecture et de
+traçabilité. `npm run test:deep` lance les scénarios sur `croquemotel` et
+`userscript`.
+
+## Intégration continue
+
+- `{#ci.main}` GitHub Actions, développement trunk-based. À chaque push sur
+  `main` : types, `npm test`, puis `npm run test:deep`.
+- `{#ci.deep-cache}` `test:deep` clone le remake à un commit fixé et met son
+  build en cache (clé = commit). PostgreSQL embarqué (`embedded-postgres`) et
+  Chromium (Playwright) ; rien d'autre à installer.
+
+## Plus tard (planifié)
+
+Ces mécaniques changent la satisfaction ou l'argent. Elles entrent dans le
+périmètre du produit, après les lots actuels. Elles auront leurs propres
+règles et IDs quand leur lot commencera :
+
+1. **Machines de service** (linge, chaussures, frigo, boissons) : un client
+   formule une demande, visible dans ses 6 dernières heures ; y répondre
+   occupe la machine 30 min et donne +1. Une demande manquée ne coûte rien.
+   L'outil dirait quelles demandes servir, dans quel ordre.
+2. **Petites attentions des larbins** : 4 h (+3 h pour un Poisson sourd),
+   40 % de réussite (+30 % avec le talent), 10 C€ dans tous les cas, +1 si
+   réussite. L'outil dirait quel larbin envoyer chez quel client, en valeur
+   moyenne.
+3. **Réparations par les larbins** : 1 point toutes les 2 min 30, au prix de
+   `departure.repair-cost`. L'outil dirait quelles chambres réparer avant
+   d'y placer un client.
+
+## Hors périmètre
+
+- Décorations (plantes, tableaux, canapés) : purement cosmétiques en jeu.
+- Larbins à l'accueil : ils accélèrent les arrivées, une valeur future.
+- Construire, améliorer ou agrandir : des choix d'investissement.
+- Sacrifices à l'Institut du Bonheur : ils servent la recherche, pas l'argent.
+  Un sacrifice fait par le joueur arrive dans la photo (`troubleCount`) et le
+  plan suivant en tient compte.
+- Retirer un équipement.
+- Valeur au-delà du séjour des clients actuels : clients futurs qui
+  profiteront d'un équipement, Hypno-chat qui en attire un autre.
+- Usure ordinaire des chambres et des équipements.
+- Événements aléatoires du serveur pendant l'application d'un plan.
+- Deux onglets qui appliquent en même temps.
+- Dessin sur le canvas PIXI.
+- API pour le bot Discord : un adaptateur à venir. Un serveur ne peut pas lire
+  `/api/hotel` sans le cookie de session du joueur, ce qui reste à décider.
