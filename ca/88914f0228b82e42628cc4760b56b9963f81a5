@@ -1,0 +1,67 @@
+test/drivers/e2e/sandbox.ts
+  s_cba66028a384e7::t_ea7d4f53156411 3,7,12,30,35,39
+test/dsl/optimizer-dsl.ts
+  s_cba66028a384e7::t_aa699f73078976 35-42
+src/core/domain/values/duration.ts
+  s_cba66028a384e7::t_06c290f9c2c61c 1-41
+src/infrastructure/userscript/panel.ts
+  s_cba66028a384e7::t_aac2417ff7e811 6,14,58-59,61,70-74,83,118-119,121
+  s_cba66028a384e7::t_06c290f9c2c61c 5,60,67,100
+.github/workflows/ci.yml
+  s_cba66028a384e7::t_ea7d4f53156411 23-24,32
+package.json
+  s_cba66028a384e7::t_ea7d4f53156411 16,20
+  s_cba66028a384e7::t_ead4b0ed3ef05a 21
+README.md
+  s_cba66028a384e7::t_ea7d4f53156411 26-28
+docs/specs/placement.md
+  s_cba66028a384e7::t_ead4b0ed3ef05a 455-457
+  s_cba66028a384e7::t_b5372ef9f33ada 396-404
+  s_cba66028a384e7::t_7a9735dfc62fc2 85-89
+  s_cba66028a384e7::t_ea7d4f53156411 438-440
+test/infrastructure/croquemotel/croquemotel-gateway.test.ts
+  s_cba66028a384e7::t_b5372ef9f33ada 108-130
+test/scenarios/panel.test.ts
+  s_cba66028a384e7::t_aa699f73078976 5,20-33
+test/infrastructure/userscript/wording.test.ts
+  s_cba66028a384e7::t_b5372ef9f33ada 1-2,4-18,21-24,27
+  s_cba66028a384e7::t_7a9735dfc62fc2 3,19-20,25-26
+src/infrastructure/croquemotel/croquemotel-gateway.ts
+  s_cba66028a384e7::t_06c290f9c2c61c 10,162-163
+  s_cba66028a384e7::t_aac2417ff7e811 59,102-105,117-125
+  s_cba66028a384e7::t_90555c6c8eeba2 126-127
+test/drivers/e2e/e2e-driver.ts
+  s_cba66028a384e7::t_aa699f73078976 19,180-181,187-189,191
+test/drivers/e2e/sandbox-hotel.ts
+  s_cba66028a384e7::t_aa699f73078976 118-126
+  s_cba66028a384e7::t_ea7d4f53156411 6,239,243
+test/core/domain/values/duration.test.ts
+  s_cba66028a384e7::t_7a9735dfc62fc2 1-36
+src/infrastructure/userscript/main.ts
+  s_cba66028a384e7::t_06c290f9c2c61c 4,10,15
+  s_cba66028a384e7::t_aac2417ff7e811 39
+test/delivery/workflows.test.ts
+  s_cba66028a384e7::t_ea7d4f53156411 14-15,49
+  s_cba66028a384e7::t_ead4b0ed3ef05a 8,13,16
+src/infrastructure/userscript/wording.ts
+  s_cba66028a384e7::t_aac2417ff7e811 2,6-11,16
+  s_cba66028a384e7::t_06c290f9c2c61c 1,3-5,12-15
+test/dsl/hotel-driver.ts
+  s_cba66028a384e7::t_aa699f73078976 46-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ca88914f0228b82e42628cc4760b56b9963f81a5",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
