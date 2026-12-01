@@ -47,4 +47,5 @@ test("CI runs every driver, with the remake cached by the file that pins its com
   assert.ok(ci.includes("!${{ runner.temp }}/croquemotel/parties"), "but not its database files");
   assert.ok(ci.includes("key: remake-${{ runner.os }}-${{ hashFiles('tools/remake.ts') }}"), "keyed by the file that pins the commit");
   assert.ok(ci.includes("run: npm run test:unit") && ci.includes("run: npm run test:e2e"), "both drivers run in CI");
+  assert.ok(ci.includes("uses: actions/cache/save@v4") && ci.includes("if: always()"), "the remake is cached even when tests fail");
 });

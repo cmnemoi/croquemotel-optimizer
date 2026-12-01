@@ -462,7 +462,9 @@ panneau) le dit, et l'autre driver l'ignore en affichant pourquoi.
   avant les e2e ; les e2e testent toujours le fichier qui sera publié.
 - `{#ci.deep-cache}` Avant les tests, le remake est cloné à un commit fixé,
   installé et construit, une seule fois ; la CI le met en cache (clé = le
-  fichier qui fixe le commit). PostgreSQL embarqué (`embedded-postgres`) et le
+  fichier qui fixe le commit), même quand les tests échouent. Les e2e tournent
+  dans un seul processus, avec un seul serveur et un seul Chrome : mesuré plus
+  rapide que plusieurs fichiers en parallèle, qui se gênent. PostgreSQL embarqué (`embedded-postgres`) et le
   Chrome déjà installé ; rien d'autre à télécharger.
 - `{#cd.release}` À chaque push sur `main`, release-please tient à jour une
   pull request de release : la version suit les commits conventionnels

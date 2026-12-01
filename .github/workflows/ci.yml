@@ -23,13 +23,22 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
       - run: echo "REMAKE_DIR=$RUNNER_TEMP/croquemotel" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - id: remake-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ${{ runner.temp }}/croquemotel
             !${{ runner.temp }}/croquemotel/parties
           key: remake-${{ runner.os }}-${{ hashFiles('tools/remake.ts') }}
       - run: npm run test:e2e
+      # Saved even when the tests fail: the remake's build is the slowest serial step.
+      - if: always() && steps.remake-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/croquemotel
+            !${{ runner.temp }}/croquemotel/parties
+          key: remake-${{ runner.os }}-${{ hashFiles('tools/remake.ts') }}
       - uses: actions/upload-artifact@v4
         with:
           name: croquemotel-optimizer.user.js
