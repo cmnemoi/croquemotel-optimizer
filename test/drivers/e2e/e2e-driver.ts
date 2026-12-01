@@ -12,7 +12,7 @@ import type {
 } from "../../dsl/hotel-driver.ts";
 import { SandboxHotel } from "./sandbox-hotel.ts";
 import type { Sandbox } from "./sandbox.ts";
-import { browser, userscriptSource } from "./browser.ts";
+import { freshPage, userscriptSource } from "./browser.ts";
 
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
@@ -131,7 +131,7 @@ export class E2eDriver implements HotelDriver {
   }
 
   async #openGame(): Promise<Page> {
-    const page = await (await browser()).newPage();
+    const page = await freshPage();
     this.#page = page;
     await page.route("**/api/hotel", async route => {
       const response = await route.fetch();
