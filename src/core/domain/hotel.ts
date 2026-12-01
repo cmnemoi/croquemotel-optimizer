@@ -80,13 +80,25 @@ export class Hotel {
     return changes.reduce<Hotel>((current, change) => change.appliedTo(current), this);
   }
 
-  /** A text that changes whenever something the rules read changes, except the clock. */
+  /**
+   * A text that changes whenever something the rules read changes, except
+   * the clock and the order in which the server happens to list things.
+   */
   fingerprint(): string {
     const { now: _clock, ...withoutClock } = this;
-    return JSON.stringify(withoutClock, (_key, value) => (value && typeof value.list === "function" ? value.list() : value));
+    const inStableOrder = {
+      ...withoutClock,
+      bedrooms: sortedById(this.bedrooms),
+      waitingGuests: sortedById(this.waitingGuests),
+    };
+    return JSON.stringify(inStableOrder, (_key, value) => (value && typeof value.list === "function" ? value.list() : value));
   }
 
   #with(changes: Partial<HotelState>): Hotel {
     return new Hotel({ ...this, ...changes });
   }
+}
+
+function sortedById<Item extends { id: string }>(items: readonly Item[]): Item[] {
+  return [...items].sort((first, second) => (first.id < second.id ? -1 : first.id > second.id ? 1 : 0));
 }

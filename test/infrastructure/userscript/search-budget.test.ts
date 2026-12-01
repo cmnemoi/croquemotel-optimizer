@@ -30,3 +30,11 @@ test("once the search started, the budget runs out after its duration", () => {
   clock.advance(Duration.ofMilliseconds(2));
   assert.equal(budget.isOutOfTime(), true);
 });
+
+/** @spec search.budget-starts-with-search */
+test("the core can call the budget as a plain function, detached from it", () => {
+  const clock = manualClock();
+  const { isOutOfTime } = new SearchBudget(Duration.ofSeconds(2), clock.now);
+
+  assert.equal(isOutOfTime(), false);
+});

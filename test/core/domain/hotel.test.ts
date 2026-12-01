@@ -32,3 +32,11 @@ test("the fingerprint changes when a guest's tastes change, but not when the clo
   assert.notEqual(hotel.fingerprint(), otherTastes.fingerprint());
   assert.equal(hotel.fingerprint(), aHotel([aBedroom("A", 0, aGuest("Ann", { likes: Effects.of("heat") }))]).fingerprint());
 });
+
+/** @spec apply.stale-check */
+test("the fingerprint ignores the order in which the server lists bedrooms and waiting guests", () => {
+  const listed = aHotel([aBedroom("A", 0), aBedroom("C", 2, aGuest("Ann"))], [aGuest("Bob"), aGuest("Carl")]);
+  const reordered = aHotel([aBedroom("C", 2, aGuest("Ann")), aBedroom("A", 0)], [aGuest("Carl"), aGuest("Bob")]);
+
+  assert.equal(listed.fingerprint(), reordered.fingerprint());
+});

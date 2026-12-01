@@ -16,8 +16,9 @@ export class SearchBudget {
     this.#now = now;
   }
 
-  isOutOfTime(): boolean {
+  /** A bound function: the core receives it on its own, detached from the budget. */
+  readonly isOutOfTime = (): boolean => {
     this.#startedAt ??= this.#now();
     return this.#duration.isShorterThan(Duration.between(this.#startedAt, this.#now()));
-  }
+  };
 }
