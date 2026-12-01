@@ -1,0 +1,27 @@
+tools/repository-traceability.ts
+  s_cba66028a384e7::t_03cd7247861be7 1-20
+test/traceability/traceability-rules.test.ts
+  s_cba66028a384e7::t_ed4ba2cf95ff62 29-33
+test/traceability/pending-ids.txt
+  s_cba66028a384e7::t_03cd7247861be7 1-109
+tools/traceability.ts
+  s_cba66028a384e7::t_ed4ba2cf95ff62 12
+test/traceability/repository.test.ts
+  s_cba66028a384e7::t_33e48b415f6310 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f29bc4bdf41b9c00f6cf5b2c0feb0cfa8b5b103",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
