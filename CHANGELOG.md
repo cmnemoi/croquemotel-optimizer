@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.2.0...croquemotel-optimizer-v0.3.0) (2026-12-01)
+
+
+### Nouveautés
+
+* dire ce que rapporte chaque placement, et suggérer le colis idéal ([fd32339](https://github.com/cmnemoi/croquemotel-optimizer/commit/fd323394bdf2fdaecb18d284269975b8d348f674))
+* ne pas suggérer de colis quand le jeu n'en accepterait plus ([dac413c](https://github.com/cmnemoi/croquemotel-optimizer/commit/dac413c1c9e22a9ef9bd7ff65932d474befc46b7))
+
+
+### Corrections
+
+* appliquer un plan ne le croit plus périmé à tort ([220c14f](https://github.com/cmnemoi/croquemotel-optimizer/commit/220c14f9b54ec880cdccf2de23dc7cd02e8d8564))
+* le budget de recherche part du début de la recherche, pas du clic ([2c43251](https://github.com/cmnemoi/croquemotel-optimizer/commit/2c432518a05bef6af81981d7ffe53ae4d20a494d))
+* tous les gains du panneau sont sur le séjour, comme la valeur en tête ([3364a18](https://github.com/cmnemoi/croquemotel-optimizer/commit/3364a188ac9a14305f1dbce1e77f9e8e4b244e57))
+
 ## [0.2.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.1.0...croquemotel-optimizer-v0.2.0) (2026-12-01)
 
 
