@@ -16,7 +16,7 @@ export type ProposedPlan = {
   valueBefore: Money;
   valueAfter: Money;
   predictedSatisfactions: ReadonlyMap<string, Satisfaction>;
-  /** What each placement brings to the hotel per night. */
+  /** What each placement brings to the stay value of the hotel. */
   placementGains: ReadonlyMap<string, Money>;
   /** The parcel a friend should send, once the plan is applied. */
   bestParcel: ParcelSuggestion | null;

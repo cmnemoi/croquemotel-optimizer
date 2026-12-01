@@ -40,24 +40,24 @@ export function placementLabel(placement: {
   guestName: string;
   isParcel: boolean;
   roomNumber: number;
-  nightGain: Money;
+  gain: Money;
   satisfaction: number;
 }): string {
   const parcel = placement.isParcel ? " (colis, ne paie pas)" : "";
-  return `Placer ${placement.guestName}${parcel} en chambre ${placement.roomNumber} → ${signed(placement.nightGain)} par nuit pour l'hôtel (satisfaction ${placement.satisfaction}/10)`;
+  return `Placer ${placement.guestName}${parcel} en chambre ${placement.roomNumber} → ${signed(placement.gain)} sur le séjour (satisfaction ${placement.satisfaction}/10)`;
 }
 
 /** @spec parcel.best-suggestion */
-export function parcelLabel(parcel: { likes: Effect[]; dislikes: Effect[]; emits: Effect; roomNumber: number; nightGain: Money }): string {
+export function parcelLabel(parcel: { likes: Effect[]; dislikes: Effect[]; emits: Effect; roomNumber: number; gain: Money }): string {
   const tastes = [
     parcel.likes.length > 0 ? `aimant ${parcel.likes.map(taste => TASTE_NAMES[taste]).join(" et ")}` : null,
     parcel.dislikes.length > 0 ? `détestant ${parcel.dislikes.map(taste => TASTE_NAMES[taste]).join(" et ")}` : null,
   ].filter(Boolean);
-  return `Colis idéal : ${tastes.join(", ")}, dégageant ${GIVEN_OFF[parcel.emits]}, en chambre ${parcel.roomNumber} → ${signed(parcel.nightGain)} par nuit 👀`;
+  return `Colis idéal : ${tastes.join(", ")}, dégageant ${GIVEN_OFF[parcel.emits]}, en chambre ${parcel.roomNumber} → ${signed(parcel.gain)} sur le séjour 👀`;
 }
 
 /** @spec parcel.no-suggestion */
-export const NO_PARCEL_LABEL = "Aucun colis personnalisé ne rapporterait plus cette nuit.";
+export const NO_PARCEL_LABEL = "Aucun colis personnalisé ne rapporterait plus sur le séjour.";
 
 function signed(money: Money): string {
   const amount = Number.isInteger(money.amount) ? String(money.amount) : money.amount.toFixed(1).replace(".", ",");

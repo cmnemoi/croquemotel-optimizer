@@ -122,7 +122,7 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
     guestName: services.guestName(action.guestId),
     isParcel: plan.basis.waitingGuest(action.guestId).isParcel(),
     roomNumber: services.roomNumber(action.bedroomId),
-    nightGain: plan.placementGains.get(action.guestId)!,
+    gain: plan.placementGains.get(action.guestId)!,
     satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
   });
 }

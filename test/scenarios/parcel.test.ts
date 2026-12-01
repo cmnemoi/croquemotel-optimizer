@@ -11,17 +11,17 @@ scenarioTest("a parcel pays nothing, but its placement is worth what its neighbo
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanPlaces("Pat", "B");
-  await optimizer.thenPlacementGainIs("Pat", 15);
+  await optimizer.thenPlacementGainIs("Pat", 30);
 });
 
 /** @spec panel.placement-gain */
-scenarioTest("an ordinary guest placed alone is worth their own night", async ({ hotel, optimizer }) => {
+scenarioTest("an ordinary guest placed alone is worth their own stay", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Bob");
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlacementGainIs("Bob", 7);
+  await optimizer.thenPlacementGainIs("Bob", 14);
 });
 
 /** @spec parcel.best-suggestion @spec parcel.own-tastes */
@@ -34,7 +34,7 @@ scenarioTest("the ideal parcel gives off what a neighbour likes, in the free bed
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], nightGain: 15 });
+  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 30 });
 });
 
 /** @spec parcel.no-suggestion */

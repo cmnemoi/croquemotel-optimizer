@@ -346,13 +346,15 @@ rapporte à ses voisins.
 
 - `{#parcel.best-suggestion}` Après le plan proposé, l'outil essaie chaque
   effet dans chaque chambre restée libre, et propose le colis qui augmente le
-  plus la valeur d'une nuit de l'hôtel, avec sa chambre et ce gain par nuit.
+  plus la valeur du séjour de l'hôtel, avec sa chambre et ce gain. Comme
+  partout, on suppose que l'hôtel ne change plus : ses voisins en profitent
+  pendant tout leur séjour.
   À gain égal, l'ordre est stable.
 - `{#parcel.own-tastes}` Ses deux goûts sont ceux qui le rendent le plus
   heureux dans cette chambre : ils ne rapportent rien, mais un client qui part
   à 0 détruit sa chambre.
 - `{#parcel.no-suggestion}` S'il n'y a aucune chambre libre après le plan, ou
-  si aucun colis n'augmente la valeur d'une nuit, le panneau le dit.
+  si aucun colis n'augmente la valeur du séjour, le panneau le dit.
 
 ## Recherche
 
@@ -426,9 +428,10 @@ rapporte à ses voisins.
 - `{#panel.apply-label}` Le bouton dit « Appliquer cette action » pour une
   action, « Appliquer ces N actions » au-delà.
 - `{#panel.placement-gain}` Chaque placement affiche ce qu'il rapporte à
-  l'hôtel **par nuit** : la valeur d'une nuit avec tout le plan, moins la
-  valeur d'une nuit avec le plan sans ce placement. Un colis est signalé
-  « colis, ne paie pas ». La satisfaction prévue reste affichée.
+  l'hôtel **sur le séjour**, dans la même unité que la valeur affichée en
+  tête : la valeur avec tout le plan, moins la valeur avec le plan sans ce
+  placement. Un colis est signalé « colis, ne paie pas ». La satisfaction
+  prévue reste affichée.
   - 🔥 : un colis à 10 qui ne paie rien mais dégage la chaleur qu'aime son
     voisin → son gain est celui du voisin.
 

@@ -17,28 +17,28 @@ export type ParcelSuggestion = {
   emits: Effect;
   likes: Effect[];
   dislikes: Effect[];
-  nightGain: Money;
+  gain: Money;
 };
 
 type Tastes = { likes: Effect[]; dislikes: Effect[] };
 
 /**
  * The parcel a friend should send: in the free bedroom and with the effect
- * that raise one night of the hotel the most. None when no parcel would.
+ * that raise the stay value of the hotel the most. None when no parcel would.
  *
  * @spec parcel.best-suggestion
  * @spec parcel.no-suggestion
  */
 export function bestParcel(hotel: Hotel): ParcelSuggestion | null {
-  const tonight = Outcome.of(hotel, []).nightValue;
-  let best: { bedroomId: string; emits: Effect; nightGain: Money } | null = null;
+  const withoutParcel = Outcome.of(hotel, []).value;
+  let best: { bedroomId: string; emits: Effect; gain: Money } | null = null;
   for (const bedroom of [...hotel.freeBedrooms()].sort((first, second) => (first.id < second.id ? -1 : 1))) {
     for (const effect of PARCEL_EFFECTS) {
-      const nightGain = Outcome.of(withParcel(hotel, effect, NO_TASTES), [placement(bedroom.id)]).nightValue.minus(tonight);
-      if (!best || nightGain.isGreaterThan(best.nightGain)) best = { bedroomId: bedroom.id, emits: effect, nightGain };
+      const gain = Outcome.of(withParcel(hotel, effect, NO_TASTES), [placement(bedroom.id)]).value.minus(withoutParcel);
+      if (!best || gain.isGreaterThan(best.gain)) best = { bedroomId: bedroom.id, emits: effect, gain };
     }
   }
-  if (!best || !best.nightGain.isGreaterThan(Money.ZERO)) return null;
+  if (!best || !best.gain.isGreaterThan(Money.ZERO)) return null;
   return { ...best, ...happiestTastes(hotel, best.bedroomId, best.emits) };
 }
 

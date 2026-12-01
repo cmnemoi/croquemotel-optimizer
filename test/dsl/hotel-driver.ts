@@ -34,7 +34,7 @@ export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 export type PlannedAction = { kind: "collect"; room: string } | { kind: "assign"; guest: string; room: string };
 
 /** A proposed plan, in business terms. */
-export type ParcelView = { room: string; emits: Effect; likes: Effect[]; dislikes: Effect[]; nightGain: number };
+export type ParcelView = { room: string; emits: Effect; likes: Effect[]; dislikes: Effect[]; gain: number };
 
 export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: number; computed: number };
 
@@ -49,7 +49,7 @@ export type PlanView = {
   searchTimeShown?: boolean;
   applyButton?: string | null;
   predictedSatisfactions: ReadonlyMap<string, number>;
-  /** What each placement brings to the hotel per night, in C€. */
+  /** What each placement brings to the hotel over the stay, in C€. */
   placementGains: ReadonlyMap<string, number>;
   bestParcel: ParcelView | null;
 };

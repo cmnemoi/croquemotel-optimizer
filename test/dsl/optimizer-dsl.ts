@@ -32,8 +32,8 @@ export class OptimizerDsl {
     assert.deepEqual(this.#proposed().gaps, [{ guest, ...gap }], "gaps with the server shown to the player");
   }
 
-  async thenPlacementGainIs(guest: string, nightGain: number): Promise<void> {
-    assert.equal(this.#proposed().placementGains.get(guest), nightGain, `what placing ${guest} brings to the hotel per night, in C€`);
+  async thenPlacementGainIs(guest: string, gain: number): Promise<void> {
+    assert.equal(this.#proposed().placementGains.get(guest), gain, `what placing ${guest} brings to the hotel over the stay, in C€`);
   }
 
   async thenBestParcelIs(parcel: ParcelView): Promise<void> {

@@ -158,7 +158,7 @@ function planView(plan: ProposedPlan): PlanView {
         emits: plan.bestParcel.emits,
         likes: plan.bestParcel.likes,
         dislikes: plan.bestParcel.dislikes,
-        nightGain: plan.bestParcel.nightGain.amount,
+        gain: plan.bestParcel.gain.amount,
       },
     };
 }

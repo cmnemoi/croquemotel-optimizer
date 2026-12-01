@@ -4,18 +4,18 @@ import type { Action } from "./plan.ts";
 import type { Money } from "./values/money.ts";
 
 /**
- * What each placement of the plan brings to the hotel per night: one night
- * with the whole plan, minus one night with the plan without that placement.
- * A parcel pays nothing, yet it is worth what its neighbours gain.
+ * What each placement of the plan brings to the stay value of the hotel: the
+ * value with the whole plan, minus the value with the plan without that
+ * placement. A parcel pays nothing, yet it is worth what its neighbours gain.
  *
  * @spec panel.placement-gain
  */
 export function placementGains(hotel: Hotel, actions: readonly Action[]): Map<string, Money> {
-  const withWholePlan = Outcome.of(hotel, actions).nightValue;
+  const withWholePlan = Outcome.of(hotel, actions).value;
   return new Map(
     actions.flatMap(action => {
       if (action.kind !== "assign") return [];
-      const withoutIt = Outcome.of(hotel, actions.filter(other => other !== action)).nightValue;
+      const withoutIt = Outcome.of(hotel, actions.filter(other => other !== action)).value;
       return [[action.guestId, withWholePlan.minus(withoutIt)] as const];
     }),
   );

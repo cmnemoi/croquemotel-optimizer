@@ -28,41 +28,41 @@ test("a search of a second or more is told in seconds, the French way", () => {
 });
 
 /** @spec panel.placement-gain */
-test("a placement says what it brings to the hotel per night, then the guest's satisfaction", () => {
+test("a placement says what it brings to the stay value of the hotel, then the guest's satisfaction", () => {
   assert.equal(
-    placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, nightGain: Money.of(7), satisfaction: 3 }),
-    "Placer Bob en chambre 102 → +7 C€ par nuit pour l'hôtel (satisfaction 3/10)",
+    placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, gain: Money.of(7), satisfaction: 3 }),
+    "Placer Bob en chambre 102 → +7 C€ sur le séjour (satisfaction 3/10)",
   );
 });
 
 /** @spec panel.placement-gain */
 test("a parcel's placement says it pays nothing", () => {
   assert.equal(
-    placementLabel({ guestName: "Sekhmet", isParcel: true, roomNumber: 104, nightGain: Money.of(22), satisfaction: 10 }),
-    "Placer Sekhmet (colis, ne paie pas) en chambre 104 → +22 C€ par nuit pour l'hôtel (satisfaction 10/10)",
+    placementLabel({ guestName: "Sekhmet", isParcel: true, roomNumber: 104, gain: Money.of(22), satisfaction: 10 }),
+    "Placer Sekhmet (colis, ne paie pas) en chambre 104 → +22 C€ sur le séjour (satisfaction 10/10)",
   );
 });
 
 /** @spec panel.placement-gain */
 test("a placement that costs the hotel shows a minus sign", () => {
   assert.equal(
-    placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, nightGain: Money.of(-3), satisfaction: 0 }),
-    "Placer Bob en chambre 102 → -3 C€ par nuit pour l'hôtel (satisfaction 0/10)",
+    placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, gain: Money.of(-3), satisfaction: 0 }),
+    "Placer Bob en chambre 102 → -3 C€ sur le séjour (satisfaction 0/10)",
   );
 });
 
 /** @spec parcel.best-suggestion */
 test("the ideal parcel is described with its tastes, its effect, its bedroom and its gain", () => {
   assert.equal(
-    parcelLabel({ likes: ["neighborhood"], dislikes: ["humidity"], emits: "heat", roomNumber: 102, nightGain: Money.of(15) }),
-    "Colis idéal : aimant le voisinage, détestant l'humidité, dégageant de la chaleur, en chambre 102 → +15 C€ par nuit 👀",
+    parcelLabel({ likes: ["neighborhood"], dislikes: ["humidity"], emits: "heat", roomNumber: 102, gain: Money.of(15) }),
+    "Colis idéal : aimant le voisinage, détestant l'humidité, dégageant de la chaleur, en chambre 102 → +15 C€ sur le séjour 👀",
   );
 });
 
 /** @spec parcel.best-suggestion */
 test("two liked tastes are joined with « et »", () => {
   assert.equal(
-    parcelLabel({ likes: ["heat", "food"], dislikes: [], emits: "smells", roomNumber: 204, nightGain: Money.of(32) }),
-    "Colis idéal : aimant la chaleur et la nourriture, dégageant des odeurs, en chambre 204 → +32 C€ par nuit 👀",
+    parcelLabel({ likes: ["heat", "food"], dislikes: [], emits: "smells", roomNumber: 204, gain: Money.of(32) }),
+    "Colis idéal : aimant la chaleur et la nourriture, dégageant des odeurs, en chambre 204 → +32 C€ sur le séjour 👀",
   );
 });

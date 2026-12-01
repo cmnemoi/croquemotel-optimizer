@@ -19,8 +19,8 @@ import { freshPage, userscriptSource } from "./browser.ts";
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
-const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → ([+-]?[\d,]+) C€ par nuit pour l'hôtel \(satisfaction (\d+)\/10\)$/;
-const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ par nuit/;
+const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → ([+-]?[\d,]+) C€ sur le séjour \(satisfaction (\d+)\/10\)$/;
+const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
   "l'humidité": "humidity",
@@ -221,7 +221,7 @@ export class E2eDriver implements HotelDriver {
       emits: GIVEN_OFF[parcel[2]!]!,
       likes: tastesOf("aimant "),
       dislikes: tastesOf("détestant "),
-      nightGain: amountOf(parcel[4]!),
+      gain: amountOf(parcel[4]!),
     };
   }
 
