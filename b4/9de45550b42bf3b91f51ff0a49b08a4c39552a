@@ -1,0 +1,24 @@
+tools/traceability.ts
+  s_cba66028a384e7::t_e4c46901c57f59 1-52
+tsconfig.json
+  s_cba66028a384e7::t_e4c46901c57f59 20
+test/traceability/traceability-rules.test.ts
+  s_cba66028a384e7::t_e4c46901c57f59 3
+  s_cba66028a384e7::t_3b18b554ae6ae0 1-2,4-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b49de45550b42bf3b91f51ff0a49b08a4c39552a",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
