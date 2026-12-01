@@ -59,6 +59,16 @@ export function parcelLabel(parcel: { likes: Effect[]; dislikes: Effect[]; emits
 /** @spec parcel.no-suggestion */
 export const NO_PARCEL_LABEL = "Aucun colis personnalisé ne rapporterait plus sur le séjour.";
 
+/** @spec parcel.reception-ceiling */
+export function parcelCeilingLabel(waiting: number): string {
+  return `Déjà ${waiting} colis en attente : le jeu n'en accepte pas d'autre.`;
+}
+
+/** @spec parcel.waiting-count */
+export function parcelsWaitingLabel(waiting: number): string {
+  return waiting === 1 ? "Tu as déjà 1 colis en attente." : `Tu as déjà ${waiting} colis en attente.`;
+}
+
 function signed(money: Money): string {
   const amount = Number.isInteger(money.amount) ? String(money.amount) : money.amount.toFixed(1).replace(".", ",");
   return `${money.amount >= 0 ? "+" : ""}${amount} C€`;

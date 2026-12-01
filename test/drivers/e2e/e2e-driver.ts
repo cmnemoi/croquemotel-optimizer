@@ -202,12 +202,13 @@ export class E2eDriver implements HotelDriver {
       predictedSatisfactions,
       placementGains,
       bestParcel: this.#parcelFrom(text),
+      parcelsWaiting: Number(/(\d+) colis en attente/.exec(text)?.[1] ?? 0),
     };
   }
 
   /** @spec parcel.best-suggestion @spec parcel.no-suggestion */
   #parcelFrom(text: string): ParcelView | null {
-    if (text.includes("Aucun colis personnalisé")) return null;
+    if (text.includes("Aucun colis personnalisé") || text.includes("n'en accepte pas d'autre")) return null;
     const parcel = PARCEL.exec(text);
     if (!parcel) throw new Error(`The panel suggests no parcel and does not say so: ${text}`);
     const tastesOf = (verb: string) =>

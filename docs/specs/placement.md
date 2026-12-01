@@ -353,6 +353,14 @@ rapporte à ses voisins.
 - `{#parcel.own-tastes}` Ses deux goûts sont ceux qui le rendent le plus
   heureux dans cette chambre : ils ne rapportent rien, mais un client qui part
   à 0 détruit sa chambre.
+- `{#parcel.reception-ceiling}` Le jeu n'accepte pas plus de 3 colis à la
+  fois dans la file ou en route (`MAX_FRIEND_CLIENTS`) ; un colis placé ne
+  compte plus. Si 3 colis attendent déjà dans la file après le plan, aucun
+  colis n'est suggéré, et le panneau dit pourquoi. Le userscript ne voit pas
+  les colis encore en route.
+- `{#parcel.waiting-count}` Quand des colis attendent déjà dans la file après
+  le plan, le panneau dit combien, pour que le joueur juge s'il en demande un
+  autre.
 - `{#parcel.no-suggestion}` S'il n'y a aucune chambre libre après le plan, ou
   si aucun colis n'augmente la valeur du séjour, le panneau le dit.
 

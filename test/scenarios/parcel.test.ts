@@ -57,3 +57,32 @@ scenarioTest("when no parcel would raise the night, none is suggested", async ({
 
   await optimizer.thenNoParcelIsSuggested();
 });
+
+/** @spec parcel.reception-ceiling @spec parcel.waiting-count */
+scenarioTest("with three parcels already waiting, no other parcel is suggested", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasWaitingGuest("P1", { family: "parcel" });
+  hotel.hasWaitingGuest("P2", { family: "parcel" });
+  hotel.hasWaitingGuest("P3", { family: "parcel" });
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenParcelsWaitingAre(3);
+  await optimizer.thenNoParcelIsSuggested();
+});
+
+/** @spec parcel.waiting-count */
+scenarioTest("with two parcels already waiting, a parcel is still suggested, with how many wait", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasWaitingGuest("P1", { family: "parcel" });
+  hotel.hasWaitingGuest("P2", { family: "parcel" });
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenParcelsWaitingAre(2);
+  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 30 });
+});

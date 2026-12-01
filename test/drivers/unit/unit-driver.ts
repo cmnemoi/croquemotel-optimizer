@@ -160,6 +160,7 @@ function planView(plan: ProposedPlan): PlanView {
         dislikes: plan.bestParcel.dislikes,
         gain: plan.bestParcel.gain.amount,
       },
+      parcelsWaiting: plan.parcelsWaiting,
     };
 }
 

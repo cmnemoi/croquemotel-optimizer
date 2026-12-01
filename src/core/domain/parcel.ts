@@ -11,6 +11,8 @@ import { Money } from "./values/money.ts";
 const PARCEL_TASTES: readonly Effect[] = ["neighborhood", "humidity", "heat", "noise", "smells", "food"];
 const PARCEL_EFFECTS: readonly Effect[] = ["humidity", "heat", "noise", "smells", "food"];
 const SUGGESTED_PARCEL_ID = "suggested-parcel";
+/** The remake's `MAX_FRIEND_CLIENTS`: parcels waiting or on their way at once. */
+export const PARCEL_CEILING = 3;
 
 export type ParcelSuggestion = {
   bedroomId: string;
@@ -28,8 +30,10 @@ type Tastes = { likes: Effect[]; dislikes: Effect[] };
  *
  * @spec parcel.best-suggestion
  * @spec parcel.no-suggestion
+ * @spec parcel.reception-ceiling
  */
 export function bestParcel(hotel: Hotel): ParcelSuggestion | null {
+  if (parcelsWaitingIn(hotel) >= PARCEL_CEILING) return null;
   const withoutParcel = Outcome.of(hotel, []).value;
   let best: { bedroomId: string; emits: Effect; gain: Money } | null = null;
   for (const bedroom of [...hotel.freeBedrooms()].sort((first, second) => (first.id < second.id ? -1 : 1))) {
@@ -40,6 +44,15 @@ export function bestParcel(hotel: Hotel): ParcelSuggestion | null {
   }
   if (!best || !best.gain.isGreaterThan(Money.ZERO)) return null;
   return { ...best, ...happiestTastes(hotel, best.bedroomId, best.emits) };
+}
+
+/**
+ * Parcels in the queue. A placed parcel no longer counts against the ceiling.
+ *
+ * @spec parcel.waiting-count
+ */
+export function parcelsWaitingIn(hotel: Hotel): number {
+  return hotel.waitingGuests.filter(guest => guest.isParcel()).length;
 }
 
 const NO_TASTES: Tastes = { likes: [], dislikes: [] };

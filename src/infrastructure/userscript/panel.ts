@@ -3,7 +3,8 @@ import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import type { Action } from "../../core/domain/plan.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
-import { applyLabel, NO_PARCEL_LABEL, parcelLabel, placementLabel, searchTimeLabel } from "./wording.ts";
+import { PARCEL_CEILING } from "../../core/domain/parcel.ts";
+import { applyLabel, NO_PARCEL_LABEL, parcelCeilingLabel, parcelLabel, parcelsWaitingLabel, placementLabel, searchTimeLabel } from "./wording.ts";
 
 /** What the panel needs from the rest of the userscript. */
 export type PanelServices = {
@@ -128,8 +129,11 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
 }
 
 function parcelAdvice(plan: ProposedPlan, services: PanelServices): string {
-  if (!plan.bestParcel) return NO_PARCEL_LABEL;
-  return parcelLabel({ ...plan.bestParcel, roomNumber: services.roomNumber(plan.bestParcel.bedroomId) });
+  if (plan.parcelsWaiting >= PARCEL_CEILING) return parcelCeilingLabel(plan.parcelsWaiting);
+  const advice = plan.bestParcel
+    ? parcelLabel({ ...plan.bestParcel, roomNumber: services.roomNumber(plan.bestParcel.bedroomId) })
+    : NO_PARCEL_LABEL;
+  return plan.parcelsWaiting > 0 ? `${advice} ${parcelsWaitingLabel(plan.parcelsWaiting)}` : advice;
 }
 
 function gapsList(page: Document, gaps: Gap[], services: PanelServices): Node {

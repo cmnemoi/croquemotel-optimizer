@@ -40,6 +40,10 @@ export class OptimizerDsl {
     assert.deepEqual(this.#proposed().bestParcel, parcel, "the ideal parcel");
   }
 
+  async thenParcelsWaitingAre(count: number): Promise<void> {
+    assert.equal(this.#proposed().parcelsWaiting, count, "parcels still waiting once the plan is applied");
+  }
+
   async thenNoParcelIsSuggested(): Promise<void> {
     assert.equal(this.#proposed().bestParcel, null, "no parcel should be suggested");
   }

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
-import { applyLabel, parcelLabel, placementLabel, searchTimeLabel } from "../../../src/infrastructure/userscript/wording.ts";
+import { applyLabel, parcelCeilingLabel, parcelLabel, parcelsWaitingLabel, placementLabel, searchTimeLabel } from "../../../src/infrastructure/userscript/wording.ts";
 
 /** @spec panel.apply-label */
 test("one action is offered in the singular", () => {
@@ -65,4 +65,15 @@ test("two liked tastes are joined with « et »", () => {
     parcelLabel({ likes: ["heat", "food"], dislikes: [], emits: "smells", roomNumber: 204, gain: Money.of(32) }),
     "Colis idéal : aimant la chaleur et la nourriture, dégageant des odeurs, en chambre 204 → +32 C€ sur le séjour 👀",
   );
+});
+
+/** @spec parcel.reception-ceiling */
+test("at the ceiling, the panel says the game accepts no other parcel", () => {
+  assert.equal(parcelCeilingLabel(3), "Déjà 3 colis en attente : le jeu n'en accepte pas d'autre.");
+});
+
+/** @spec parcel.waiting-count */
+test("waiting parcels are counted in the singular and the plural", () => {
+  assert.equal(parcelsWaitingLabel(1), "Tu as déjà 1 colis en attente.");
+  assert.equal(parcelsWaitingLabel(2), "Tu as déjà 2 colis en attente.");
 });
