@@ -1,0 +1,40 @@
+src/infrastructure/userscript/panel.ts
+  s_cba66028a384e7::t_1bf4a12bd396a9 6-7,132-136
+test/scenarios/parcel.test.ts
+  s_cba66028a384e7::t_a4231e00855fd2 60-88
+docs/specs/placement.md
+  s_cba66028a384e7::t_a4231e00855fd2 356-363
+src/core/application/propose-plan.ts
+  s_cba66028a384e7::t_1bf4a12bd396a9 4,23-24,39
+test/dsl/hotel-driver.ts
+  s_cba66028a384e7::t_a4231e00855fd2 55-56
+test/drivers/unit/unit-driver.ts
+  s_cba66028a384e7::t_1bf4a12bd396a9 163
+test/dsl/optimizer-dsl.ts
+  s_cba66028a384e7::t_a4231e00855fd2 43-46
+src/infrastructure/userscript/wording.ts
+  s_cba66028a384e7::t_1bf4a12bd396a9 62-71
+src/core/domain/parcel.ts
+  s_cba66028a384e7::t_1bf4a12bd396a9 14-15,33,36,49-55
+  s_cba66028a384e7::t_db1fb780527c2b 56-57
+test/drivers/e2e/e2e-driver.ts
+  s_cba66028a384e7::t_1bf4a12bd396a9 205,211
+test/infrastructure/userscript/wording.test.ts
+  s_cba66028a384e7::t_1bf4a12bd396a9 5,69-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dac413c1c9e22a9ef9bd7ff65932d474befc46b7",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
