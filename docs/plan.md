@@ -140,7 +140,7 @@ de `Money`).
 
 ---
 
-## Lot 5 — Première version en jeu
+## Lot 5 — Première version en jeu ✅
 
 **But.** Le joueur installe le userscript. Il clique sur « Optimiser » et voit
 où placer les clients de la file. Il peut appliquer le plan.
@@ -168,6 +168,11 @@ Les règles d'interface (`panel.*`, `apply.confirm`, `apply.single-run`,
 
 **Fini quand.** Tu installes le fichier dans Tampermonkey, tu obtiens un plan
 pour ta file, et le panneau n'affiche aucun écart avec le serveur.
+
+**Bilan.** Sur le JSON réel de la partie, le core retrouve exactement la
+satisfaction et le gain du serveur. Injecté dans le jeu, le panneau n'affiche
+aucun écart. Recherche encore sur le fil principal, budget fixe de 2 s : le
+Web Worker et les réglages arrivent au lot 8.
 
 **Risques.**
 - Le panneau peut gêner l'interface du jeu : position fixe, repliable.

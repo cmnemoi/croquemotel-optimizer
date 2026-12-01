@@ -1,0 +1,39 @@
+import { applyPlan } from "../../core/application/apply-plan.ts";
+import { compareWithServer } from "../../core/application/compare-with-server.ts";
+import { proposePlan } from "../../core/application/propose-plan.ts";
+import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
+import { browserHttp } from "./browser-http.ts";
+import { mountPanel } from "./panel.ts";
+
+/** Search budget until the Web Worker and the settings arrive. */
+const SEARCH_BUDGET_MS = 2000;
+
+type NuxtWindow = Window & { $nuxt?: { $store?: { dispatch(action: string): Promise<unknown> } } };
+
+function withinBudget() {
+  const deadline = Date.now() + SEARCH_BUDGET_MS;
+  return { isOutOfTime: () => Date.now() > deadline };
+}
+
+/** Asks the game to reload its hotel; reloads the page if the game's store cannot be reached. */
+async function refreshGame(): Promise<void> {
+  const store = (window as NuxtWindow).$nuxt?.$store;
+  if (store) {
+    try {
+      await store.dispatch("game/fetchAll");
+      return;
+    } catch {
+      // The store changed shape: a reload always shows the true state.
+    }
+  }
+  window.location.reload();
+}
+
+const gateway = new CroquemotelGateway(browserHttp);
+mountPanel(document, {
+  proposePlan: () => proposePlan(gateway, withinBudget()),
+  applyPlan: plan => applyPlan(gateway, plan, withinBudget()),
+  compareWithServer: () => compareWithServer(gateway),
+  guestName: guestId => gateway.guestName(guestId),
+  refreshGame,
+});

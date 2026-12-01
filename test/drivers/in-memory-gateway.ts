@@ -30,6 +30,11 @@ export class InMemoryHotelGateway implements HotelGateway {
     return this.#hotel;
   }
 
+  /** This fake server shows no figures of its own. */
+  async snapshotWithServerFigures() {
+    return { hotel: this.#hotel, figures: [] };
+  }
+
   async execute(action: Action): Promise<void> {
     const bedroom = this.#hotel.bedrooms.find(candidate => candidate.id === action.bedroomId);
     if (!bedroom) throw new Error("Pièce introuvable");

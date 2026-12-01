@@ -1,0 +1,45 @@
+{
+  "hotel": {
+    "level": 2,
+    "items": { "stink_bomb": 0, "radiator": 0, "randpaintwarm": 0, "randtexture": 0, "present": 0, "randdeco": 2, "randpaint": 3, "repair": 1, "fireworks": 1 },
+    "gameTime": { "totalHours": 137374.5568352778, "serverTime": 1796160804607, "hourMs": 3600000 },
+    "staffs": [
+      { "id": 478, "job": "lobby", "room": { "id": 3753 } },
+      { "id": 437, "job": "lobby", "room": { "id": 3753 } }
+    ],
+    "waitingList": [],
+    "floors": [
+      {
+        "id": 1205, "level": 0,
+        "rooms": [
+          { "id": 3751, "type": "empty", "position": 0, "buildingEndAt": null, "itemToTake": null },
+          { "id": 3753, "type": "lobby", "position": 2, "level": 0, "buildingEndAt": null, "itemToTake": null },
+          { "id": 3760, "type": "empty", "position": -1, "buildingEndAt": null, "itemToTake": null },
+          { "id": 3752, "type": "service", "position": 1, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": null }
+        ]
+      },
+      {
+        "id": 1206, "level": 1,
+        "rooms": [
+          { "id": 3755, "type": "bed", "position": 1, "level": 1, "damages": 0, "equipment1": null, "equipment2": null, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": "2026-12-02T09:00:00.000Z", "satisfaction": 2, "gain": 5,
+            "guest": { "id": 9163, "type": "witch", "likes": 20, "dislikes": 0, "effects": 32, "isVip": false, "movePenalty": 0, "stayDays": 1, "troubleCount": 0, "bonusHappy": 0, "baseHappyBonus": 0 } },
+          { "id": 3761, "type": "bed", "position": -1, "level": 1, "damages": 0, "equipment1": null, "equipment2": null, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": "2026-12-02T09:00:00.000Z", "satisfaction": 2, "gain": 5,
+            "guest": { "id": 9094, "type": "business", "likes": 36, "dislikes": 0, "effects": 32, "isVip": false, "movePenalty": 0, "stayDays": 1, "troubleCount": 0, "bonusHappy": 0, "baseHappyBonus": 0 } },
+          { "id": 3754, "type": "bed", "position": 0, "level": 2, "damages": 0, "equipment1": null, "equipment2": null, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": "2026-12-02T09:00:00.000Z", "satisfaction": 4, "gain": 12,
+            "guest": { "id": 8681, "type": "business", "likes": 40, "dislikes": 0, "effects": 4, "isVip": false, "movePenalty": 0, "stayDays": 1, "troubleCount": 0, "bonusHappy": 0, "baseHappyBonus": 0 } },
+          { "id": 3756, "type": "bed", "position": 2, "level": 1, "damages": 0, "equipment1": null, "equipment2": null, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": null }
+        ]
+      },
+      {
+        "id": 1207, "level": 2,
+        "rooms": [
+          { "id": 3757, "type": "bed", "position": 0, "level": 1, "damages": 0, "equipment1": null, "equipment2": null, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": null },
+          { "id": 3759, "type": "bed", "position": 2, "level": 1, "damages": 0, "equipment1": null, "equipment2": null, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": "2026-12-02T09:00:00.000Z", "satisfaction": 0, "gain": 0,
+            "guest": { "id": 9095, "type": "fire", "likes": 18, "dislikes": 0, "effects": 32, "isVip": false, "movePenalty": 0, "stayDays": 1, "troubleCount": 0, "bonusHappy": 0, "baseHappyBonus": 0 } },
+          { "id": 3758, "type": "bed", "position": 1, "level": 1, "damages": 0, "equipment1": null, "equipment2": null, "buildingEndAt": null, "itemToTake": null, "serviceEndAt": null }
+        ]
+      }
+    ]
+  },
+  "research": { "adaptability": 1, "repair_cost": 1 }
+}

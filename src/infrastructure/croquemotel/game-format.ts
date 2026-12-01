@@ -1,0 +1,44 @@
+/** The shapes the game's HTTP API sends, limited to the fields the optimizer reads. */
+
+export type GameGuest = {
+  id: number;
+  name?: string;
+  type: string | { name: string };
+  likes: number | null;
+  dislikes: number | null;
+  effects: number | null;
+  isVip: boolean | null;
+  movePenalty: number | null;
+  stayDays: number;
+  troubleCount: number | null;
+  bonusHappy: number | null;
+  baseHappyBonus: number | null;
+};
+
+export type GameEquipment = string | { name: string } | null;
+
+export type GameRoom = {
+  id: number;
+  type: string;
+  position: number;
+  level?: number | { level: number };
+  damages?: number;
+  equipment1?: GameEquipment;
+  equipment2?: GameEquipment;
+  buildingEndAt?: string | null;
+  itemToTake?: string | null;
+  serviceEndAt?: string | null;
+  satisfaction?: number;
+  gain?: number;
+  guest?: GameGuest | null;
+};
+
+export type GameHotel = {
+  level: number;
+  gameTime: { totalHours: number; serverTime: number; hourMs: number };
+  staffs?: Array<{ room?: { id: number } | null }>;
+  waitingList?: GameGuest[];
+  floors: Array<{ level: number; rooms: GameRoom[] }>;
+};
+
+export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal", number>>;

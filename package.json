@@ -1,5 +1,6 @@
 {
   "name": "croquemotel-optimizer",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,13 +9,15 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "build": "node tools/build-userscript.ts"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/tap-runner": "10.1.1",
     "@types/node": "26.6.7",
     "dependency-cruiser": "18.9.0",
+    "esbuild": "0.28.2",
     "typescript": "5.9.3"
   }
 }

@@ -1,4 +1,5 @@
 import { paymentOf } from "../domain/gain.ts";
+import type { Hotel } from "../domain/hotel.ts";
 import { satisfactionsIn } from "../domain/satisfaction.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
@@ -11,7 +12,10 @@ export type HotelAssessment = {
 
 /** What every lodged guest feels and pays right now, as the server computes it. */
 export async function assessHotel(gateway: HotelGateway): Promise<HotelAssessment> {
-  const hotel = await gateway.snapshot();
+  return assessmentOf(await gateway.snapshot());
+}
+
+export function assessmentOf(hotel: Hotel): HotelAssessment {
   const satisfactions = satisfactionsIn(hotel);
   const satisfactionOf = (guestId: string): Satisfaction => {
     const satisfaction = satisfactions.get(guestId);

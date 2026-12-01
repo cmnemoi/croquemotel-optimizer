@@ -1,0 +1,187 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
+import { AssignAction, CollectAction } from "../../../src/core/domain/plan.ts";
+import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
+import { FakeGameServer } from "./fake-game-server.ts";
+
+const REAL = JSON.parse(readFileSync(new URL("./fixtures/real-hotel.json", import.meta.url), "utf8"));
+const SERVER_TIME = 1_796_160_804_607;
+const HOUR_MS = 3_600_000;
+const NOW_HOURS = 137_374.5;
+const TOMORROW = new Date(SERVER_TIME + 20 * HOUR_MS).toISOString();
+
+function serverWith(hotel: unknown, research: unknown = {}): FakeGameServer {
+  return new FakeGameServer()
+    .replies("GET", "/api/hotel", { status: 200, body: hotel })
+    .replies("GET", "/api/research/bonuses", { status: 200, body: research });
+}
+
+/** A small hotel in the game's own format, with one bedroom per override. */
+function gameHotel(overrides: { rooms?: unknown[]; waitingList?: unknown[]; staffs?: unknown[]; level?: number } = {}) {
+  return {
+    level: overrides.level ?? 2,
+    gameTime: { totalHours: NOW_HOURS, serverTime: SERVER_TIME, hourMs: HOUR_MS },
+    staffs: overrides.staffs ?? [],
+    waitingList: overrides.waitingList ?? [],
+    floors: [{ id: 1, level: 1, rooms: overrides.rooms ?? [] }],
+  };
+}
+
+function gameBedroom(id: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id, type: "bed", position: 0, level: 1, damages: 0, equipment1: null, equipment2: null,
+    buildingEndAt: null, itemToTake: null, serviceEndAt: null, ...overrides,
+  };
+}
+
+function gameGuest(id: number, overrides: Record<string, unknown> = {}) {
+  return {
+    id, type: "witch", likes: 0, dislikes: 0, effects: 0, isVip: false, movePenalty: 0, stayDays: 1,
+    troubleCount: 0, bonusHappy: 0, baseHappyBonus: 0, ...overrides,
+  };
+}
+
+/** @spec snapshot.from-api @spec oracle.compare */
+test("on a real hotel read from the game, the core finds exactly the server's satisfactions and gains", async () => {
+  const gateway = new CroquemotelGateway(serverWith(REAL.hotel, REAL.research).http);
+
+  assert.deepEqual(await compareWithServer(gateway), []);
+});
+
+/** @spec oracle.compare */
+test("a gap with the server is reported with the guest, the server's value and the computed one", async () => {
+  const tampered = structuredClone(REAL.hotel);
+  tampered.floors[1].rooms[2].satisfaction = 5;
+  const gateway = new CroquemotelGateway(serverWith(tampered, REAL.research).http);
+
+  assert.deepEqual(await compareWithServer(gateway), [{ guestId: "8681", figure: "satisfaction", server: 5, computed: 4 }]);
+});
+
+/** @spec snapshot.from-api */
+test("the game's families and equipment names become the domain's", async () => {
+  const hotel = gameHotel({
+    rooms: [gameBedroom(10, { equipment1: { name: "hifi_system" }, equipment2: "wallet", serviceEndAt: TOMORROW, guest: gameGuest(1, { type: "frank" }) })],
+    waitingList: [gameGuest(2, { type: "gift", stayDays: 3 })],
+  });
+
+  const snapshot = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
+
+  const bedroom = snapshot.bedroom("10");
+  assert.deepEqual(bedroom.equipment, ["hifi", "diamondBed"]);
+  assert.equal(bedroom.guest?.family, "hysteric");
+  assert.equal(snapshot.waitingGuest("2").family, "parcel");
+  assert.equal(snapshot.waitingGuest("2").paymentsLeftAt(snapshot.now), 4);
+});
+
+/** @spec snapshot.from-api */
+test("only built bedrooms enter the hotel, on their floor and position", async () => {
+  const hotel = gameHotel({
+    rooms: [gameBedroom(10, { position: -1 }), { id: 11, type: "lobby", position: 1 }, { id: 12, type: "empty", position: 2 }],
+  });
+
+  const snapshot = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
+
+  assert.deepEqual(snapshot.bedrooms.map(bedroom => [bedroom.id, bedroom.floor, bedroom.position]), [["10", 1, -1]]);
+});
+
+/** @spec snapshot.from-api */
+test("a staff member, a forgotten item or a running construction keep a bedroom from being free", async () => {
+  const hotel = gameHotel({
+    rooms: [
+      gameBedroom(10),
+      gameBedroom(11, { position: 2 }),
+      gameBedroom(12, { position: 4, itemToTake: "radiator" }),
+      gameBedroom(13, { position: 6, buildingEndAt: new Date(SERVER_TIME + HOUR_MS).toISOString() }),
+      gameBedroom(14, { position: 8, buildingEndAt: new Date(SERVER_TIME - 1000).toISOString() }),
+    ],
+    staffs: [{ id: 1, job: "repair", room: { id: 11 } }],
+  });
+
+  const snapshot = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
+
+  assert.deepEqual(snapshot.freeBedrooms().map(bedroom => bedroom.id), ["10", "14"]);
+  assert.equal(snapshot.bedroom("12").forgottenItem, "radiator");
+});
+
+/** @spec snapshot.server-time */
+test("dates are converted with the server's clock, whatever the browser's clock says", async () => {
+  const twoHoursLater = new Date(SERVER_TIME + 2 * HOUR_MS).toISOString();
+  const hotel = gameHotel({ rooms: [gameBedroom(10, { serviceEndAt: twoHoursLater, guest: gameGuest(1) })] });
+
+  const snapshot = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
+
+  assert.equal(snapshot.now.hours, NOW_HOURS);
+  assert.equal(snapshot.bedroom("10").guest?.stay.departure?.hours, NOW_HOURS + 2);
+});
+
+/** @spec snapshot.research-bonuses */
+test("research bonuses are read, and a talent never bought counts as 0", async () => {
+  const research = { satisfaction_bonus: 1, spec_aqua: 2, adaptability: 1 };
+
+  const snapshot = await new CroquemotelGateway(serverWith(gameHotel(), research).http).snapshot();
+
+  assert.deepEqual({ ...snapshot.research }, { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0 });
+});
+
+/** @spec read.fail-loudly */
+test("a hotel the player cannot read fails with the reason, instead of looking empty", async () => {
+  const server = new FakeGameServer().replies("GET", "/api/hotel", { status: 401, body: { error: "Non connecté" } });
+
+  await assert.rejects(new CroquemotelGateway(server.http).snapshot(), /Non connecté/);
+});
+
+/** @spec read.fail-loudly */
+test("a network failure fails loudly", async () => {
+  const server = new FakeGameServer().replies("GET", "/api/hotel", new TypeError("Failed to fetch"));
+
+  await assert.rejects(new CroquemotelGateway(server.http).snapshot(), /Failed to fetch/);
+});
+
+/** @spec read.unknown-data */
+test("an unknown guest family is refused instead of guessed", async () => {
+  const hotel = gameHotel({ waitingList: [gameGuest(2, { type: "dragon" })] });
+
+  await assert.rejects(new CroquemotelGateway(serverWith(hotel).http).snapshot(), /Unknown guest family: dragon/);
+});
+
+/** @spec read.unknown-data */
+test("a lodged guest without a departure date is refused with a clear message", async () => {
+  const hotel = gameHotel({ rooms: [gameBedroom(10, { serviceEndAt: null, guest: gameGuest(1) })] });
+
+  await assert.rejects(new CroquemotelGateway(serverWith(hotel).http).snapshot(), /Lodged guest 1 has no departure date/);
+});
+
+/** @spec read.unknown-data */
+test("an unknown equipment is refused instead of ignored", async () => {
+  const hotel = gameHotel({ rooms: [gameBedroom(10, { equipment1: "jetpack" })] });
+
+  await assert.rejects(new CroquemotelGateway(serverWith(hotel).http).snapshot(), /Unknown equipment: jetpack/);
+});
+
+/** @spec apply.sequential */
+test("placing a guest and collecting an item use the game's own requests", async () => {
+  const server = new FakeGameServer()
+    .replies("POST", "/api/lost-objects/collect", { status: 200, body: {} })
+    .replies("POST", "/api/guest/assign", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+
+  await gateway.execute(new CollectAction("12"));
+  await gateway.execute(new AssignAction({ guest: "2", bedroom: "12" }));
+
+  assert.deepEqual(server.requests, [
+    { method: "POST", path: "/api/lost-objects/collect", body: { roomId: 12 } },
+    { method: "POST", path: "/api/guest/assign", body: { guestId: 2, roomId: 12 } },
+  ]);
+});
+
+/** @spec apply.stop-on-failure */
+test("a refusal of the game rejects with the game's message", async () => {
+  const server = new FakeGameServer().replies("POST", "/api/guest/assign", { status: 403, body: { error: "Cette chambre est en travaux" } });
+
+  await assert.rejects(
+    new CroquemotelGateway(server.http).execute(new AssignAction({ guest: "2", bedroom: "12" })),
+    /Cette chambre est en travaux/,
+  );
+});

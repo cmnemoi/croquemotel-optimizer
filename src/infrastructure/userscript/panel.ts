@@ -1,0 +1,159 @@
+import type { ApplyResult } from "../../core/application/apply-plan.ts";
+import type { Gap } from "../../core/application/compare-with-server.ts";
+import type { ProposedPlan } from "../../core/application/propose-plan.ts";
+import type { Action } from "../../core/domain/plan.ts";
+
+/** What the panel needs from the rest of the userscript. */
+export type PanelServices = {
+  proposePlan(): Promise<ProposedPlan>;
+  applyPlan(plan: ProposedPlan): Promise<ApplyResult>;
+  compareWithServer(): Promise<Gap[]>;
+  guestName(guestId: string): string;
+  refreshGame(): Promise<void>;
+};
+
+const STYLE = `
+#cmo-toggle { position: fixed; right: 16px; bottom: 16px; z-index: 99999; padding: 8px 14px; border-radius: 8px;
+  border: 0; background: #6b3fa0; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+#cmo-panel { position: fixed; right: 16px; bottom: 64px; z-index: 99999; width: 360px; max-height: 70vh; overflow: auto;
+  padding: 14px; border-radius: 10px; background: #fffdf8; color: #2b2233; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  font: 14px/1.45 system-ui, sans-serif; }
+#cmo-panel[hidden] { display: none; }
+#cmo-panel h2 { margin: 0 0 8px; font-size: 16px; }
+#cmo-panel ol { margin: 8px 0; padding-left: 20px; }
+#cmo-panel .cmo-status { color: #6b5a7a; font-size: 12px; }
+#cmo-panel .cmo-warning { color: #a3261c; }
+#cmo-panel button { margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px solid #6b3fa0; background: #6b3fa0;
+  color: #fff; cursor: pointer; font: inherit; }
+#cmo-panel button:disabled { opacity: .5; cursor: wait; }
+`;
+
+/**
+ * @spec panel.open
+ * @spec panel.content
+ * @spec apply.confirm
+ * @spec apply.single-run
+ * @spec apply.refresh
+ * @spec oracle.show-gaps
+ */
+export function mountPanel(page: Document, services: PanelServices): void {
+  const style = page.createElement("style");
+  style.textContent = STYLE;
+  const toggle = button(page, "Optimiser");
+  toggle.id = "cmo-toggle";
+  const panel = page.createElement("section");
+  panel.id = "cmo-panel";
+  panel.hidden = true;
+  panel.setAttribute("aria-live", "polite");
+  page.body.append(style, toggle, panel);
+
+  const show = (...content: Node[]) => panel.replaceChildren(heading(page, "Optimiseur CroqueMotel"), ...content);
+
+  const propose = async () => {
+    show(text(page, "Calcul du meilleur plan…"));
+    try {
+      const [plan, gaps] = await Promise.all([services.proposePlan(), services.compareWithServer()]);
+      showPlan(plan, gaps);
+    } catch (failure) {
+      show(warning(page, `Impossible de lire l'hôtel : ${messageOf(failure)}`));
+    }
+  };
+
+  const showPlan = (plan: ProposedPlan, gaps: Gap[]) => {
+    const content: Node[] = [
+      text(page, `Valeur du séjour de tes clients : ${plan.valueBefore.amount} C€ → ${plan.valueAfter.amount} C€`),
+      text(page, plan.guaranteedOptimal ? "Plan optimal garanti." : "Meilleur plan trouvé dans le temps imparti.", "cmo-status"),
+    ];
+    if (gaps.length > 0) content.push(gapsList(page, gaps, services));
+    if (plan.actions.length === 0) {
+      content.push(text(page, "Rien à faire : l'hôtel est déjà au mieux."));
+      return show(...content);
+    }
+    const steps = page.createElement("ol");
+    for (const action of plan.actions) steps.append(item(page, describe(action, plan, services)));
+    const apply = button(page, `Appliquer ces ${plan.actions.length} actions`);
+    apply.addEventListener("click", async () => {
+      apply.disabled = true;
+      apply.textContent = "Application en cours…";
+      await applyAndReport(plan);
+    });
+    show(...content, steps, apply);
+  };
+
+  const applyAndReport = async (plan: ProposedPlan) => {
+    let result: ApplyResult;
+    try {
+      result = await services.applyPlan(plan);
+    } catch (failure) {
+      return show(warning(page, `Échec de l'application : ${messageOf(failure)}`));
+    }
+    if (result.kind === "outdated") {
+      showPlan(result.newPlan, await services.compareWithServer());
+      return panel.prepend(warning(page, "L'hôtel a changé depuis le calcul : voici le nouveau plan. Rien n'a été envoyé."));
+    }
+    await services.refreshGame();
+    if (result.kind === "applied") return show(text(page, "Plan appliqué."));
+    show(
+      warning(page, `Le jeu a refusé : ${describe(result.refused, plan, services)} — « ${result.reason} »`),
+      text(page, `${result.done.length} action(s) faite(s) avant le refus. Rien d'autre n'a été envoyé.`),
+    );
+  };
+
+  toggle.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) void propose();
+  });
+}
+
+function describe(action: Action, plan: ProposedPlan, services: PanelServices): string {
+  const bedroom = plan.basis.bedroom(action.bedroomId);
+  const where = `étage ${bedroom.floor}, place ${bedroom.position}`;
+  if (action.kind === "collect") return `Ramasser l'objet oublié (${where})`;
+  const satisfaction = plan.predictedSatisfactions.get(action.guestId)?.value;
+  return `Placer ${services.guestName(action.guestId)} (${where}) → satisfaction ${satisfaction}/10`;
+}
+
+function gapsList(page: Document, gaps: Gap[], services: PanelServices): Node {
+  const box = page.createElement("div");
+  box.append(warning(page, "Écart avec le serveur : les règles du jeu ont peut-être changé. Le plan peut être faux."));
+  const list = page.createElement("ul");
+  for (const gap of gaps) {
+    list.append(item(page, `${services.guestName(gap.guestId)} — ${gap.figure} : serveur ${gap.server}, calculé ${gap.computed}`));
+  }
+  box.append(list);
+  return box;
+}
+
+function heading(page: Document, content: string): Node {
+  const element = page.createElement("h2");
+  element.textContent = content;
+  return element;
+}
+
+function text(page: Document, content: string, className?: string): HTMLElement {
+  const element = page.createElement("p");
+  element.textContent = content;
+  if (className) element.className = className;
+  return element;
+}
+
+function warning(page: Document, content: string): HTMLElement {
+  return text(page, content, "cmo-warning");
+}
+
+function item(page: Document, content: string): Node {
+  const element = page.createElement("li");
+  element.textContent = content;
+  return element;
+}
+
+function button(page: Document, label: string): HTMLButtonElement {
+  const element = page.createElement("button");
+  element.type = "button";
+  element.textContent = label;
+  return element;
+}
+
+function messageOf(failure: unknown): string {
+  return failure instanceof Error ? failure.message : String(failure);
+}

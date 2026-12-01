@@ -1,8 +1,5 @@
 objective.instant-t
 objective.known-consequences
-snapshot.server-time
-snapshot.research-bonuses
-snapshot.from-api
 stay.night-items-before-payment
 stay.departure-payment
 departure.repair-cost
@@ -39,9 +36,6 @@ plan.cycle-buffer
 apply.confirm
 apply.single-run
 apply.refresh
-read.fail-loudly
-read.unknown-data
-oracle.compare
 oracle.show-gaps
 panel.open
 panel.content
