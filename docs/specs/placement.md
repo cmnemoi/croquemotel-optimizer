@@ -57,9 +57,13 @@ ne se confondent donc jamais.
   - B : 0 et 10 acceptés ; −1, 11 et 4,5 refusés.
 - `{#value.raw-score}` `RawScore` : somme non bornée des termes de
   satisfaction ; il devient une `Satisfaction` seulement par bornage.
-- `{#value.money}` `Money` : montant entier en C€, positif ou négatif.
-- `{#value.tokens}` `Tokens` : nombre entier positif de jetons ; il devient du
-  `Money` seulement par le taux C€/jeton.
+- `{#value.money}` `Money` : montant en C€, positif ou négatif. Il peut être
+  fractionnaire, car un coût moyen (Pyromane) l'est souvent ; un paiement, lui,
+  est entier par `gain.factor`.
+  - E : `NaN` et l'infini refusés.
+- `{#value.tokens}` `Tokens` : nombre entier positif ou nul de jetons ; il
+  devient du `Money` seulement par le taux C€/jeton.
+  - S : 4 jetons à 3 C€/jeton → 12 C€.
 - `{#value.damage}` `Damage` : entier de 0 à 5.
 - `{#value.room-level}` `RoomLevel` : 1, 2 ou 3.
 - `{#value.probability}` `Probability` : réel de 0 à 1.

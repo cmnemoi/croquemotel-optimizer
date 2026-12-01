@@ -50,7 +50,7 @@ désigne un ID inconnu, ou un ID couvert reste « en attente ».
 
 ---
 
-## Lot 2 — Évaluer un hôtel
+## Lot 2 — Évaluer un hôtel ✅
 
 **But.** Pour une photo donnée, le core calcule la satisfaction et le gain de
 chaque client logé, exactement comme le serveur. C'est la base de tout le

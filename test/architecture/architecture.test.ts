@@ -38,7 +38,7 @@ test("the core is rejected when it imports a package", async () => {
 });
 
 /** @spec arch.core-is-isolated */
-test("the core compiles without browser APIs", { todo: "the core has no file before batch 2" }, async () => {
+test("the core compiles without browser APIs", async () => {
   assert.equal(await compilationErrors("tsconfig.core.json"), "");
 });
 
