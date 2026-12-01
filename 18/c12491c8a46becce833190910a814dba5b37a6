@@ -1,0 +1,21 @@
+src/core/domain/values/tokens.ts
+  s_cba66028a384e7::t_92e48348407715 1-19
+test/core/domain/values/tokens.test.ts
+  s_cba66028a384e7::t_3c91eed3a21a6d 1-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18c12491c8a46becce833190910a814dba5b37a6",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
