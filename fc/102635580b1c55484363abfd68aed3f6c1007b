@@ -1,0 +1,35 @@
+docs/specs/placement.md
+  s_cba66028a384e7::t_c83defad2c88eb 60-66
+test/core/domain/values/effects.test.ts
+  s_cba66028a384e7::t_c83defad2c88eb 1-32
+src/core/domain/values/damage.ts
+  s_cba66028a384e7::t_31f4a12e96a03f 1-18
+src/core/domain/values/effects.ts
+  s_cba66028a384e7::t_e356c308a764cb 1-40
+src/core/domain/values/money.ts
+  s_cba66028a384e7::t_9a2e015650d71b 1-13
+src/core/domain/values/probability.ts
+  s_cba66028a384e7::t_b0a7bc0cdea858 1-13
+src/core/domain/values/raw-score.ts
+  s_cba66028a384e7::t_5a66712f0374d6 1-23
+src/core/domain/values/room-level.ts
+  s_cba66028a384e7::t_e12197d421ed6e 1-13
+src/core/domain/values/tokens.ts
+  s_cba66028a384e7::t_92e48348407715 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fc102635580b1c55484363abfd68aed3f6c1007b",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
