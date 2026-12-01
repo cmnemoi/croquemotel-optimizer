@@ -1,0 +1,63 @@
+.gitignore
+  s_cba66028a384e7::t_a555120930af98 1-3
+architecture.config.ts
+  s_cba66028a384e7::t_5a1b608308c862 1-27
+docs/plan.md
+  s_cba66028a384e7::t_46c710ff93e372 1-238
+docs/specs/placement.md
+  s_cba66028a384e7::t_3c513c96cfd801 1-452
+package-lock.json
+  s_cba66028a384e7::t_2dcbcf91b33738 1-598
+package.json
+  s_cba66028a384e7::t_5691588b09be32 1-17
+test/architecture/architecture.test.ts
+  s_cba66028a384e7::t_bf41ee07c85527 1-53
+test/fixtures/architecture/application-import/core/application/use-case.ts
+  s_cba66028a384e7::t_37e5e2ff7d181e 1
+test/fixtures/architecture/application-import/core/domain/leak.ts
+  s_cba66028a384e7::t_a2c34dc2e21fac 1-2
+test/fixtures/architecture/browser-global/core/domain/leak.ts
+  s_cba66028a384e7::t_1d24f7bfcd18bc 1
+test/fixtures/architecture/browser-global/tsconfig.json
+  s_cba66028a384e7::t_086c061d48a84d 1
+test/fixtures/architecture/infrastructure-import/core/domain/leak.ts
+  s_cba66028a384e7::t_0f2b11b53620c9 1-2
+test/fixtures/architecture/infrastructure-import/infrastructure/gateway.ts
+  s_cba66028a384e7::t_e931d0aabed4a2 1
+test/fixtures/architecture/package-import/core/domain/leak.ts
+  s_cba66028a384e7::t_91fd9be8f8934b 1-2
+test/traceability/pending-ids.txt
+  s_cba66028a384e7::t_c32d4a35cef195 1-109
+test/traceability/repository.test.ts
+  s_cba66028a384e7::t_492d2b4466df29 1-15
+test/traceability/traceability-rules.test.ts
+  s_cba66028a384e7::t_d4dddbd5a805fd 1-112
+tools/repository-traceability.ts
+  s_cba66028a384e7::t_f115c63500ea20 1-20
+tools/traceability.ts
+  s_cba66028a384e7::t_cd9e8937e026c7 1-52
+tsconfig.core.json
+  s_cba66028a384e7::t_854f8b989e06db 1-5
+tsconfig.json
+  s_cba66028a384e7::t_7952c924ef08eb 1-26
+AGENTS.md
+  s_cba66028a384e7::t_09642cf6e19f8a 1-10
+mise.toml
+  s_cba66028a384e7::t_49a8f27d304b19 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "745ec49bdc8046f680ef0cd20f1cf2def0d15f5e",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
