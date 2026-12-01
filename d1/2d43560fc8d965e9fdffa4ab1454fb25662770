@@ -1,0 +1,59 @@
+src/infrastructure/croquemotel/game-format.ts
+  s_cba66028a384e7::t_f300874d740ceb 5
+  s_cba66028a384e7::t_73fb8da9da1e42 1-4,6-44
+test/infrastructure/croquemotel/fake-game-server.ts
+  s_cba66028a384e7::t_ebb3ac95cb89bd 1-23
+src/infrastructure/userscript/main.ts
+  s_cba66028a384e7::t_f300874d740ceb 1-39
+tsconfig.json
+  s_cba66028a384e7::t_f300874d740ceb 15-19
+src/core/application/assess-hotel.ts
+  s_cba66028a384e7::t_50c3cd0b5b4bb7 2,15-18
+src/core/application/hotel-gateway.ts
+  s_cba66028a384e7::t_50c3cd0b5b4bb7 4-6,10-11
+src/infrastructure/userscript/browser-http.ts
+  s_cba66028a384e7::t_f300874d740ceb 1-10
+test/infrastructure/croquemotel/fixtures/real-hotel.json
+  s_cba66028a384e7::t_3db60c8a048031 1-45
+src/infrastructure/userscript/panel.ts
+  s_cba66028a384e7::t_f300874d740ceb 1-159
+tools/build-userscript.ts
+  s_cba66028a384e7::t_f300874d740ceb 1-24
+test/drivers/in-memory-gateway.ts
+  s_cba66028a384e7::t_50c3cd0b5b4bb7 33-37
+test/infrastructure/croquemotel/croquemotel-gateway.test.ts
+  s_cba66028a384e7::t_ebb3ac95cb89bd 1-12,14-64,66-146,154-187
+  s_cba66028a384e7::t_22b4c14ea1fa8a 13,65,147-153
+src/infrastructure/croquemotel/croquemotel-gateway.ts
+  s_cba66028a384e7::t_73fb8da9da1e42 1-54,56-97,101,107-148,150-161,168-206
+  s_cba66028a384e7::t_f300874d740ceb 55,98-100,102-106
+  s_cba66028a384e7::t_22b4c14ea1fa8a 149,162-167
+src/core/application/compare-with-server.ts
+  s_cba66028a384e7::t_50c3cd0b5b4bb7 1-20
+docs/plan.md
+  s_cba66028a384e7::t_484ca370c3039f 143,172-175
+  s_cba66028a384e7::t_86b86ef3034656 176
+README.md
+  s_cba66028a384e7::t_484ca370c3039f 1-27
+package.json
+  s_cba66028a384e7::t_551fa6f6bab7c4 20
+  s_cba66028a384e7::t_f300874d740ceb 3,12-13
+package-lock.json
+  s_cba66028a384e7::t_cd3964c81c05c0 13,789-1230,2241-2282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d12d43560fc8d965e9fdffa4ab1454fb25662770",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
