@@ -181,7 +181,21 @@ Web Worker et les réglages arrivent au lot 8.
 
 ---
 
-## Lot 6 — Drivers profonds et CI
+## Lot 5 bis — CI et CD ✅
+
+**But.** Chaque push sur `main` est vérifié ; chaque release publie le
+userscript, et Tampermonkey se met à jour seul.
+
+**IDs.** `ci.main`, `cd.release`, `cd.userscript-asset`, `cd.auto-update`.
+
+**Fait.** GitHub Actions (types, tests, build) ; release-please (version et
+`CHANGELOG.md` tirés des commits conventionnels) ; le userscript est attaché à
+chaque release, et son en-tête pointe vers la dernière release. Licence
+Apache-2.0.
+
+---
+
+## Lot 6 — Drivers profonds
 
 **But.** Les mêmes scénarios tournent contre un vrai serveur du remake et dans
 un vrai navigateur, à chaque push.
@@ -200,8 +214,8 @@ un vrai navigateur, à chaque push.
    « Appliquer ».
 4. `npm run test:deep` : lance les scénarios des lots 2, 3 et 5 sur les deux
    drivers.
-5. Workflow GitHub Actions sur `main` : typecheck, `npm test`,
-   `npm run test:deep`, avec cache du build du remake.
+5. Ajouter `npm run test:deep` au workflow de CI, avec cache du build du
+   remake.
 
 **Fini quand.** Un push sur `main` lance tout, et les trois drivers sont
 verts sur les mêmes scénarios.

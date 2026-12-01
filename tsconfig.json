@@ -19,10 +19,10 @@
     ]
   },
   "include": [
+    "architecture.config.ts",
     "src",
     "test",
-    "tools",
-    "architecture.config.ts"
+    "tools"
   ],
   "exclude": [
     "test/fixtures"

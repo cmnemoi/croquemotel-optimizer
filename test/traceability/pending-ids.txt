@@ -40,5 +40,4 @@ oracle.show-gaps
 panel.open
 panel.content
 panel.settings
-ci.main
 ci.deep-cache

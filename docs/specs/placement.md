@@ -433,13 +433,25 @@ test("un client qui aime la chaleur gagne 2 près d'un client qui en dégage", a
 traçabilité. `npm run test:deep` lance les scénarios sur `croquemotel` et
 `userscript`.
 
-## Intégration continue
+## Intégration et livraison continues
 
 - `{#ci.main}` GitHub Actions, développement trunk-based. À chaque push sur
-  `main` : types, `npm test`, puis `npm run test:deep`.
+  `main` et sur chaque pull request : types, `npm test`, puis build du
+  userscript.
 - `{#ci.deep-cache}` `test:deep` clone le remake à un commit fixé et met son
   build en cache (clé = commit). PostgreSQL embarqué (`embedded-postgres`) et
   Chromium (Playwright) ; rien d'autre à installer.
+- `{#cd.release}` À chaque push sur `main`, release-please tient à jour une
+  pull request de release : la version suit les commits conventionnels
+  (`feat` → mineure, `fix` → correctif, `!` → majeure ; avant 1.0.0, `feat`
+  monte la mineure) et le `CHANGELOG.md` en est tiré. Fusionner cette pull
+  request crée le tag `vX.Y.Z` et la release GitHub.
+- `{#cd.userscript-asset}` Quand une release est créée, le userscript est
+  construit à la version de la release et attaché à la release sous le nom
+  `croquemotel-optimizer.user.js`.
+- `{#cd.auto-update}` L'en-tête du userscript porte sa version, sa licence,
+  et des `@updateURL` / `@downloadURL` vers la dernière release : Tampermonkey
+  propose seul les nouvelles versions.
 
 ## Plus tard (planifié)
 
