@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.1.0...croquemotel-optimizer-v0.2.0) (2026-12-01)
+
+
+### Nouveautés
+
+* le panneau parle comme le jeu, avec numéros de chambre et temps de calcul ([ca88914](https://github.com/cmnemoi/croquemotel-optimizer/commit/ca88914f0228b82e42628cc4760b56b9963f81a5))
+
 ## 0.1.0 (2026-12-01)
 
 
