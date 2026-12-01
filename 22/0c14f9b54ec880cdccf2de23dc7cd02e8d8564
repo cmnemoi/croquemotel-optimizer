@@ -1,0 +1,26 @@
+test/core/domain/hotel.test.ts
+  s_cba66028a384e7::t_62ba21222dd02b 35-42
+src/infrastructure/userscript/search-budget.ts
+  s_cba66028a384e7::t_528e723ebba28f 19-20,23
+test/infrastructure/userscript/search-budget.test.ts
+  s_cba66028a384e7::t_528e723ebba28f 33-40
+src/core/domain/hotel.ts
+  s_cba66028a384e7::t_62ba21222dd02b 83-86,89-94,101-103
+  s_cba66028a384e7::t_6471cee1c7391b 104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "220c14f9b54ec880cdccf2de23dc7cd02e8d8564",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
