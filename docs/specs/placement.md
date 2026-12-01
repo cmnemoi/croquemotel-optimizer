@@ -336,6 +336,24 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
 - `{#item.isolation}` Caisson d'isolation (équipement) : voir `isolation.*` ;
   disparaît au départ du client.
 
+## Colis idéal
+
+Un ami peut envoyer un Colis suspect personnalisé : deux goûts distincts parmi
+voisinage, humidité, chaleur, bruit, odeurs, nourriture, chacun aimé ou
+détesté, et un effet parmi humidité, chaleur, bruit, odeurs, nourriture
+(`parcelTraits` du remake). Un colis ne paie jamais : il vaut ce qu'il
+rapporte à ses voisins.
+
+- `{#parcel.best-suggestion}` Après le plan proposé, l'outil essaie chaque
+  effet dans chaque chambre restée libre, et propose le colis qui augmente le
+  plus la valeur d'une nuit de l'hôtel, avec sa chambre et ce gain par nuit.
+  À gain égal, l'ordre est stable.
+- `{#parcel.own-tastes}` Ses deux goûts sont ceux qui le rendent le plus
+  heureux dans cette chambre : ils ne rapportent rien, mais un client qui part
+  à 0 détruit sa chambre.
+- `{#parcel.no-suggestion}` S'il n'y a aucune chambre libre après le plan, ou
+  si aucun colis n'augmente la valeur d'une nuit, le panneau le dit.
+
 ## Recherche
 
 - `{#search.exact-first}` L'outil lance d'abord une recherche exacte. S'il la
@@ -407,6 +425,13 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   calculé : en millisecondes sous une seconde, en secondes au-delà.
 - `{#panel.apply-label}` Le bouton dit « Appliquer cette action » pour une
   action, « Appliquer ces N actions » au-delà.
+- `{#panel.placement-gain}` Chaque placement affiche ce qu'il rapporte à
+  l'hôtel **par nuit** : la valeur d'une nuit avec tout le plan, moins la
+  valeur d'une nuit avec le plan sans ce placement. Un colis est signalé
+  « colis, ne paie pas ». La satisfaction prévue reste affichée.
+  - 🔥 : un colis à 10 qui ne paie rien mais dégage la chaleur qu'aime son
+    voisin → son gain est celui du voisin.
+
 - `{#panel.settings}` Réglages : taux C€/jeton, budget de temps, plafond de
   déménagements. Ils sont gardés d'une visite à l'autre.
 

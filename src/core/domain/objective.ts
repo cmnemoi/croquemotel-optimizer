@@ -9,12 +9,15 @@ import type { Satisfaction } from "./values/satisfaction.ts";
 export class Outcome {
   readonly actions: readonly Action[];
   readonly value: Money;
+  /** What one night pays: every lodged guest's next payment. */
+  readonly nightValue: Money;
   readonly guestsAtTen: number;
   readonly satisfactions: ReadonlyMap<string, Satisfaction>;
 
-  private constructor(outcome: Pick<Outcome, "actions" | "value" | "guestsAtTen" | "satisfactions">) {
+  private constructor(outcome: Pick<Outcome, "actions" | "value" | "nightValue" | "guestsAtTen" | "satisfactions">) {
     this.actions = outcome.actions;
     this.value = outcome.value;
+    this.nightValue = outcome.nightValue;
     this.guestsAtTen = outcome.guestsAtTen;
     this.satisfactions = outcome.satisfactions;
   }
@@ -23,15 +26,14 @@ export class Outcome {
   static of(hotel: Hotel, actions: readonly Action[]): Outcome {
     const after = hotel.after(actions);
     const satisfactions = satisfactionsIn(after);
-    const value = Money.sum(
-      after.occupiedBedrooms().map(bedroom => {
-        const guest = bedroom.guest!;
-        const payment = paymentOf(guest, bedroom, satisfactions.get(guest.id)!, after.research);
-        return payment.times(guest.paymentsLeftAt(after.now));
-      }),
-    );
+    const payments = after.occupiedBedrooms().map(bedroom => {
+      const guest = bedroom.guest!;
+      return { guest, payment: paymentOf(guest, bedroom, satisfactions.get(guest.id)!, after.research) };
+    });
+    const value = Money.sum(payments.map(({ guest, payment }) => payment.times(guest.paymentsLeftAt(after.now))));
+    const nightValue = Money.sum(payments.map(({ payment }) => payment));
     const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
-    return new Outcome({ actions, value, guestsAtTen, satisfactions });
+    return new Outcome({ actions, value, nightValue, guestsAtTen, satisfactions });
   }
 
   /**

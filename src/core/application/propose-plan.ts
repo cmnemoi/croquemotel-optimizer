@@ -1,6 +1,8 @@
 import type { Hotel } from "../domain/hotel.ts";
 import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
+import { bestParcel, type ParcelSuggestion } from "../domain/parcel.ts";
+import { placementGains } from "../domain/placement-gains.ts";
 import { searchBestPlan } from "../domain/search.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
@@ -14,6 +16,10 @@ export type ProposedPlan = {
   valueBefore: Money;
   valueAfter: Money;
   predictedSatisfactions: ReadonlyMap<string, Satisfaction>;
+  /** What each placement brings to the hotel per night. */
+  placementGains: ReadonlyMap<string, Money>;
+  /** The parcel a friend should send, once the plan is applied. */
+  bestParcel: ParcelSuggestion | null;
 };
 
 export async function proposePlan(gateway: HotelGateway, search: { isOutOfTime: () => boolean }): Promise<ProposedPlan> {
@@ -26,5 +32,7 @@ export async function proposePlan(gateway: HotelGateway, search: { isOutOfTime: 
     valueBefore: Outcome.of(hotel, []).value,
     valueAfter: best.value,
     predictedSatisfactions: best.satisfactions,
+    placementGains: placementGains(hotel, best.actions),
+    bestParcel: bestParcel(hotel.after(best.actions)),
   };
 }

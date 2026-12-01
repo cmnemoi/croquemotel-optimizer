@@ -3,7 +3,7 @@ import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import type { Action } from "../../core/domain/plan.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
-import { applyLabel, searchTimeLabel } from "./wording.ts";
+import { applyLabel, NO_PARCEL_LABEL, parcelLabel, placementLabel, searchTimeLabel } from "./wording.ts";
 
 /** What the panel needs from the rest of the userscript. */
 export type PanelServices = {
@@ -74,8 +74,9 @@ export function mountPanel(page: Document, services: PanelServices): void {
       ),
     ];
     if (gaps.length > 0) content.push(gapsList(page, gaps, services));
+    const parcel = text(page, parcelAdvice(plan, services), "cmo-status");
     if (plan.actions.length === 0) {
-      content.push(text(page, "Rien à faire : l'hôtel est déjà au mieux."));
+      content.push(text(page, "Rien à faire : l'hôtel est déjà au mieux."), parcel);
       return show(...content);
     }
     const steps = page.createElement("ol");
@@ -86,7 +87,7 @@ export function mountPanel(page: Document, services: PanelServices): void {
       apply.textContent = "Application en cours…";
       await applyAndReport(plan);
     });
-    show(...content, steps, apply);
+    show(...content, steps, apply, parcel);
   };
 
   const applyAndReport = async (plan: ProposedPlan) => {
@@ -117,8 +118,18 @@ export function mountPanel(page: Document, services: PanelServices): void {
 function describe(action: Action, plan: ProposedPlan, services: PanelServices): string {
   const where = `chambre ${services.roomNumber(action.bedroomId)}`;
   if (action.kind === "collect") return `Ramasser l'objet oublié en ${where}`;
-  const satisfaction = plan.predictedSatisfactions.get(action.guestId)?.value;
-  return `Placer ${services.guestName(action.guestId)} en ${where} → satisfaction ${satisfaction}/10`;
+  return placementLabel({
+    guestName: services.guestName(action.guestId),
+    isParcel: plan.basis.waitingGuest(action.guestId).isParcel(),
+    roomNumber: services.roomNumber(action.bedroomId),
+    nightGain: plan.placementGains.get(action.guestId)!,
+    satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
+  });
+}
+
+function parcelAdvice(plan: ProposedPlan, services: PanelServices): string {
+  if (!plan.bestParcel) return NO_PARCEL_LABEL;
+  return parcelLabel({ ...plan.bestParcel, roomNumber: services.roomNumber(plan.bestParcel.bedroomId) });
 }
 
 function gapsList(page: Document, gaps: Gap[], services: PanelServices): Node {

@@ -152,6 +152,14 @@ function planView(plan: ProposedPlan): PlanView {
       valueAfter: plan.valueAfter.amount,
       gaps: [],
       predictedSatisfactions: new Map([...plan.predictedSatisfactions].map(([guest, satisfaction]) => [guest, satisfaction.value])),
+      placementGains: new Map([...plan.placementGains].map(([guest, gain]) => [guest, gain.amount])),
+      bestParcel: plan.bestParcel && {
+        room: plan.bestParcel.bedroomId,
+        emits: plan.bestParcel.emits,
+        likes: plan.bestParcel.likes,
+        dislikes: plan.bestParcel.dislikes,
+        nightGain: plan.bestParcel.nightGain.amount,
+      },
     };
 }
 

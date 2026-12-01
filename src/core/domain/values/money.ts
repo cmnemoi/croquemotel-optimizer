@@ -24,6 +24,10 @@ export class Money {
     return Money.of(this.amount + other.amount);
   }
 
+  minus(other: Money): Money {
+    return Money.of(this.amount - other.amount);
+  }
+
   times(count: number): Money {
     return Money.of(this.amount * count);
   }

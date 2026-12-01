@@ -1,11 +1,13 @@
 import type { Page } from "playwright-core";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
+import type { Effect } from "../../../src/core/domain/values/effects.ts";
 import type {
   ApplicationView,
   BedroomDeclaration,
   GapView,
   GuestDeclaration,
   HotelDriver,
+  ParcelView,
   PlannedAction,
   PlanView,
   WaitingGuestDeclaration,
@@ -17,6 +19,23 @@ import { freshPage, userscriptSource } from "./browser.ts";
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
+const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → ([+-]?[\d,]+) C€ par nuit pour l'hôtel \(satisfaction (\d+)\/10\)$/;
+const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ par nuit/;
+const TASTES: Record<string, Effect> = {
+  "le voisinage": "neighborhood",
+  "l'humidité": "humidity",
+  "la chaleur": "heat",
+  "le bruit": "noise",
+  "les odeurs": "smells",
+  "la nourriture": "food",
+};
+const GIVEN_OFF: Record<string, Effect> = {
+  "de l'humidité": "humidity",
+  "de la chaleur": "heat",
+  "du bruit": "noise",
+  "des odeurs": "smells",
+  "de la nourriture": "food",
+};
 
 /**
  * The e2e driver plays the scenarios like a player: the built userscript runs
@@ -170,7 +189,8 @@ export class E2eDriver implements HotelDriver {
     const steps = await page.locator(`${PANEL} ol li`).allInnerTexts();
     const gapLines = await page.locator(`${PANEL} ul li`).allInnerTexts();
     const predictedSatisfactions = new Map<string, number>();
-    const actions = steps.map(step => this.#plannedAction(step, predictedSatisfactions));
+    const placementGains = new Map<string, number>();
+    const actions = steps.map(step => this.#plannedAction(step, predictedSatisfactions, placementGains));
     return {
       actions,
       guaranteedOptimal: text.includes("Plan optimal garanti"),
@@ -180,17 +200,40 @@ export class E2eDriver implements HotelDriver {
       searchTimeShown: /calculé en (moins d'1 ms|\d+ ms|\d+,\d s)/.test(text),
       applyButton: (await page.locator(`${PANEL} button`).allInnerTexts())[0] ?? null,
       predictedSatisfactions,
+      placementGains,
+      bestParcel: this.#parcelFrom(text),
     };
   }
 
-  #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
+  /** @spec parcel.best-suggestion @spec parcel.no-suggestion */
+  #parcelFrom(text: string): ParcelView | null {
+    if (text.includes("Aucun colis personnalisé")) return null;
+    const parcel = PARCEL.exec(text);
+    if (!parcel) throw new Error(`The panel suggests no parcel and does not say so: ${text}`);
+    const tastesOf = (verb: string) =>
+      parcel[1]!
+        .split(", ")
+        .filter(part => part.startsWith(verb))
+        .flatMap(part => part.slice(verb.length).split(" et "))
+        .map(name => TASTES[name]!);
+    return {
+      room: this.#server.bedroomAliasNumbered(Number(parcel[3])),
+      emits: GIVEN_OFF[parcel[2]!]!,
+      likes: tastesOf("aimant "),
+      dislikes: tastesOf("détestant "),
+      nightGain: amountOf(parcel[4]!),
+    };
+  }
+
+  #plannedAction(step: string, predictedSatisfactions: Map<string, number>, placementGains: Map<string, number>): PlannedAction {
     const number = ROOM.exec(step);
     if (!number) throw new Error(`Unreadable step: ${step}`);
     const room = this.#server.bedroomAliasNumbered(Number(number[1]));
     if (step.startsWith("Ramasser")) return { kind: "collect", room };
-    const placement = /^Placer (.+) en chambre \d+ → satisfaction (\d+)\/10$/.exec(step);
+    const placement = PLACEMENT.exec(step);
     if (!placement) throw new Error(`Unreadable step: ${step}`);
-    predictedSatisfactions.set(placement[1]!, Number(placement[2]));
+    placementGains.set(placement[1]!, amountOf(placement[2]!));
+    predictedSatisfactions.set(placement[1]!, Number(placement[3]));
     return { kind: "assign", guest: placement[1]!, room };
   }
 
@@ -198,6 +241,10 @@ export class E2eDriver implements HotelDriver {
     if (!this.#page) throw new Error("Open the panel first");
     return this.#page;
   }
+}
+
+function amountOf(shown: string): number {
+  return Number(shown.replace(",", "."));
 }
 
 /** @spec oracle.show-gaps */

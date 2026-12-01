@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { ApplicationView, HotelDriver, PlanView } from "./hotel-driver.ts";
+import type { ApplicationView, HotelDriver, ParcelView, PlanView } from "./hotel-driver.ts";
 
 /** Business language for asking a plan and checking it. */
 export class OptimizerDsl {
@@ -30,6 +30,18 @@ export class OptimizerDsl {
 
   async thenGapIsShownFor(guest: string, gap: { figure: "satisfaction" | "gain"; server: number; computed: number }): Promise<void> {
     assert.deepEqual(this.#proposed().gaps, [{ guest, ...gap }], "gaps with the server shown to the player");
+  }
+
+  async thenPlacementGainIs(guest: string, nightGain: number): Promise<void> {
+    assert.equal(this.#proposed().placementGains.get(guest), nightGain, `what placing ${guest} brings to the hotel per night, in C€`);
+  }
+
+  async thenBestParcelIs(parcel: ParcelView): Promise<void> {
+    assert.deepEqual(this.#proposed().bestParcel, parcel, "the ideal parcel");
+  }
+
+  async thenNoParcelIsSuggested(): Promise<void> {
+    assert.equal(this.#proposed().bestParcel, null, "no parcel should be suggested");
   }
 
   async thenSearchTimeIsShown(): Promise<void> {
