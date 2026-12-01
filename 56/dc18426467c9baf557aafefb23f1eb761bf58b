@@ -1,0 +1,167 @@
+src/core/domain/values/damage.ts
+  s_cba66028a384e7::t_b837c7fb748f27 1,14
+src/core/domain/hotel.ts
+  s_cba66028a384e7::t_7a23a5424612a1 59,63
+  s_cba66028a384e7::t_251d2eb8cf875d 3,7-8,12-13,16-18,20-22,24-58,60-62,64-77,83-87,89-91
+  s_cba66028a384e7::t_2b73a345ba9e05 5,10,19
+  s_cba66028a384e7::t_f410c9eb3614c5 1-2
+  s_cba66028a384e7::t_129910ea93adf8 4,9
+  s_cba66028a384e7::t_a90d299684554e 78-82
+  s_cba66028a384e7::t_d334115bc81248 11
+test/core/domain/outcome.test.ts
+  s_cba66028a384e7::t_3c6e44f11379ca 1-35
+test/dsl/optimizer-dsl.ts
+  s_cba66028a384e7::t_7a23a5424612a1 27-34
+src/core/domain/values/money.ts
+  s_cba66028a384e7::t_b837c7fb748f27 1,16
+  s_cba66028a384e7::t_6b1aec5b9cfafc 2-4,7-8,17-36
+test/core/domain/hotel.test.ts
+  s_cba66028a384e7::t_3c6e44f11379ca 1-34
+test/support/random-hotels.ts
+  s_cba66028a384e7::t_2b73a345ba9e05 10,73
+  s_cba66028a384e7::t_1b2235659a2748 6,74
+  s_cba66028a384e7::t_8675b3e040358f 7,9,63-64,72,77
+  s_cba66028a384e7::t_4569552795cddc 1-2,35,56,67
+  s_cba66028a384e7::t_923a838caaf9a9 3-5,31,71,79
+src/core/application/assess-hotel.ts
+  s_cba66028a384e7::t_923a838caaf9a9 24-25
+src/core/application/hotel-gateway.ts
+  s_cba66028a384e7::t_923a838caaf9a9 1,6
+test/core/domain/search.test.ts
+  s_cba66028a384e7::t_923a838caaf9a9 3-5,14,17,26-27,32,40,59,76
+  s_cba66028a384e7::t_3c6e44f11379ca 82-84,86,88,91
+  s_cba66028a384e7::t_c988858fdd5ad9 7,85,87,89-90
+  s_cba66028a384e7::t_4569552795cddc 20
+src/core/domain/values/probability.ts
+  s_cba66028a384e7::t_b837c7fb748f27 1,11
+test/support/hotels.ts
+  s_cba66028a384e7::t_3c6e44f11379ca 1-53
+src/core/domain/values/game-hour.ts
+  s_cba66028a384e7::t_408cd8da060625 2,5,7,9-16,18-20,22-34
+  s_cba66028a384e7::t_b837c7fb748f27 1,17
+  s_cba66028a384e7::t_129910ea93adf8 21
+test/scenarios/gain.test.ts
+  s_cba66028a384e7::t_386195184f1107 117-126
+package.json
+  s_cba66028a384e7::t_1fef97dc49d9d6 10-11,14-15
+src/core/domain/gain.ts
+  s_cba66028a384e7::t_251d2eb8cf875d 3
+  s_cba66028a384e7::t_f410c9eb3614c5 1-2,26,28,39
+test/scenarios/satisfaction.test.ts
+  s_cba66028a384e7::t_386195184f1107 379-399
+src/core/domain/values/raw-score.ts
+  s_cba66028a384e7::t_b837c7fb748f27 1,13
+src/core/domain/guest.ts
+  s_cba66028a384e7::t_1b2235659a2748 4,39-41,55,64-67
+  s_cba66028a384e7::t_251d2eb8cf875d 5-20
+  s_cba66028a384e7::t_f410c9eb3614c5 1-3,21-38,42-54,56-63,68-93
+src/core/domain/values/number-sets.ts
+  s_cba66028a384e7::t_590e8fdacae5c9 1-52
+test/core/domain/values/number-sets.test.ts
+  s_cba66028a384e7::t_fd0d4cadcad9cc 1-57
+test/core/domain/whole-counts.test.ts
+  s_cba66028a384e7::t_30b88e7c02eb6e 1-71
+test/scenarios/apply.test.ts
+  s_cba66028a384e7::t_7a23a5424612a1 34
+docs/specs/placement.md
+  s_cba66028a384e7::t_fd0d4cadcad9cc 56-62,83-84
+  s_cba66028a384e7::t_30b88e7c02eb6e 109-114
+  s_cba66028a384e7::t_a7e23802cfe681 76-82
+src/core/domain/values/satisfaction.ts
+  s_cba66028a384e7::t_a90d299684554e 17-19
+  s_cba66028a384e7::t_b837c7fb748f27 1,6,15
+  s_cba66028a384e7::t_ce4c54efa5fd39 16
+test/drivers/in-memory-driver.ts
+  s_cba66028a384e7::t_7a23a5424612a1 5,22,113,137,144-147
+  s_cba66028a384e7::t_4569552795cddc 4,6,55,66,74,151,163
+  s_cba66028a384e7::t_1b2235659a2748 8,37,50,128
+  s_cba66028a384e7::t_8675b3e040358f 10,12,63,73,78,94,126
+  s_cba66028a384e7::t_923a838caaf9a9 7,124-125,131
+  s_cba66028a384e7::t_2b73a345ba9e05 13,127
+  s_cba66028a384e7::t_ad85d1584678b2 148-149
+src/core/domain/search.ts
+  s_cba66028a384e7::t_6b1aec5b9cfafc 8,52,103-105,107-109
+  s_cba66028a384e7::t_25fcab857741ca 4-6,26-28,30,32,34-35,51,56,66,70-71,73-75,92,95-96,99-100,102,106
+  s_cba66028a384e7::t_7a23a5424612a1 29
+  s_cba66028a384e7::t_f410c9eb3614c5 1,3,93
+src/core/domain/plan.ts
+  s_cba66028a384e7::t_251d2eb8cf875d 1,3-6,8-15,17-18,22-41,43-44
+src/core/application/apply-plan.ts
+  s_cba66028a384e7::t_923a838caaf9a9 20
+test/core/domain/values/game-hour.test.ts
+  s_cba66028a384e7::t_a7e23802cfe681 1-39
+test/core/domain/values/satisfaction.test.ts
+  s_cba66028a384e7::t_402c2a7b9acad6 26-31
+test/dsl/hotel-driver.ts
+  s_cba66028a384e7::t_1b2235659a2748 3,53
+  s_cba66028a384e7::t_923a838caaf9a9 1-2
+  s_cba66028a384e7::t_7a23a5424612a1 47
+src/core/domain/objective.ts
+  s_cba66028a384e7::t_a90d299684554e 2-3,8-13,15-20,22-34,37-52
+src/core/domain/values/tokens.ts
+  s_cba66028a384e7::t_b837c7fb748f27 1,13
+src/core/domain/values/hotel-level.ts
+  s_cba66028a384e7::t_2b73a345ba9e05 1-18
+src/core/domain/stay.ts
+  s_cba66028a384e7::t_129910ea93adf8 1,5-6,8-16,18,20-24,26-34
+  s_cba66028a384e7::t_1b2235659a2748 2,17,19
+test/drivers/in-memory-gateway.ts
+  s_cba66028a384e7::t_923a838caaf9a9 2-3,12,16,25-26,29,49,55-56
+  s_cba66028a384e7::t_4569552795cddc 38,50
+  s_cba66028a384e7::t_8675b3e040358f 46
+src/core/domain/bedroom.ts
+  s_cba66028a384e7::t_f410c9eb3614c5 2-5,8-36,38-39,42-86,89-99
+  s_cba66028a384e7::t_251d2eb8cf875d 1
+  s_cba66028a384e7::t_2b73a345ba9e05 6,87-88
+  s_cba66028a384e7::t_1b2235659a2748 7,37,40-41
+test/core/domain/plan-replay.test.ts
+  s_cba66028a384e7::t_923a838caaf9a9 3,18
+.gitignore
+  s_cba66028a384e7::t_1fef97dc49d9d6 4
+src/core/domain/research.ts
+  s_cba66028a384e7::t_251d2eb8cf875d 4-8
+  s_cba66028a384e7::t_1b2235659a2748 1-3,9-29
+test/dsl/hotel-dsl.ts
+  s_cba66028a384e7::t_1b2235659a2748 2,5,39
+src/core/domain/values/room-level.ts
+  s_cba66028a384e7::t_b837c7fb748f27 1,11
+stryker.config.json
+  s_cba66028a384e7::t_1fef97dc49d9d6 1-4,6-13
+  s_cba66028a384e7::t_6fdcd75b50e8c5 5
+src/core/application/propose-plan.ts
+  s_cba66028a384e7::t_923a838caaf9a9 1-2,11,26
+src/core/domain/satisfaction.ts
+  s_cba66028a384e7::t_a90d299684554e 3,22,25-26,37-41,58,88,90-92,131
+  s_cba66028a384e7::t_f410c9eb3614c5 1-2,89,104,106,127,133
+src/core/domain/values/effects.ts
+  s_cba66028a384e7::t_2b73a345ba9e05 1-2,29
+test/core/domain/values/money.test.ts
+  s_cba66028a384e7::t_7aa6f1196c2670 20-55
+test/core/domain/values/hotel-level.test.ts
+  s_cba66028a384e7::t_2b73a345ba9e05 1-17
+test/scenarios/hysteria.test.ts
+  s_cba66028a384e7::t_386195184f1107 74-86
+src/core/domain/equipment.ts
+  s_cba66028a384e7::t_251d2eb8cf875d 3-16
+  s_cba66028a384e7::t_c1bc2fce8dddc7 17
+docs/plan.md
+  s_cba66028a384e7::t_b4d7cac6ab96e0 108,133-140
+package-lock.json
+  s_cba66028a384e7::t_0e6b22c6803f8a 9-10,19-1338,1405-1431,1448-1569,1587-1603,1634-1655,1691-1939,1942-1945,1949-1958,1961-1964,1967-1970,1973-1976,1981-1984,1987-1993,1995-2013,2032-2044,2062-2074,2088-2114,2125-2142,2209-2295,2319-2519,2522-2523,2533-2556,2570-2595,2610-2625,2649-2658,2681-2690,2701-2707,2721-2832,2840-2849,2860-2872,2899-2929,2944-2953,2985-3028,3043-3049,3057-3113,3126-3201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "56dc18426467c9baf557aafefb23f1eb761bf58b",
+  "prompts": {},
+  "sessions": {
+    "s_cba66028a384e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f2f5486-0e32-4eda-95ff-88c8d7aa8d37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
