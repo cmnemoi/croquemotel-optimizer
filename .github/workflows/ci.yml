@@ -29,6 +29,8 @@ jobs:
 
   deep:
     runs-on: ubuntu-latest
+    env:
+      REMAKE_DIR: ${{ runner.temp }}/croquemotel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +43,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            .cache/croquemotel
-            !.cache/croquemotel/parties
+            ${{ runner.temp }}/croquemotel
+            !${{ runner.temp }}/croquemotel/parties
           key: remake-${{ runner.os }}-${{ steps.remake.outputs.commit }}
       - run: npm run test:deep
+      - if: failure()
+        run: cat "$REMAKE_DIR/parties/postgres/postgres.log" || true

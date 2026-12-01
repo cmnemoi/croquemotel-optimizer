@@ -4,7 +4,11 @@ import { join, resolve } from "node:path";
 
 /** The remake's commit the deep tests run against; raise it on purpose, never implicitly. */
 export const REMAKE_COMMIT = "737672ab1c97100e84fac674ceeda40fb69ecdcf";
-export const REMAKE_DIR = resolve(".cache/croquemotel");
+/**
+ * PostgreSQL's socket path is limited to about 107 characters: CI puts the
+ * remake in a short folder through REMAKE_DIR.
+ */
+export const REMAKE_DIR = resolve(process.env.REMAKE_DIR ?? ".cache/croquemotel");
 const REMAKE_REPOSITORY = "https://gitlab.com/eternaltwin/croquemotel/croquemotel.git";
 const INSTALLED_MARKER = join(REMAKE_DIR, ".installed-commit");
 
