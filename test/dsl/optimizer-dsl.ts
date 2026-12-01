@@ -20,6 +20,22 @@ export class OptimizerDsl {
     if (this.#application.kind === "outdated") this.#plan = this.#application.newPlan;
   }
 
+  async appliesPlanWithDoubleClick(): Promise<void> {
+    this.#application = await this.#driver.applyLastPlanWithDoubleClick();
+  }
+
+  async thenPlanValueBeforeIs(expected: number): Promise<void> {
+    assert.equal(this.#proposed().valueBefore, expected, "net value of the hotel before the plan, in C€");
+  }
+
+  async thenGapIsShownFor(guest: string, gap: { figure: "satisfaction" | "gain"; server: number; computed: number }): Promise<void> {
+    assert.deepEqual(this.#proposed().gaps, [{ guest, ...gap }], "gaps with the server shown to the player");
+  }
+
+  async thenNoGapIsShown(): Promise<void> {
+    assert.deepEqual(this.#proposed().gaps, [], "no gap with the server should be shown");
+  }
+
   async thenApplicationSucceeded(): Promise<void> {
     assert.deepEqual(this.#applied(), { kind: "applied" });
   }

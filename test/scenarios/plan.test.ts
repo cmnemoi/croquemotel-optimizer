@@ -1,10 +1,7 @@
-import { test } from "node:test";
-import { inMemoryOnly } from "../dsl/drivers.ts";
-import { scenario } from "../dsl/scenario.ts";
+import { scenarioTest } from "../dsl/scenario.ts";
 
 /** @spec assign.from-queue */
-test("with nobody waiting, the plan does nothing and is guaranteed optimal", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("with nobody waiting, the plan does nothing and is guaranteed optimal", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
 
   await optimizer.proposesPlan();
@@ -14,8 +11,7 @@ test("with nobody waiting, the plan does nothing and is guaranteed optimal", asy
 });
 
 /** @spec assign.from-queue */
-test("a waiting guest goes to the free bedroom", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a waiting guest goes to the free bedroom", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Bob");
 
@@ -26,8 +22,7 @@ test("a waiting guest goes to the free bedroom", async () => {
 });
 
 /** @spec assign.from-queue */
-test("a waiting guest goes where a neighbour gives off what they like", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a waiting guest goes where a neighbour gives off what they like", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasBedroom("Far", { floor: 3, position: 0 });
@@ -41,8 +36,7 @@ test("a waiting guest goes where a neighbour gives off what they like", async ()
 });
 
 /** @spec assign.from-queue @spec assign.unplaced-worth-nothing */
-test("with one bedroom for fifteen guests, the most profitable one gets it", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("with one bedroom for fifteen guests, the most profitable one gets it", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   for (const alias of ["G01", "G02", "G03", "G04", "G05", "G06", "G07", "G08", "G09", "G10", "G11", "G12", "G13", "G14"]) {
     hotel.hasWaitingGuest(alias, { likes: ["heat"] });
@@ -56,8 +50,7 @@ test("with one bedroom for fifteen guests, the most profitable one gets it", asy
 });
 
 /** @spec assign.unplaced-worth-nothing */
-test("a guest who would pay nothing stays in the queue", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a guest who would pay nothing stays in the queue", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Bob", { likes: ["heat"] });
 
@@ -67,8 +60,7 @@ test("a guest who would pay nothing stays in the queue", async () => {
 });
 
 /** @spec assign.from-queue @spec stay.payments */
-test("a three-night guest gets the luxury room before a one-night guest", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a three-night guest gets the luxury room before a one-night guest", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("Plain", { floor: 1, position: 0, level: 1 });
   hotel.hasBedroom("Luxury", { floor: 3, position: 0, level: 2 });
   hotel.hasWaitingGuest("Bob", { stayNights: 1 });
@@ -81,8 +73,7 @@ test("a three-night guest gets the luxury room before a one-night guest", async 
 });
 
 /** @spec stay.payments @spec objective.net-value */
-test("a guest pays every midnight and once more on departure", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a guest pays every midnight and once more on departure", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Bob", { stayNights: 2 });
 
@@ -92,8 +83,7 @@ test("a guest pays every midnight and once more on departure", async () => {
 });
 
 /** @spec stay.payments */
-test("a lodged guest who leaves this morning has one payment left", inMemoryOnly("the real server's clock cannot be moved"), async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a lodged guest who leaves this morning has one payment left", { onlyOn: ["in-memory"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
   hotel.isAt({ hour: 8 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 0 });
@@ -104,8 +94,7 @@ test("a lodged guest who leaves this morning has one payment left", inMemoryOnly
 });
 
 /** @spec stay.payments */
-test("a lodged guest who leaves in two nights has three payments left", inMemoryOnly("the real server's clock cannot be moved"), async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a lodged guest who leaves in two nights has three payments left", { onlyOn: ["in-memory"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
   hotel.isAt({ hour: 23 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 2 });
@@ -116,8 +105,7 @@ test("a lodged guest who leaves in two nights has three payments left", inMemory
 });
 
 /** @spec objective.net-value */
-test("placing a guest also counts what the neighbours gain or lose", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("placing a guest also counts what the neighbours gain or lose", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasBedroom("Far", { floor: 3, position: 0 });
@@ -130,8 +118,7 @@ test("placing a guest also counts what the neighbours gain or lose", async () =>
 });
 
 /** @spec objective.ranking @spec search.deterministic */
-test("between two bedrooms of equal value, the plan is always the same", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("between two bedrooms of equal value, the plan is always the same", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });
   hotel.hasWaitingGuest("Bob");
@@ -142,8 +129,7 @@ test("between two bedrooms of equal value, the plan is always the same", async (
 });
 
 /** @spec room.accepts-guest */
-test("a bedroom with a staff member inside does not accept a guest", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a bedroom with a staff member inside does not accept a guest", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, staffInside: true });
   hotel.hasWaitingGuest("Bob");
 
@@ -153,8 +139,7 @@ test("a bedroom with a staff member inside does not accept a guest", async () =>
 });
 
 /** @spec room.accepts-guest */
-test("a bedroom still under construction does not accept a guest", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a bedroom still under construction does not accept a guest", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, constructionEndsInHours: 1 });
   hotel.hasWaitingGuest("Bob");
 
@@ -164,8 +149,7 @@ test("a bedroom still under construction does not accept a guest", async () => {
 });
 
 /** @spec room.accepts-guest */
-test("a bedroom whose construction ended a second ago accepts a guest", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a bedroom whose construction ended a second ago accepts a guest", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, constructionEndsInHours: -1 / 3600 });
   hotel.hasWaitingGuest("Bob");
 
@@ -175,8 +159,7 @@ test("a bedroom whose construction ended a second ago accepts a guest", async ()
 });
 
 /** @spec room.damaged-accepts */
-test("a damaged bedroom accepts a guest", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a damaged bedroom accepts a guest", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, damages: 1 });
   hotel.hasWaitingGuest("Bob");
 
@@ -187,8 +170,7 @@ test("a damaged bedroom accepts a guest", async () => {
 });
 
 /** @spec collect.always @spec room.accepts-guest */
-test("a forgotten item is collected first, which frees the bedroom", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a forgotten item is collected first, which frees the bedroom", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, forgottenItem: "radiator" });
   hotel.hasWaitingGuest("Bob");
 
@@ -199,8 +181,7 @@ test("a forgotten item is collected first, which frees the bedroom", async () =>
 });
 
 /** @spec collect.always */
-test("a forgotten item is collected even with nobody waiting", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("a forgotten item is collected even with nobody waiting", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, forgottenItem: "present" });
 
   await optimizer.proposesPlan();

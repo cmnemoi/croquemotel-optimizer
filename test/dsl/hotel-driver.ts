@@ -34,10 +34,15 @@ export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 export type PlannedAction = { kind: "collect"; room: string } | { kind: "assign"; guest: string; room: string };
 
 /** A proposed plan, in business terms. */
+export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: number; computed: number };
+
 export type PlanView = {
   actions: PlannedAction[];
   guaranteedOptimal: boolean;
+  valueBefore: number;
   valueAfter: number;
+  /** Disagreements with the server, as the player sees them; empty when the driver cannot show any. */
+  gaps: GapView[];
   predictedSatisfactions: ReadonlyMap<string, number>;
 };
 
@@ -61,4 +66,10 @@ export interface HotelDriver {
   refuseToPlace(guestAlias: string, reason: string): void;
   welcomeWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void;
   roomOf(guestAlias: string): Promise<string | null>;
+  /** Where the game itself, on screen, shows the guest after an application. */
+  roomShownByGameOf(guestAlias: string): Promise<string | null>;
+  /** Makes the server announce a figure that the rules do not give. */
+  makeServerAnnounce(guestAlias: string, satisfaction: number): void;
+  /** Clicks the apply button twice in a row, like an impatient player. */
+  applyLastPlanWithDoubleClick(): Promise<ApplicationView>;
 }

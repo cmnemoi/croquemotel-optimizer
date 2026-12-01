@@ -410,37 +410,39 @@ sélecteur, ni identifiant technique.
 
 ```ts
 /** @spec satisfaction.liked-present */
-test("un client qui aime la chaleur gagne 2 près d'un client qui en dégage", async () => {
-  await hotel.hasBedroom("A", { floor: 1, position: 0 });
-  await hotel.hasBedroom("B", { floor: 1, position: 1 });
-  await hotel.hasLodgedGuest("Alice", { room: "A", emits: ["heat"] });
-  await hotel.hasWaitingGuest("Bob", { likes: ["heat"] });
+scenarioTest("a liked effect from one neighbour adds 2", async ({ hotel }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasLodgedGuest("Alice", { room: "A", emits: ["heat"] });
+  hotel.hasLodgedGuest("Bob", { room: "B", likes: ["heat"] });
 
-  await optimizer.proposePlan();
-
-  await optimizer.thenPlanPlaces("Bob", "B");
-  await optimizer.thenPredictedSatisfactionIs("Bob", 5);
+  await hotel.thenSatisfactionIs("Bob", 5);
 });
 ```
+
+`scenarioTest` enregistre chaque scénario une fois par driver, comme un test
+paramétré. `npm test` lance tous les drivers ; `npm run test:fast` (ou
+`DRIVERS=in-memory npm test`) seulement le driver en mémoire.
 
 | Driver | Ce qu'il exerce | Mise en place | Vitesse |
 |---|---|---|---|
 | `in-memory` | core + cas d'usage, `HotelGateway` en mémoire qui refuse les actions invalides comme le serveur | en mémoire | ms |
-| `croquemotel` | core + vrai `HotelGateway` HTTP contre le remake local (bac à sable, `DEV_AUTH=1`) ; le serveur valide les actions et sert d'oracle | écriture directe en base du bac à sable | s |
-| `userscript` | le userscript injecté par Playwright dans le jeu local : « Optimiser », lecture du panneau, « Appliquer » | comme `croquemotel` | s |
+| `croquemotel` | core + vrai `HotelGateway` HTTP contre le remake local (bac à sable, `DEV_AUTH=1`, horloge figée à midi) ; les satisfactions et les gains attendus sont ceux du serveur | écriture directe en base du bac à sable | ~0,1 s |
+| `userscript` | le userscript construit, dans le jeu local, sous le Chrome installé (Playwright) : « Optimiser », lecture du panneau, « Appliquer » | comme `croquemotel` | ~0,6 s |
 
-`npm test` lance tout sur `in-memory`, plus les tests d'architecture et de
-traçabilité. `npm run test:deep` lance les scénarios sur `croquemotel` et
-`userscript`.
+Un scénario qui demande ce qu'un seul driver sait faire (déplacer l'horloge,
+faire refuser une action précise, cliquer dans le panneau) le dit, et les
+autres drivers l'ignorent en affichant pourquoi.
 
 ## Intégration et livraison continues
 
 - `{#ci.main}` GitHub Actions, développement trunk-based. À chaque push sur
-  `main` et sur chaque pull request : types, `npm test`, puis build du
-  userscript.
-- `{#ci.deep-cache}` `test:deep` clone le remake à un commit fixé et met son
-  build en cache (clé = commit). PostgreSQL embarqué (`embedded-postgres`) et
-  Chromium (Playwright) ; rien d'autre à installer.
+  `main` et sur chaque pull request : types, `npm test` sur tous les drivers,
+  puis build du userscript.
+- `{#ci.deep-cache}` Avant les tests, le remake est cloné à un commit fixé,
+  installé et construit, une seule fois ; la CI le met en cache (clé = le
+  fichier qui fixe le commit). PostgreSQL embarqué (`embedded-postgres`) et le
+  Chrome déjà installé ; rien d'autre à télécharger.
 - `{#cd.release}` À chaque push sur `main`, release-please tient à jour une
   pull request de release : la version suit les commits conventionnels
   (`feat` → mineure, `fix` → correctif, `!` → majeure ; avant 1.0.0, `feat`

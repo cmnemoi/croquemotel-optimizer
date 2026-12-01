@@ -99,6 +99,18 @@ export class InMemoryDriver implements HotelDriver {
     return hotel.bedrooms.find(bedroom => bedroom.guest?.id === guestAlias)?.id ?? null;
   }
 
+  async roomShownByGameOf(): Promise<string | null> {
+    throw new Error("Only the userscript driver shows the game on screen");
+  }
+
+  makeServerAnnounce(): void {
+    throw new Error("Only the userscript driver can make the server announce a figure");
+  }
+
+  async applyLastPlanWithDoubleClick(): Promise<ApplicationView> {
+    throw new Error("Only the userscript driver has a button to click");
+  }
+
   async proposePlan(): Promise<PlanView> {
     this.#lastPlan = await proposePlan(this.#gateway(), { isOutOfTime: () => false });
     return planView(this.#lastPlan);
@@ -136,7 +148,9 @@ function planView(plan: ProposedPlan): PlanView {
     return {
       actions: plan.actions.map(plannedAction),
       guaranteedOptimal: plan.guaranteedOptimal,
+      valueBefore: plan.valueBefore.amount,
       valueAfter: plan.valueAfter.amount,
+      gaps: [],
       predictedSatisfactions: new Map([...plan.predictedSatisfactions].map(([guest, satisfaction]) => [guest, satisfaction.value])),
     };
 }

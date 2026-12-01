@@ -13,11 +13,11 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node --test --test-global-setup=test/support/global-setup.ts \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "test:mutation": "stryker run",
+    "test:mutation": "DRIVERS=in-memory stryker run",
     "build": "node tools/build-userscript.ts",
-    "test:deep": "node tools/deep-tests.ts"
+    "test:fast": "DRIVERS=in-memory npm test"
   },
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",
@@ -27,6 +27,7 @@
     "dependency-cruiser": "18.9.0",
     "esbuild": "0.28.2",
     "pg": "8.23.1",
+    "playwright-core": "1.65.1",
     "typescript": "5.9.3"
   }
 }

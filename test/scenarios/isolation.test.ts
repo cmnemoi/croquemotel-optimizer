@@ -1,9 +1,7 @@
-import { test } from "node:test";
-import { scenario } from "../dsl/scenario.ts";
+import { scenarioTest } from "../dsl/scenario.ts";
 
 /** @spec isolation.blocks-incoming */
-test("an isolated guest receives no effect from neighbours", async () => {
-  const { hotel } = scenario();
+scenarioTest("an isolated guest receives no effect from neighbours", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1, equipment: ["isolation"] });
   hotel.hasLodgedGuest("Alice", { room: "A", emits: ["heat"] });
@@ -13,8 +11,7 @@ test("an isolated guest receives no effect from neighbours", async () => {
 });
 
 /** @spec isolation.blocks-incoming */
-test("an isolated guest receives no neighbourhood and no zombie joy", async () => {
-  const { hotel } = scenario();
+scenarioTest("an isolated guest receives no neighbourhood and no zombie joy", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1, equipment: ["isolation"] });
   hotel.hasLodgedGuest("Zed", { room: "A", family: "zombie" });
@@ -24,8 +21,7 @@ test("an isolated guest receives no neighbourhood and no zombie joy", async () =
 });
 
 /** @spec isolation.blocks-outgoing */
-test("an isolated guest gives nothing to neighbours", async () => {
-  const { hotel } = scenario();
+scenarioTest("an isolated guest gives nothing to neighbours", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["isolation"] });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Alice", { room: "A", emits: ["heat"] });
@@ -35,8 +31,7 @@ test("an isolated guest gives nothing to neighbours", async () => {
 });
 
 /** @spec isolation.own-equipment-works */
-test("the equipment of an isolated room still acts on it", async () => {
-  const { hotel } = scenario();
+scenarioTest("the equipment of an isolated room still acts on it", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["isolation", "radiator"] });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["heat"] });
 

@@ -6,6 +6,7 @@ import type { ResearchLevels } from "../../../src/core/domain/research.ts";
 import { CroquemotelGateway, type Http } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import type { GameHotel } from "../../../src/infrastructure/croquemotel/game-format.ts";
 import { NOON } from "../../dsl/hotel-dsl.ts";
+import type { Sandbox } from "./sandbox.ts";
 import type {
   ApplicationView,
   BedroomDeclaration,
@@ -22,22 +23,6 @@ const HOURS_PER_DAY = 24;
 const CHECKOUT_HOUR = 10;
 const FAR_AWAY_HOURS = 10_000;
 const LOBBY_POSITION = 50;
-
-/** Where the sandbox started by `npm run test:deep` lives, and how its clock runs. */
-const SANDBOX = {
-  get url() {
-    return requiredEnvironment("SANDBOX_URL");
-  },
-  get databaseUrl() {
-    return requiredEnvironment("SANDBOX_DATABASE_URL");
-  },
-  get hourMs() {
-    return Number(requiredEnvironment("GAME_HOUR_MS"));
-  },
-  get epochMs() {
-    return Number(requiredEnvironment("GAME_EPOCH_MS"));
-  },
-};
 
 type Declared = {
   bedrooms: Map<string, BedroomDeclaration & { id: number }>;
@@ -57,7 +42,20 @@ export class CroquemotelDriver implements HotelDriver {
   #nextId = 1000;
   #written = false;
   #lastPlan: ProposedPlan | null = null;
-  readonly #gateway = new CroquemotelGateway((path, init) => sandboxHttp(path, init));
+  readonly #sandbox: Sandbox;
+  readonly #http: Http;
+  readonly #gateway: CroquemotelGateway;
+
+  constructor(sandbox: Sandbox) {
+    this.#sandbox = sandbox;
+    this.#http = (path, init) =>
+      fetch(`${sandbox.url}${path}`, {
+        method: init?.method ?? "GET",
+        body: init?.body,
+        headers: { Origin: sandbox.url, ...(init?.body ? { "Content-Type": "application/json" } : {}) },
+      });
+    this.#gateway = new CroquemotelGateway(this.#http);
+  }
 
   declareTime(time: { day: number; hour: number }): void {
     if (time.day !== NOON.day || time.hour !== NOON.hour) throw new Error("The sandbox's clock is fixed at noon");
@@ -108,6 +106,18 @@ export class CroquemotelDriver implements HotelDriver {
     return room ? this.#bedroomAlias(String(room.id)) : null;
   }
 
+  async roomShownByGameOf(): Promise<string | null> {
+    throw new Error("Only the userscript driver shows the game on screen");
+  }
+
+  makeServerAnnounce(): void {
+    throw new Error("Only the userscript driver can make the server announce a figure");
+  }
+
+  async applyLastPlanWithDoubleClick(): Promise<ApplicationView> {
+    throw new Error("Only the userscript driver has a button to click");
+  }
+
   async proposePlan(): Promise<PlanView> {
     await this.#write();
     this.#lastPlan = await proposePlan(this.#gateway, { isOutOfTime: () => false });
@@ -138,14 +148,16 @@ export class CroquemotelDriver implements HotelDriver {
   async #gameHotel(): Promise<GameHotel & { floors: Array<{ rooms: Array<{ guest?: { name?: string } | null }> }> }> {
     await this.#write();
     await this.#pendingArrival;
-    return (await (await sandboxHttp("/api/hotel")).json()) as never;
+    return (await (await this.#http("/api/hotel")).json()) as never;
   }
 
   #planView(plan: ProposedPlan): PlanView {
     return {
       actions: plan.actions.map(action => this.#plannedAction(action)),
       guaranteedOptimal: plan.guaranteedOptimal,
+      valueBefore: plan.valueBefore.amount,
       valueAfter: plan.valueAfter.amount,
+      gaps: [],
       predictedSatisfactions: new Map(
         [...plan.predictedSatisfactions].map(([guestId, satisfaction]) => [this.#guestAlias(guestId), satisfaction.value]),
       ),
@@ -168,6 +180,18 @@ export class CroquemotelDriver implements HotelDriver {
   }
 
   /** Writes the declared hotel into the sandbox's database, once, before the first read. */
+  async writeHotel(): Promise<void> {
+    await this.#write();
+    await this.#pendingArrival;
+  }
+
+  /** The alias of the declared bedroom at this place, as the panel describes it. */
+  bedroomAliasAt(floor: number, position: number): string {
+    const found = [...this.#declared.bedrooms].find(([, bedroom]) => bedroom.floor === floor && bedroom.position === position);
+    if (!found) throw new Error(`No declared bedroom at floor ${floor}, position ${position}`);
+    return found[0];
+  }
+
   async #write(): Promise<void> {
     if (this.#written) return;
     this.#written = true;
@@ -195,7 +219,7 @@ export class CroquemotelDriver implements HotelDriver {
       `UPDATE hotel SET level = $2, items = '{}', "pendingCampaigns" = '[]', "gameLog" = '[]',
         "lastWakeUpDay" = $3, "lastMidnightDay" = $3, "lastTaxDay" = $3, "nextEventHours" = $4,
         "lastClientAt" = $5, "lastSeenAt" = $5, "nextSpawnAt" = $6 WHERE id = $1`,
-      [HOTEL_ID, this.#level, today, nowHours() + FAR_AWAY_HOURS, dateAt(nowHours()), dateAt(nowHours() + FAR_AWAY_HOURS)],
+      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS)],
     );
   }
 
@@ -214,7 +238,7 @@ export class CroquemotelDriver implements HotelDriver {
 
   async #insertBedroom(client: pg.Client, bedroom: BedroomDeclaration & { id: number }, floorIds: Map<number, number>): Promise<void> {
     const lodged = [...this.#declared.lodged.values()].find(guest => guest.room === this.#bedroomAlias(String(bedroom.id)));
-    const departure = lodged ? dateAt((Math.floor(nowHours() / HOURS_PER_DAY) + lodged.leavesAfterNights) * HOURS_PER_DAY + CHECKOUT_HOUR) : null;
+    const departure = lodged ? this.#dateAt((Math.floor(this.#nowHours() / HOURS_PER_DAY) + lodged.leavesAfterNights) * HOURS_PER_DAY + CHECKOUT_HOUR) : null;
     await client.query(
       `INSERT INTO room (id, type, "floorId", position, level, damages, equipment1, equipment2, "buildingEndAt", "itemToTake", "serviceEndAt", "guestId")
        VALUES ($1, 'bed', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
@@ -226,7 +250,7 @@ export class CroquemotelDriver implements HotelDriver {
         bedroom.damages,
         gameEquipment(bedroom.equipment[0]),
         gameEquipment(bedroom.equipment[1]),
-        bedroom.constructionEndsInHours === null ? null : dateAt(nowHours() + bedroom.constructionEndsInHours),
+        bedroom.constructionEndsInHours === null ? null : this.#dateAt(this.#nowHours() + bedroom.constructionEndsInHours),
         bedroom.forgottenItem,
         departure,
         lodged?.id ?? null,
@@ -235,7 +259,7 @@ export class CroquemotelDriver implements HotelDriver {
     if (bedroom.staffInside) {
       await client.query(`INSERT INTO staff ("hotelId", job, "jobEndHours", "roomId") VALUES ($1, 'repair', $2, $3)`, [
         HOTEL_ID,
-        nowHours() + FAR_AWAY_HOURS,
+        this.#nowHours() + FAR_AWAY_HOURS,
         bedroom.id,
       ]);
     }
@@ -262,8 +286,8 @@ export class CroquemotelDriver implements HotelDriver {
         guest.vip,
         guest.movePenalty,
         Math.max(1, guest.leavesAfterNights),
-        nowHours(),
-        nowHours() + FAR_AWAY_HOURS,
+        this.#nowHours(),
+        this.#nowHours() + FAR_AWAY_HOURS,
         guest.troubles,
         guest.bonus,
         queueOrder,
@@ -272,8 +296,17 @@ export class CroquemotelDriver implements HotelDriver {
     );
   }
 
+  /** The sandbox's game hour now: its clock started at noon of day 5000 and runs a hundred times slower than real time. */
+  #nowHours(): number {
+    return (Date.now() - this.#sandbox.epochMs) / this.#sandbox.hourMs;
+  }
+
+  #dateAt(gameHours: number): Date {
+    return new Date(this.#sandbox.epochMs + gameHours * this.#sandbox.hourMs);
+  }
+
   async #withDatabase<Result>(work: (client: pg.Client) => Promise<Result>): Promise<Result> {
-    const client = new pg.Client({ connectionString: SANDBOX.databaseUrl });
+    const client = new pg.Client({ connectionString: this.#sandbox.databaseUrl });
     await client.connect();
     try {
       return await work(client);
@@ -283,24 +316,3 @@ export class CroquemotelDriver implements HotelDriver {
   }
 }
 
-/** The sandbox's game hour now: its clock was started at noon of day 5000 and runs a hundred times slower than real time. */
-function nowHours(): number {
-  return (Date.now() - SANDBOX.epochMs) / SANDBOX.hourMs;
-}
-
-function dateAt(gameHours: number): Date {
-  return new Date(SANDBOX.epochMs + gameHours * SANDBOX.hourMs);
-}
-
-const sandboxHttp: Http = (path, init) =>
-  fetch(`${SANDBOX.url}${path}`, {
-    method: init?.method ?? "GET",
-    body: init?.body,
-    headers: { Origin: SANDBOX.url, ...(init?.body ? { "Content-Type": "application/json" } : {}) },
-  });
-
-function requiredEnvironment(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is missing: run the deep scenarios with npm run test:deep`);
-  return value;
-}

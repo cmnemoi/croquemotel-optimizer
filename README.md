@@ -19,7 +19,11 @@ confiance au plan.
 
 ## Développer
 
-- `npm test` : architecture, traçabilité de la spec, scénarios métier.
+- `npm test` : architecture, traçabilité de la spec, et chaque scénario métier
+  sur les trois drivers (en mémoire, contre un vrai serveur du remake, et dans
+  le jeu sous Chrome). La première fois, le remake est cloné et construit
+  dans `.cache/` (quelques minutes).
+- `npm run test:fast` : la même chose, en mémoire seulement (quelques secondes).
 - `npm run typecheck` : types.
 - `npm run build` : construit `dist/croquemotel-optimizer.user.js`.
 - `npm run test:mutation` : mutation testing (Stryker).

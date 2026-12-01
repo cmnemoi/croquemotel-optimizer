@@ -1,10 +1,7 @@
-import { test } from "node:test";
-import { inMemoryOnly } from "../dsl/drivers.ts";
-import { scenario } from "../dsl/scenario.ts";
+import { scenarioTest } from "../dsl/scenario.ts";
 
 /** @spec apply.sequential */
-test("applying a plan puts every guest where the plan said", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("applying a plan puts every guest where the plan said", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, forgottenItem: "radiator" });
   hotel.hasBedroom("C", { floor: 1, position: 2 });
   hotel.hasWaitingGuest("Alice");
@@ -19,8 +16,7 @@ test("applying a plan puts every guest where the plan said", async () => {
 });
 
 /** @spec apply.stop-on-failure @spec apply.sequential */
-test("when the game refuses the second action, the third is never sent", inMemoryOnly("the real game cannot be told to refuse one precise placement"), async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("when the game refuses the second action, the third is never sent", { onlyOn: ["in-memory"], because: "the real game cannot be told to refuse one precise placement" }, async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });
   hotel.hasBedroom("E", { floor: 1, position: 4 });
@@ -39,8 +35,7 @@ test("when the game refuses the second action, the third is never sent", inMemor
 });
 
 /** @spec apply.stale-check */
-test("when the hotel changed since the plan, nothing is sent and a new plan is shown", async () => {
-  const { hotel, optimizer } = scenario();
+scenarioTest("when the hotel changed since the plan, nothing is sent and a new plan is shown", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Bob", { troubles: 1 });
   await optimizer.proposesPlan();

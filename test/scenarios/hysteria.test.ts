@@ -1,9 +1,7 @@
-import { test } from "node:test";
-import { scenario } from "../dsl/scenario.ts";
+import { scenarioTest } from "../dsl/scenario.ts";
 
 /** @spec hysteria.scream-threshold @spec hysteria.penalty */
-test("a hysteric at 4 screams and every other guest loses 3", async () => {
-  const { hotel } = scenario();
+scenarioTest("a hysteric at 4 screams and every other guest loses 3", async ({ hotel }) => {
   hotel.hasBedroom("H", { floor: 1, position: 0 });
   hotel.hasBedroom("Far", { floor: 3, position: 0 });
   hotel.hasLodgedGuest("Helga", { room: "H", family: "hysteric", bonus: 1 });
@@ -13,8 +11,7 @@ test("a hysteric at 4 screams and every other guest loses 3", async () => {
 });
 
 /** @spec hysteria.scream-threshold */
-test("a hysteric at 5 does not scream", async () => {
-  const { hotel } = scenario();
+scenarioTest("a hysteric at 5 does not scream", async ({ hotel }) => {
   hotel.hasBedroom("H", { floor: 1, position: 0 });
   hotel.hasBedroom("Far", { floor: 3, position: 0 });
   hotel.hasLodgedGuest("Helga", { room: "H", family: "hysteric", bonus: 2 });
@@ -24,8 +21,7 @@ test("a hysteric at 5 does not scream", async () => {
 });
 
 /** @spec hysteria.not-herself */
-test("a screaming hysteric does not hear herself", async () => {
-  const { hotel } = scenario();
+scenarioTest("a screaming hysteric does not hear herself", async ({ hotel }) => {
   hotel.hasBedroom("H", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Helga", { room: "H", family: "hysteric", bonus: 1 });
 
@@ -33,8 +29,7 @@ test("a screaming hysteric does not hear herself", async () => {
 });
 
 /** @spec hysteria.cascade */
-test("a scream can push a second hysteric to scream", async () => {
-  const { hotel } = scenario();
+scenarioTest("a scream can push a second hysteric to scream", async ({ hotel }) => {
   hotel.hasBedroom("H1", { floor: 1, position: 0 });
   hotel.hasBedroom("H2", { floor: 1, position: 2 });
   hotel.hasBedroom("Far", { floor: 3, position: 0 });
@@ -47,8 +42,7 @@ test("a scream can push a second hysteric to scream", async () => {
 });
 
 /** @spec hysteria.scream-threshold */
-test("the threshold reads the bounded satisfaction, not the raw score", async () => {
-  const { hotel } = scenario();
+scenarioTest("the threshold reads the bounded satisfaction, not the raw score", async ({ hotel }) => {
   hotel.hasBedroom("H1", { floor: 1, position: 0 });
   hotel.hasBedroom("H2", { floor: 1, position: 2 });
   hotel.hasBedroom("H3", { floor: 1, position: 4 });
@@ -62,8 +56,7 @@ test("the threshold reads the bounded satisfaction, not the raw score", async ()
 });
 
 /** @spec hysteria.penalty */
-test("an isolated guest still hears the screams", async () => {
-  const { hotel } = scenario();
+scenarioTest("an isolated guest still hears the screams", async ({ hotel }) => {
   hotel.hasBedroom("H", { floor: 1, position: 0 });
   hotel.hasBedroom("Far", { floor: 3, position: 0, equipment: ["isolation"] });
   hotel.hasLodgedGuest("Helga", { room: "H", family: "hysteric", bonus: 1 });
@@ -73,8 +66,7 @@ test("an isolated guest still hears the screams", async () => {
 });
 
 /** @spec hysteria.cascade */
-test("the cascade does not depend on which hysteric is looked at first", async () => {
-  const { hotel } = scenario();
+scenarioTest("the cascade does not depend on which hysteric is looked at first", async ({ hotel }) => {
   hotel.hasBedroom("H1", { floor: 1, position: 0 });
   hotel.hasBedroom("H2", { floor: 1, position: 2 });
   hotel.hasBedroom("Far", { floor: 3, position: 0 });

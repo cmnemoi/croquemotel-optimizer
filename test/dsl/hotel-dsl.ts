@@ -68,6 +68,14 @@ export class HotelDsl {
     this.#driver.welcomeWaitingGuest(alias, { ...ORDINARY_GUEST, stayNights: 1, ...guest });
   }
 
+  serverAnnouncesSatisfaction(guestAlias: string, satisfaction: number): void {
+    this.#driver.makeServerAnnounce(guestAlias, satisfaction);
+  }
+
+  async thenGameShowsGuestIn(guestAlias: string, room: string): Promise<void> {
+    assert.equal(await this.#driver.roomShownByGameOf(guestAlias), room, `the game should show ${guestAlias} in ${room}`);
+  }
+
   async thenGuestIsIn(guestAlias: string, room: string): Promise<void> {
     assert.equal(await this.#driver.roomOf(guestAlias), room, `${guestAlias} should be in ${room}`);
   }

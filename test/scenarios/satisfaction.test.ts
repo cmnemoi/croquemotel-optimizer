@@ -1,10 +1,7 @@
-import { test } from "node:test";
-import { inMemoryOnly } from "../dsl/drivers.ts";
-import { scenario } from "../dsl/scenario.ts";
+import { scenarioTest } from "../dsl/scenario.ts";
 
 /** @spec satisfaction.base */
-test("a guest without tastes nor neighbours has a satisfaction of 3", async () => {
-  const { hotel } = scenario();
+scenarioTest("a guest without tastes nor neighbours has a satisfaction of 3", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A" });
 
@@ -12,8 +9,7 @@ test("a guest without tastes nor neighbours has a satisfaction of 3", async () =
 });
 
 /** @spec satisfaction.liked-present */
-test("a liked effect from one neighbour adds 2", async () => {
-  const { hotel } = scenario();
+scenarioTest("a liked effect from one neighbour adds 2", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Alice", { room: "A", emits: ["heat"] });
@@ -23,8 +19,7 @@ test("a liked effect from one neighbour adds 2", async () => {
 });
 
 /** @spec satisfaction.liked-present */
-test("a liked effect adds 2 per source", async () => {
-  const { hotel } = scenario();
+scenarioTest("a liked effect adds 2 per source", async ({ hotel }) => {
   hotel.hasBedroom("Left", { floor: 1, position: 0 });
   hotel.hasBedroom("Middle", { floor: 1, position: 1 });
   hotel.hasBedroom("Right", { floor: 1, position: 2 });
@@ -38,8 +33,7 @@ test("a liked effect adds 2 per source", async () => {
 });
 
 /** @spec satisfaction.liked-absent */
-test("a liked effect that nobody gives off removes 3", async () => {
-  const { hotel } = scenario();
+scenarioTest("a liked effect that nobody gives off removes 3", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["heat"] });
 
@@ -47,8 +41,7 @@ test("a liked effect that nobody gives off removes 3", async () => {
 });
 
 /** @spec satisfaction.disliked-present */
-test("a disliked effect removes 3 per source", async () => {
-  const { hotel } = scenario();
+scenarioTest("a disliked effect removes 3 per source", async ({ hotel }) => {
   hotel.hasBedroom("Left", { floor: 1, position: 0 });
   hotel.hasBedroom("Middle", { floor: 1, position: 1 });
   hotel.hasBedroom("Right", { floor: 1, position: 2 });
@@ -64,8 +57,7 @@ test("a disliked effect removes 3 per source", async () => {
 });
 
 /** @spec satisfaction.disliked-absent */
-test("a disliked effect that nobody gives off adds 2", async () => {
-  const { hotel } = scenario();
+scenarioTest("a disliked effect that nobody gives off adds 2", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", dislikes: ["noise"] });
 
@@ -73,8 +65,7 @@ test("a disliked effect that nobody gives off adds 2", async () => {
 });
 
 /** @spec satisfaction.neighbor-effects */
-test("a guest two positions away on the same floor is not a neighbour", async () => {
-  const { hotel } = scenario();
+scenarioTest("a guest two positions away on the same floor is not a neighbour", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });
   hotel.hasLodgedGuest("Alice", { room: "A", emits: ["heat"] });
@@ -84,8 +75,7 @@ test("a guest two positions away on the same floor is not a neighbour", async ()
 });
 
 /** @spec satisfaction.neighbor-effects */
-test("position -1 touches position 0", async () => {
-  const { hotel } = scenario();
+scenarioTest("position -1 touches position 0", async ({ hotel }) => {
   hotel.hasBedroom("West", { floor: 1, position: -1 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Alice", { room: "West", emits: ["heat"] });
@@ -95,8 +85,7 @@ test("position -1 touches position 0", async () => {
 });
 
 /** @spec satisfaction.neighbor-effects */
-test("the guest above and the guest below are neighbours", async () => {
-  const { hotel } = scenario();
+scenarioTest("the guest above and the guest below are neighbours", async ({ hotel }) => {
   hotel.hasBedroom("Above", { floor: 3, position: 0 });
   hotel.hasBedroom("A", { floor: 2, position: 0 });
   hotel.hasBedroom("Below", { floor: 1, position: 0 });
@@ -108,8 +97,7 @@ test("the guest above and the guest below are neighbours", async () => {
 });
 
 /** @spec satisfaction.neighbor-effects */
-test("a diagonal guest and a guest two floors up are not neighbours", async () => {
-  const { hotel } = scenario();
+scenarioTest("a diagonal guest and a guest two floors up are not neighbours", async ({ hotel }) => {
   hotel.hasBedroom("Diagonal", { floor: 2, position: 1 });
   hotel.hasBedroom("TwoUp", { floor: 3, position: 0 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
@@ -121,8 +109,7 @@ test("a diagonal guest and a guest two floors up are not neighbours", async () =
 });
 
 /** @spec satisfaction.no-self-effect */
-test("a guest never receives their own effect", async () => {
-  const { hotel } = scenario();
+scenarioTest("a guest never receives their own effect", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["heat"], emits: ["heat"] });
 
@@ -130,8 +117,7 @@ test("a guest never receives their own effect", async () => {
 });
 
 /** @spec satisfaction.multi-effect-sources */
-test("each effect of a plant is a source", async () => {
-  const { hotel } = scenario();
+scenarioTest("each effect of a plant is a source", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Ivy", { room: "A", family: "plant", emits: ["heat", "smells"] });
@@ -141,8 +127,7 @@ test("each effect of a plant is a source", async () => {
 });
 
 /** @spec satisfaction.multi-effect-sources */
-test("a DJ gives off noise and heat", async () => {
-  const { hotel } = scenario();
+scenarioTest("a DJ gives off noise and heat", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["dj"] });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["noise", "heat"] });
 
@@ -150,8 +135,7 @@ test("a DJ gives off noise and heat", async () => {
 });
 
 /** @spec satisfaction.multi-effect-sources */
-test("a year-old buffet gives off food and smells", async () => {
-  const { hotel } = scenario();
+scenarioTest("a year-old buffet gives off food and smells", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["oldBuffet"] });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["food", "smells"] });
 
@@ -159,8 +143,7 @@ test("a year-old buffet gives off food and smells", async () => {
 });
 
 /** @spec satisfaction.neighborhood */
-test("each occupied neighbouring room is a source of neighbourhood", async () => {
-  const { hotel } = scenario();
+scenarioTest("each occupied neighbouring room is a source of neighbourhood", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });
@@ -172,8 +155,7 @@ test("each occupied neighbouring room is a source of neighbourhood", async () =>
 });
 
 /** @spec satisfaction.neighborhood */
-test("an empty neighbouring room is no neighbourhood", async () => {
-  const { hotel } = scenario();
+scenarioTest("an empty neighbouring room is no neighbourhood", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Bob", { room: "B", likes: ["neighborhood"] });
@@ -182,8 +164,7 @@ test("an empty neighbouring room is no neighbourhood", async () => {
 });
 
 /** @spec satisfaction.ghost */
-test("a ghost does not count as neighbourhood", async () => {
-  const { hotel } = scenario();
+scenarioTest("a ghost does not count as neighbourhood", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Casper", { room: "A", family: "ghost" });
@@ -193,8 +174,7 @@ test("a ghost does not count as neighbourhood", async () => {
 });
 
 /** @spec satisfaction.friend-equipment */
-test("an imaginary friend is a source of neighbourhood for its room", async () => {
-  const { hotel } = scenario();
+scenarioTest("an imaginary friend is a source of neighbourhood for its room", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["friend"] });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["neighborhood"] });
 
@@ -202,8 +182,7 @@ test("an imaginary friend is a source of neighbourhood for its room", async () =
 });
 
 /** @spec satisfaction.equipment-effects */
-test("equipment acts on its own room", async () => {
-  const { hotel } = scenario();
+scenarioTest("equipment acts on its own room", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["radiator"] });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["heat"] });
 
@@ -211,8 +190,7 @@ test("equipment acts on its own room", async () => {
 });
 
 /** @spec satisfaction.equipment-effects */
-test("a radiator does not heat the neighbouring room", async () => {
-  const { hotel } = scenario();
+scenarioTest("a radiator does not heat the neighbouring room", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["radiator"] });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Alice", { room: "A" });
@@ -222,8 +200,7 @@ test("a radiator does not heat the neighbouring room", async () => {
 });
 
 /** @spec satisfaction.zombie-joy */
-test("a zombie neighbour adds 1 of joy", async () => {
-  const { hotel } = scenario();
+scenarioTest("a zombie neighbour adds 1 of joy", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Zed", { room: "A", family: "zombie" });
@@ -233,8 +210,7 @@ test("a zombie neighbour adds 1 of joy", async () => {
 });
 
 /** @spec satisfaction.zombie-joy */
-test("a zombie neighbour still counts as neighbourhood for whoever dislikes it", async () => {
-  const { hotel } = scenario();
+scenarioTest("a zombie neighbour still counts as neighbourhood for whoever dislikes it", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasLodgedGuest("Zed", { room: "A", family: "zombie" });
@@ -244,8 +220,7 @@ test("a zombie neighbour still counts as neighbourhood for whoever dislikes it",
 });
 
 /** @spec satisfaction.vip-base @spec satisfaction.vip-luxury */
-test("a VIP starts at 1 and gains 2 in a luxury room", async () => {
-  const { hotel } = scenario();
+scenarioTest("a VIP starts at 1 and gains 2 in a luxury room", async ({ hotel }) => {
   hotel.isAtLevel(3);
   hotel.hasBedroom("A", { floor: 1, position: 0, level: 2 });
   hotel.hasLodgedGuest("Vic", { room: "A", vip: true });
@@ -254,8 +229,7 @@ test("a VIP starts at 1 and gains 2 in a luxury room", async () => {
 });
 
 /** @spec satisfaction.vip-luxury */
-test("a VIP loses 3 in a room that is not luxury", async () => {
-  const { hotel } = scenario();
+scenarioTest("a VIP loses 3 in a room that is not luxury", async ({ hotel }) => {
   hotel.isAtLevel(3);
   hotel.hasBedroom("A", { floor: 1, position: 0, level: 1 });
   hotel.hasLodgedGuest("Vic", { room: "A", vip: true, bonus: 5 });
@@ -264,8 +238,7 @@ test("a VIP loses 3 in a room that is not luxury", async () => {
 });
 
 /** @spec satisfaction.vip-luxury */
-test("from hotel level 4, a level 2 room is no longer luxury", async () => {
-  const { hotel } = scenario();
+scenarioTest("from hotel level 4, a level 2 room is no longer luxury", async ({ hotel }) => {
   hotel.isAtLevel(4);
   hotel.hasBedroom("A", { floor: 1, position: 0, level: 2 });
   hotel.hasLodgedGuest("Vic", { room: "A", vip: true, bonus: 5 });
@@ -274,8 +247,7 @@ test("from hotel level 4, a level 2 room is no longer luxury", async () => {
 });
 
 /** @spec satisfaction.vip-luxury */
-test("from hotel level 4, a level 3 room is luxury", async () => {
-  const { hotel } = scenario();
+scenarioTest("from hotel level 4, a level 3 room is luxury", async ({ hotel }) => {
   hotel.isAtLevel(4);
   hotel.hasBedroom("A", { floor: 1, position: 0, level: 3 });
   hotel.hasLodgedGuest("Vic", { room: "A", vip: true, bonus: 5 });
@@ -284,8 +256,7 @@ test("from hotel level 4, a level 3 room is luxury", async () => {
 });
 
 /** @spec satisfaction.mastery-base */
-test("a mastery bonus frozen at birth adds to the base", async () => {
-  const { hotel } = scenario();
+scenarioTest("a mastery bonus frozen at birth adds to the base", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", family: "blob", masteryBonus: 2 });
 
@@ -293,8 +264,7 @@ test("a mastery bonus frozen at birth adds to the base", async () => {
 });
 
 /** @spec satisfaction.bonus */
-test("bonuses already received add up", async () => {
-  const { hotel } = scenario();
+scenarioTest("bonuses already received add up", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", bonus: 2 });
 
@@ -302,8 +272,7 @@ test("bonuses already received add up", async () => {
 });
 
 /** @spec satisfaction.research-bonus */
-test("the research satisfaction bonus adds to every guest", inMemoryOnly("no talent of the remake grants satisfaction_bonus"), async () => {
-  const { hotel } = scenario();
+scenarioTest("the research satisfaction bonus adds to every guest", { onlyOn: ["in-memory"], because: "no talent of the remake grants satisfaction_bonus" }, async ({ hotel }) => {
   hotel.hasResearch({ satisfactionBonus: 1 });
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("C", { floor: 1, position: 2 });
@@ -315,8 +284,7 @@ test("the research satisfaction bonus adds to every guest", inMemoryOnly("no tal
 });
 
 /** @spec satisfaction.troubles */
-test("troubles already suffered are removed", async () => {
-  const { hotel } = scenario();
+scenarioTest("troubles already suffered are removed", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", troubles: 2 });
 
@@ -324,8 +292,7 @@ test("troubles already suffered are removed", async () => {
 });
 
 /** @spec satisfaction.move-penalty */
-test("the move penalty is added", async () => {
-  const { hotel } = scenario();
+scenarioTest("the move penalty is added", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", movePenalty: -2 });
 
@@ -333,8 +300,7 @@ test("the move penalty is added", async () => {
 });
 
 /** @spec satisfaction.damages */
-test("each damage point removes 1", async () => {
-  const { hotel } = scenario();
+scenarioTest("each damage point removes 1", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, damages: 2 });
   hotel.hasLodgedGuest("Bob", { room: "A" });
 
@@ -342,8 +308,7 @@ test("each damage point removes 1", async () => {
 });
 
 /** @spec satisfaction.damages */
-test("6 damage points count as 5", async () => {
-  const { hotel } = scenario();
+scenarioTest("6 damage points count as 5", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, damages: 6 });
   hotel.hasLodgedGuest("Bob", { room: "A", bonus: 6 });
 
@@ -351,8 +316,7 @@ test("6 damage points count as 5", async () => {
 });
 
 /** @spec satisfaction.vip-damages */
-test("each damage point removes 2 from a VIP", async () => {
-  const { hotel } = scenario();
+scenarioTest("each damage point removes 2 from a VIP", async ({ hotel }) => {
   hotel.isAtLevel(1);
   hotel.hasBedroom("A", { floor: 1, position: 0, level: 2, damages: 2 });
   hotel.hasLodgedGuest("Vic", { room: "A", vip: true, bonus: 5 });
@@ -361,8 +325,7 @@ test("each damage point removes 2 from a VIP", async () => {
 });
 
 /** @spec satisfaction.clamp */
-test("a raw score above 10 gives a satisfaction of 10", async () => {
-  const { hotel } = scenario();
+scenarioTest("a raw score above 10 gives a satisfaction of 10", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", bonus: 10 });
 
@@ -370,8 +333,7 @@ test("a raw score above 10 gives a satisfaction of 10", async () => {
 });
 
 /** @spec satisfaction.clamp */
-test("a raw score below 0 gives a satisfaction of 0", async () => {
-  const { hotel } = scenario();
+scenarioTest("a raw score below 0 gives a satisfaction of 0", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", troubles: 10 });
 
@@ -379,8 +341,7 @@ test("a raw score below 0 gives a satisfaction of 0", async () => {
 });
 
 /** @spec satisfaction.multi-effect-sources @spec satisfaction.equipment-effects */
-test("each ordinary equipment gives off its own effect", async () => {
-  const { hotel } = scenario();
+scenarioTest("each ordinary equipment gives off its own effect", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["humidifier", "hifi"] });
   hotel.hasBedroom("C", { floor: 1, position: 2, equipment: ["mummy", "buffet"] });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["humidity", "noise"] });
@@ -391,8 +352,7 @@ test("each ordinary equipment gives off its own effect", async () => {
 });
 
 /** @spec satisfaction.liked-absent */
-test("humidity is a taste like the others", async () => {
-  const { hotel } = scenario();
+scenarioTest("humidity is a taste like the others", async ({ hotel }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", likes: ["humidity"] });
 

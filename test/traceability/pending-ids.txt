@@ -33,10 +33,4 @@ item.isolation
 search.fallback
 search.budget
 plan.cycle-buffer
-apply.confirm
-apply.single-run
-apply.refresh
-oracle.show-gaps
-panel.open
-panel.content
 panel.settings

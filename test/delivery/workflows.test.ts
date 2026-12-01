@@ -35,14 +35,13 @@ test("a created release receives the userscript built at its version", () => {
 });
 
 /** @spec ci.deep-cache */
-test("CI runs the scenarios against the remake, cached by the remake's pinned commit", () => {
+test("CI runs every driver, with the remake cached by the file that pins its commit", () => {
   const ci = read(".github/workflows/ci.yml");
-  const pinnedCommit = /REMAKE_COMMIT = "([0-9a-f]{40})"/.exec(read("tools/remake.ts"))?.[1];
 
-  assert.ok(pinnedCommit, "tools/remake.ts pins a commit");
+  assert.match(read("tools/remake.ts"), /REMAKE_COMMIT = "[0-9a-f]{40}"/, "tools/remake.ts pins a commit");
   assert.ok(ci.includes('echo "REMAKE_DIR=$RUNNER_TEMP/croquemotel" >> "$GITHUB_ENV"'), "in a folder short enough for PostgreSQL's socket");
   assert.ok(ci.includes("${{ runner.temp }}/croquemotel\n"), "the remake is cached");
   assert.ok(ci.includes("!${{ runner.temp }}/croquemotel/parties"), "but not its database files");
-  assert.ok(ci.includes("key: remake-${{ runner.os }}-${{ steps.remake.outputs.commit }}"), "keyed by the pinned commit");
-  assert.ok(ci.includes("run: npm run test:deep"));
+  assert.ok(ci.includes("key: remake-${{ runner.os }}-${{ hashFiles('tools/remake.ts') }}"), "keyed by the file that pins the commit");
+  assert.ok(!ci.includes("DRIVERS="), "no driver is left out in CI");
 });

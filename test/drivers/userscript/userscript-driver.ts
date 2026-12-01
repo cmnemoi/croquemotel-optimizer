@@ -1,0 +1,207 @@
+import type { Page } from "playwright-core";
+import type { ResearchLevels } from "../../../src/core/domain/research.ts";
+import type {
+  ApplicationView,
+  BedroomDeclaration,
+  GapView,
+  GuestDeclaration,
+  HotelDriver,
+  PlannedAction,
+  PlanView,
+  WaitingGuestDeclaration,
+} from "../../dsl/hotel-driver.ts";
+import { CroquemotelDriver } from "../croquemotel/croquemotel-driver.ts";
+import type { Sandbox } from "../croquemotel/sandbox.ts";
+import { browser, userscriptSource } from "./browser.ts";
+
+const PANEL = "#cmo-panel";
+const STILL_COMPUTING = "Calcul du meilleur plan";
+const WHERE = /\(étage (-?\d+), place (-?\d+)\)/;
+
+/**
+ * Plays the scenarios like a player: the built userscript runs in the game,
+ * in Chrome, against a real server; plans are read on the panel and applied
+ * with its button. The hotel itself is set up and read like the croquemotel
+ * driver does.
+ *
+ * @spec panel.open
+ * @spec panel.content
+ * @spec apply.confirm
+ */
+export class UserscriptDriver implements HotelDriver {
+  readonly #server: CroquemotelDriver;
+  readonly #sandbox: Sandbox;
+  readonly #announced = new Map<string, number>();
+  #page: Page | null = null;
+
+  constructor(sandbox: Sandbox) {
+    this.#sandbox = sandbox;
+    this.#server = new CroquemotelDriver(sandbox);
+  }
+
+  declareTime(time: { day: number; hour: number }): void {
+    this.#server.declareTime(time);
+  }
+
+  declareHotelLevel(level: number): void {
+    this.#server.declareHotelLevel(level);
+  }
+
+  declareResearch(research: ResearchLevels): void {
+    this.#server.declareResearch(research);
+  }
+
+  declareBedroom(alias: string, bedroom: BedroomDeclaration): void {
+    this.#server.declareBedroom(alias, bedroom);
+  }
+
+  declareLodgedGuest(alias: string, guest: GuestDeclaration): void {
+    this.#server.declareLodgedGuest(alias, guest);
+  }
+
+  declareWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void {
+    this.#server.declareWaitingGuest(alias, guest);
+  }
+
+  refuseToPlace(): void {
+    this.#server.refuseToPlace();
+  }
+
+  welcomeWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void {
+    this.#server.welcomeWaitingGuest(alias, guest);
+  }
+
+  makeServerAnnounce(guestAlias: string, satisfaction: number): void {
+    this.#announced.set(guestAlias, satisfaction);
+  }
+
+  satisfactionOf(guestAlias: string): Promise<number> {
+    return this.#server.satisfactionOf(guestAlias);
+  }
+
+  nightGainOf(guestAlias: string): Promise<number> {
+    return this.#server.nightGainOf(guestAlias);
+  }
+
+  roomOf(guestAlias: string): Promise<string | null> {
+    return this.#server.roomOf(guestAlias);
+  }
+
+  /** @spec apply.refresh */
+  async roomShownByGameOf(guestAlias: string): Promise<string | null> {
+    const shown = await this.#opened().evaluate(name => {
+      const hotel = (window as any).$nuxt.$store.getters["game/hotel"];
+      for (const floor of hotel.floors) {
+        for (const room of floor.rooms) if (room.guest?.name === name) return { floor: floor.level, position: room.position };
+      }
+      return null;
+    }, guestAlias);
+    return shown ? this.#server.bedroomAliasAt(shown.floor, shown.position) : null;
+  }
+
+  async proposePlan(): Promise<PlanView> {
+    await this.#server.writeHotel();
+    const page = await this.#openGame();
+    await page.click("#cmo-toggle");
+    await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
+    return this.#readPlan();
+  }
+
+  async applyLastPlan(): Promise<ApplicationView> {
+    await this.#opened().click(`${PANEL} button`);
+    return this.#readApplication();
+  }
+
+  /** @spec apply.single-run */
+  async applyLastPlanWithDoubleClick(): Promise<ApplicationView> {
+    await this.#opened().dblclick(`${PANEL} button`);
+    return this.#readApplication();
+  }
+
+  async #readApplication(): Promise<ApplicationView> {
+    await this.#server.writeHotel();
+    const text = await this.#waitForPanel(
+      panel => panel.includes("Plan appliqué") || panel.includes("Le jeu a refusé") || panel.includes("L'hôtel a changé"),
+    );
+    if (text.includes("Plan appliqué")) {
+      await this.#opened().waitForFunction(() => !(window as any).$nuxt?.$store?.state?.game?._loading);
+      return { kind: "applied" };
+    }
+    if (text.includes("L'hôtel a changé")) return { kind: "outdated", newPlan: await this.#readPlan() };
+    throw new Error(`The panel shows a refusal, which this driver cannot read yet: ${text}`);
+  }
+
+  async #openGame(): Promise<Page> {
+    const page = await (await browser()).newPage();
+    this.#page = page;
+    await page.route("**/api/hotel", async route => {
+      const response = await route.fetch();
+      const hotel = await response.json();
+      for (const floor of hotel.floors ?? []) {
+        for (const room of floor.rooms ?? []) {
+          const announced = room.guest ? this.#announced.get(room.guest.name) : undefined;
+          if (announced !== undefined) room.satisfaction = announced;
+        }
+      }
+      await route.fulfill({ response, json: hotel });
+    });
+    await page.goto(`${this.#sandbox.url}/game`);
+    await page.waitForFunction(() => (window as any).$nuxt?.$store?.getters?.["game/hotel"]?.floors);
+    await page.addScriptTag({ content: userscriptSource() });
+    return page;
+  }
+
+  async #waitForPanel(isReady: (text: string) => boolean): Promise<string> {
+    const page = this.#opened();
+    const deadline = Date.now() + 15_000;
+    for (;;) {
+      const text = (await page.locator(PANEL).innerText()).trim();
+      if (isReady(text)) return text;
+      if (Date.now() > deadline) throw new Error(`The panel never got ready; it shows: ${text}`);
+      await page.waitForTimeout(100);
+    }
+  }
+
+  async #readPlan(): Promise<PlanView> {
+    const page = this.#opened();
+    const text = await page.locator(PANEL).innerText();
+    if (text.includes("Impossible de lire")) throw new Error(text);
+    const values = /Valeur du séjour de tes clients : (-?[\d.]+) C€ → (-?[\d.]+) C€/.exec(text);
+    if (!values) throw new Error(`The panel shows no value: ${text}`);
+    const steps = await page.locator(`${PANEL} ol li`).allInnerTexts();
+    const gapLines = await page.locator(`${PANEL} ul li`).allInnerTexts();
+    const predictedSatisfactions = new Map<string, number>();
+    const actions = steps.map(step => this.#plannedAction(step, predictedSatisfactions));
+    return {
+      actions,
+      guaranteedOptimal: text.includes("Plan optimal garanti"),
+      valueBefore: Number(values[1]),
+      valueAfter: Number(values[2]),
+      gaps: gapLines.map(gapFrom),
+      predictedSatisfactions,
+    };
+  }
+
+  #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
+    const where = WHERE.exec(step);
+    if (!where) throw new Error(`Unreadable step: ${step}`);
+    const room = this.#server.bedroomAliasAt(Number(where[1]), Number(where[2]));
+    if (step.startsWith("Ramasser")) return { kind: "collect", room };
+    const placement = /^Placer (.+) \(étage .*satisfaction (\d+)\/10$/.exec(step);
+    if (!placement) throw new Error(`Unreadable step: ${step}`);
+    predictedSatisfactions.set(placement[1]!, Number(placement[2]));
+    return { kind: "assign", guest: placement[1]!, room };
+  }
+
+  #opened(): Page {
+    if (!this.#page) throw new Error("Open the panel first");
+    return this.#page;
+  }
+}
+
+/** @spec oracle.show-gaps */
+function gapFrom(line: string): GapView {
+  const gap = /^(.+) — (satisfaction|gain) : serveur (-?[\d.]+), calculé (-?[\d.]+)$/.exec(line);
+  if (!gap) throw new Error(`Unreadable gap: ${line}`);
+  return { guest: gap[1]!, figure: gap[2] as GapView["figure"], server: Number(gap[3]), computed: Number(gap[4]) };
+}
