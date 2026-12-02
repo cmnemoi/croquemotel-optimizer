@@ -21,6 +21,25 @@ scenarioTest("the panel shows the stay value before and after, and each placemen
   await optimizer.thenApplyButtonSays("Appliquer cette action");
 });
 
+/** @spec panel.plan-cache */
+scenarioTest("reopening the panel reuses the plan until the hotel changes", ON_SCREEN, async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Bob", { troubles: 1 });
+  await optimizer.proposesPlan();
+  await optimizer.thenSearchTimeIsShown();
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenCacheHitIsShown();
+  await optimizer.thenPlanPlaces("Bob", "A");
+  hotel.welcomesWaitingGuest("Zoe", { bonus: 3 });
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenSearchTimeIsShown();
+  await optimizer.thenPlanPlaces("Zoe", "A");
+});
+
 /** @spec panel.room-numbers */
 scenarioTest("a bedroom left of the first column shifts every room number, like in the game", ON_SCREEN, async ({ hotel, optimizer }) => {
   hotel.hasBedroom("West", { floor: 1, position: -1 });

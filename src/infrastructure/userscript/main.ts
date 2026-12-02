@@ -32,7 +32,7 @@ async function refreshGame(): Promise<void> {
 
 const gateway = new CroquemotelGateway(browserHttp);
 mountPanel(document, {
-  proposePlan: () => proposePlan(gateway, withinBudget()),
+  proposePlan: previousPlan => proposePlan(gateway, withinBudget(), previousPlan),
   applyPlan: plan => applyPlan(gateway, plan, withinBudget()),
   compareWithServer: () => compareWithServer(gateway),
   guestName: guestId => gateway.guestName(guestId),

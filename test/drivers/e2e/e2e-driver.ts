@@ -119,7 +119,8 @@ export class E2eDriver implements HotelDriver {
 
   async proposePlan(): Promise<PlanView> {
     await this.#server.writeHotel();
-    const page = await this.#openGame();
+    const page = this.#page ?? await this.#openGame();
+    if (await page.locator(PANEL).isVisible()) await page.click("#cmo-toggle");
     await page.click("#cmo-toggle");
     await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
     return this.#readPlan();
@@ -198,6 +199,7 @@ export class E2eDriver implements HotelDriver {
       valueAfter: Number(values[2]),
       gaps: gapLines.map(gapFrom),
       searchTimeShown: /calculé en (moins d'1 ms|\d+ ms|\d+,\d s)/.test(text),
+      cacheHitShown: text.includes("retrouvé dans le cache ⚡"),
       applyButton: (await page.locator(`${PANEL} button`).allInnerTexts())[0] ?? null,
       predictedSatisfactions,
       placementGains,

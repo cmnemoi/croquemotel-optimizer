@@ -47,6 +47,7 @@ export type PlanView = {
   gaps: GapView[];
   /** What the panel shows; absent when the driver has no panel. */
   searchTimeShown?: boolean;
+  cacheHitShown?: boolean;
   applyButton?: string | null;
   predictedSatisfactions: ReadonlyMap<string, number>;
   /** What each placement brings to the hotel over the stay, in C€. */

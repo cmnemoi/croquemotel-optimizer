@@ -433,6 +433,9 @@ rapporte à ses voisins.
   - B : une pièce en position −1 → la position 2 de l'étage 1 est la 104.
 - `{#panel.search-time}` Le panneau dit en combien de temps le plan a été
   calculé : en millisecondes sous une seconde, en secondes au-delà.
+- `{#panel.plan-cache}` À la réouverture du panneau sur la même page, le
+  dernier plan est réutilisé si l'état de l'hôtel utile au calcul est
+  identique. Le panneau affiche « retrouvé dans le cache ⚡ ».
 - `{#panel.apply-label}` Le bouton dit « Appliquer cette action » pour une
   action, « Appliquer ces N actions » au-delà.
 - `{#panel.placement-gain}` Chaque placement affiche ce qu'il rapporte à

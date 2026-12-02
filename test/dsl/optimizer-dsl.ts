@@ -52,6 +52,10 @@ export class OptimizerDsl {
     assert.equal(this.#proposed().searchTimeShown, true, "the panel should say how long the search took");
   }
 
+  async thenCacheHitIsShown(): Promise<void> {
+    assert.equal(this.#proposed().cacheHitShown, true, "the panel should say the plan came from the cache");
+  }
+
   async thenApplyButtonSays(label: string): Promise<void> {
     assert.equal(this.#proposed().applyButton, label, "label of the apply button");
   }

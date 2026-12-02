@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { proposePlan } from "../../../src/core/application/propose-plan.ts";
+import { Bedroom } from "../../../src/core/domain/bedroom.ts";
+import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { Stay } from "../../../src/core/domain/stay.ts";
+import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
+import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
+import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
+
+const unlimited = { isOutOfTime: () => false };
+const mustReuse = { isOutOfTime: () => assert.fail("the search ran again") };
+
+/** @spec panel.plan-cache */
+test("the plan is reused when time advances without changing the hotel for planning", async () => {
+  const departure = GameHour.of(5002 * 24 + 6);
+  const alice = (at: GameHour) => aGuest("Alice", { stay: Stay.lodgedUntil(at) });
+  const hotel = aHotel([aBedroom("A", 0, alice(departure)), aBedroom("B", 1)], [aGuest("Bob")]);
+  const first = await proposePlan(new InMemoryHotelGateway(hotel), unlimited);
+  const later = new Hotel({
+    ...hotel,
+    now: hotel.now.plusHours(0.5),
+    bedrooms: [aBedroom("B", 1), aBedroom("A", 0, alice(departure.plusHours(0.0001)))],
+  });
+
+  const second = await proposePlan(new InMemoryHotelGateway(later), mustReuse, first);
+
+  assert.equal(first.fromCache, false);
+  assert.equal(second.fromCache, true);
+  assert.strictEqual(second.actions, first.actions);
+  assert.strictEqual(second.basis, later);
+});
+
+/** @spec panel.plan-cache */
+test("a new guest triggers a new plan", async () => {
+  const gateway = new InMemoryHotelGateway(aHotel([aBedroom("A", 0)]));
+  const first = await proposePlan(gateway, unlimited);
+  gateway.welcome(aGuest("Bob"));
+
+  const second = await proposePlan(gateway, unlimited, first);
+
+  assert.equal(second.fromCache, false);
+  assert.deepEqual(second.actions.map(action => action.describe()), ["assign Bob A"]);
+});
+
+/** @spec panel.plan-cache */
+test("the same guest with one fewer payment left triggers a new plan", async () => {
+  const guest = aGuest("Alice", { stay: Stay.lodgedUntil(GameHour.of(5002 * 24)) });
+  const hotel = aHotel([aBedroom("A", 0, guest)]);
+  const first = await proposePlan(new InMemoryHotelGateway(hotel), unlimited);
+  const later = new Hotel({ ...hotel, now: hotel.now.plusHours(12) });
+
+  const second = await proposePlan(new InMemoryHotelGateway(later), unlimited, first);
+
+  assert.equal(second.fromCache, false);
+  assert.ok(first.valueAfter.isGreaterThan(second.valueAfter));
+});
+
+/** @spec panel.plan-cache */
+test("a bedroom whose construction ends triggers a new plan", async () => {
+  const hotel = aHotel([], [aGuest("Bob")]);
+  const constructionEnd = hotel.now.plusHours(1);
+  const room = new Bedroom({ ...aBedroom("A", 0), constructionEnd, forgottenItem: "coin" });
+  const underConstruction = new Hotel({ ...hotel, bedrooms: [room] });
+  const first = await proposePlan(new InMemoryHotelGateway(underConstruction), unlimited);
+  const completed = new Hotel({ ...underConstruction, now: constructionEnd });
+
+  const second = await proposePlan(new InMemoryHotelGateway(completed), unlimited, first);
+
+  assert.equal(second.fromCache, false);
+  assert.deepEqual(second.actions.map(action => action.describe()), ["collect A", "assign Bob A"]);
+});
