@@ -8,7 +8,7 @@ import { applyLabel, NO_PARCEL_LABEL, parcelCeilingLabel, parcelLabel, parcelsWa
 
 /** What the panel needs from the rest of the userscript. */
 export type PanelServices = {
-  proposePlan(): Promise<ProposedPlan>;
+  proposePlan(previousPlan?: ProposedPlan): Promise<ProposedPlan>;
   applyPlan(plan: ProposedPlan): Promise<ApplyResult>;
   compareWithServer(): Promise<Gap[]>;
   guestName(guestId: string): string;
@@ -52,12 +52,13 @@ export function mountPanel(page: Document, services: PanelServices): void {
   page.body.append(style, toggle, panel);
 
   const show = (...content: Node[]) => panel.replaceChildren(heading(page, "Optimiseur CroqueMotel"), ...content);
+  let previousPlan: ProposedPlan | undefined;
 
   const propose = async () => {
     show(text(page, "Calcul du meilleur plan…"));
     try {
       const started = performance.now();
-      const plan = await services.proposePlan();
+      const plan = await services.proposePlan(previousPlan);
       const searchTime = Duration.between(started, performance.now());
       showPlan(plan, await services.compareWithServer(), searchTime);
     } catch (failure) {
@@ -66,11 +67,13 @@ export function mountPanel(page: Document, services: PanelServices): void {
   };
 
   const showPlan = (plan: ProposedPlan, gaps: Gap[], searchTime: Duration) => {
+    previousPlan = plan;
+    const searchLabel = plan.fromCache ? "retrouvé dans le cache ⚡" : searchTimeLabel(searchTime);
     const content: Node[] = [
       text(page, `Valeur du séjour de tes clients : ${plan.valueBefore.amount} C€ → ${plan.valueAfter.amount} C€`),
       text(
         page,
-        `${plan.guaranteedOptimal ? "Plan optimal garanti" : "Meilleur plan trouvé dans le temps imparti"}, ${searchTimeLabel(searchTime)}.`,
+        `${plan.guaranteedOptimal ? "Plan optimal garanti" : "Meilleur plan trouvé dans le temps imparti"}, ${searchLabel}.`,
         "cmo-status",
       ),
     ];

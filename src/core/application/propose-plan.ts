@@ -9,8 +9,9 @@ import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
 
 export type ProposedPlan = {
-  /** The hotel the plan was computed on. */
+  /** The latest snapshot on which the plan is valid. */
   basis: Hotel;
+  fromCache: boolean;
   actions: readonly Action[];
   guaranteedOptimal: boolean;
   valueBefore: Money;
@@ -24,11 +25,20 @@ export type ProposedPlan = {
   parcelsWaiting: number;
 };
 
-export async function proposePlan(gateway: HotelGateway, search: { isOutOfTime: () => boolean }): Promise<ProposedPlan> {
+/** @spec panel.plan-cache */
+export async function proposePlan(
+  gateway: HotelGateway,
+  search: { isOutOfTime: () => boolean },
+  previousPlan?: ProposedPlan,
+): Promise<ProposedPlan> {
   const hotel = await gateway.snapshot();
+  if (previousPlan && hotel.planningFingerprint() === previousPlan.basis.planningFingerprint()) {
+    return { ...previousPlan, basis: hotel, fromCache: true };
+  }
   const { best, guaranteedOptimal } = searchBestPlan(hotel, search.isOutOfTime);
   return {
     basis: hotel,
+    fromCache: false,
     actions: best.actions,
     guaranteedOptimal,
     valueBefore: Outcome.of(hotel, []).value,

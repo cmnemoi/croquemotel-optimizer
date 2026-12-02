@@ -1,7 +1,7 @@
 import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
 import type { ResearchBonuses } from "./research.ts";
-import type { GameHour } from "./values/game-hour.ts";
+import { GameHour } from "./values/game-hour.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
 
 export type HotelState = {
@@ -85,13 +85,29 @@ export class Hotel {
    * the clock and the order in which the server happens to list things.
    */
   fingerprint(): string {
+    return this.#fingerprint();
+  }
+
+  /** The plan only reads these dates through remaining payments and construction status. */
+  planningFingerprint(): string {
+    return this.#fingerprint((key, date) => {
+      if (key === "departure") return this.now.midnightsUntil(date);
+      if (key === "constructionEnd") return date.isAfter(this.now);
+      return date;
+    });
+  }
+
+  #fingerprint(planningDate?: (key: string, date: GameHour) => number | boolean | GameHour): string {
     const { now: _clock, ...withoutClock } = this;
     const inStableOrder = {
       ...withoutClock,
       bedrooms: sortedById(this.bedrooms),
       waitingGuests: sortedById(this.waitingGuests),
     };
-    return JSON.stringify(inStableOrder, (_key, value) => (value && typeof value.list === "function" ? value.list() : value));
+    return JSON.stringify(inStableOrder, (key, value) => {
+      if (planningDate && value instanceof GameHour) return planningDate(key, value);
+      return value && typeof value.list === "function" ? value.list() : value;
+    });
   }
 
   #with(changes: Partial<HotelState>): Hotel {
