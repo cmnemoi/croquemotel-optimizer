@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.3.0...croquemotel-optimizer-v0.4.0) (2026-12-02)
+
+
+### Nouveautés
+
+* réutiliser le plan quand l’hôtel est inchangé ([#4](https://github.com/cmnemoi/croquemotel-optimizer/issues/4)) ([3052225](https://github.com/cmnemoi/croquemotel-optimizer/commit/30522251c24a3cfa568d16a18b527658ab8c4d3b))
+
 ## [0.3.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.2.0...croquemotel-optimizer-v0.3.0) (2026-12-01)
 
 
