@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.4.0...croquemotel-optimizer-v0.4.1) (2026-12-03)
+
+
+### Corrections
+
+* afficher l'optimiseur même quand le jeu arrive sur /game sans recharger la page ([4e5a302](https://github.com/cmnemoi/croquemotel-optimizer/commit/4e5a302ed5797cf566015d2c590bcc07a4bf4fdb))
+
 ## [0.4.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.3.0...croquemotel-optimizer-v0.4.0) (2026-12-02)
 
 
