@@ -1,0 +1,25 @@
+test/delivery/userscript-header.test.ts
+  s_35ed90ec296ed4::t_0b8e18ec051df7 21-22
+src/infrastructure/userscript/panel.ts
+  s_35ed90ec296ed4::t_130e6020cbe843 26
+tools/userscript-header.ts
+  s_35ed90ec296ed4::t_130e6020cbe843 21
+src/infrastructure/userscript/main.ts
+  s_35ed90ec296ed4::t_130e6020cbe843 33-39,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4e5a302ed5797cf566015d2c590bcc07a4bf4fdb",
+  "prompts": {},
+  "sessions": {
+    "s_35ed90ec296ed4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1064ccf4-3c08-4654-94b1-c96d1ac956bd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
