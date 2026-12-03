@@ -30,6 +30,13 @@ async function refreshGame(): Promise<void> {
   window.location.reload();
 }
 
+/** The game is a single-page app: it reaches /game without loading a page, so the userscript runs everywhere and hides off /game. */
+function showOnlyOnGamePage(): void {
+  const followRoute = () => document.documentElement.classList.toggle("cmo-off", !location.pathname.startsWith("/game"));
+  followRoute();
+  setInterval(followRoute, 500);
+}
+
 const gateway = new CroquemotelGateway(browserHttp);
 mountPanel(document, {
   proposePlan: previousPlan => proposePlan(gateway, withinBudget(), previousPlan),
@@ -39,3 +46,4 @@ mountPanel(document, {
   roomNumber: bedroomId => gateway.roomNumber(bedroomId),
   refreshGame,
 });
+showOnlyOnGamePage();

@@ -18,7 +18,7 @@ export function userscriptHeader(release: { version: string; repository: string 
     `// @supportURL   https://github.com/${release.repository}/issues`,
     `// @updateURL    ${latest}`,
     `// @downloadURL  ${latest}`,
-    "// @match        https://croquemotel.eternaltwin.org/game*",
+    "// @match        https://croquemotel.eternaltwin.org/*",
     "// @grant        none",
     "// @run-at       document-idle",
     "// ==/UserScript==",

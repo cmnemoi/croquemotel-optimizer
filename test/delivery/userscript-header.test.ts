@@ -18,8 +18,8 @@ test("Tampermonkey looks for updates in the latest GitHub release", () => {
 });
 
 /** @spec cd.auto-update */
-test("the userscript only runs on the game page, with no special permission", () => {
-  assert.match(header, /^\/\/ @match\s+https:\/\/croquemotel\.eternaltwin\.org\/game\*$/m);
+test("the userscript runs on the whole site, which reaches /game without loading a page, with no special permission", () => {
+  assert.match(header, /^\/\/ @match\s+https:\/\/croquemotel\.eternaltwin\.org\/\*$/m);
   assert.match(header, /^\/\/ @grant\s+none$/m);
   assert.match(header, /^\/\/ ==UserScript==$/m);
   assert.match(header, /^\/\/ ==\/UserScript==$/m);

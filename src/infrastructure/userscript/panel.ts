@@ -23,6 +23,7 @@ const STYLE = `
   padding: 14px; border-radius: 10px; background: #fffdf8; color: #2b2233; box-shadow: 0 8px 30px rgba(0,0,0,.35);
   font: 14px/1.45 system-ui, sans-serif; }
 #cmo-panel[hidden] { display: none; }
+.cmo-off #cmo-toggle, .cmo-off #cmo-panel { display: none; }
 #cmo-panel h2 { margin: 0 0 8px; font-size: 16px; }
 #cmo-panel ol { margin: 8px 0; padding-left: 20px; }
 #cmo-panel .cmo-status { color: #6b5a7a; font-size: 12px; }
