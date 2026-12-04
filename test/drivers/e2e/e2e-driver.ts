@@ -10,7 +10,6 @@ import type {
   ParcelView,
   PlannedAction,
   PlanView,
-  UnlockingParcelView,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
 import { SandboxHotel } from "./sandbox-hotel.ts";
@@ -21,8 +20,7 @@ const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → ([+-]?[\d,]+) C€ sur le séjour \(satisfaction (\d+)\/10\)$/;
-const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour/;
-const QUEUE_PARCEL = /Pour la file : un colis (.+), dégageant (.+), en chambre (\d+), permettrait de placer (.+) avec un autre plan → ([+-]?[\d,]+) C€ sur le séjour/;
+const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour(?: en plaçant aussi (.+), avec un autre plan)?/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
   "l'humidité": "humidity",
@@ -206,12 +204,11 @@ export class E2eDriver implements HotelDriver {
       predictedSatisfactions,
       placementGains,
       bestParcel: this.#parcelFrom(text),
-      unlockingParcel: this.#queueParcelFrom(text),
       parcelsWaiting: Number(/(\d+) colis en attente/.exec(text)?.[1] ?? 0),
     };
   }
 
-  /** @spec parcel.best-suggestion @spec parcel.no-suggestion */
+  /** @spec parcel.best-suggestion @spec parcel.no-suggestion @spec parcel.unlocks-waiting */
   #parcelFrom(text: string): ParcelView | null {
     if (text.includes("Aucun colis personnalisé") || text.includes("n'en accepte pas d'autre")) return null;
     const parcel = PARCEL.exec(text);
@@ -220,20 +217,8 @@ export class E2eDriver implements HotelDriver {
       room: this.#server.bedroomAliasNumbered(Number(parcel[3])),
       emits: GIVEN_OFF[parcel[2]!]!,
       ...tastesFrom(parcel[1]!),
+      unlocks: parcel[5]?.split(/, | et /) ?? [],
       gain: amountOf(parcel[4]!),
-    };
-  }
-
-  /** @spec parcel.unlocks-waiting */
-  #queueParcelFrom(text: string): UnlockingParcelView | null {
-    const parcel = QUEUE_PARCEL.exec(text);
-    if (!parcel) return null;
-    return {
-      room: this.#server.bedroomAliasNumbered(Number(parcel[3])),
-      emits: GIVEN_OFF[parcel[2]!]!,
-      ...tastesFrom(parcel[1]!),
-      unlocks: parcel[4]!.split(/, | et /),
-      gain: amountOf(parcel[5]!),
     };
   }
 

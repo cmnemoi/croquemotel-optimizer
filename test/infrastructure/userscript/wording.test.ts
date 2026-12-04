@@ -9,7 +9,6 @@ import {
   parcelsWaitingLabel,
   placementLabel,
   searchTimeLabel,
-  unlockingParcelLabel,
 } from "../../../src/infrastructure/userscript/wording.ts";
 
 /** @spec panel.apply-label */
@@ -62,7 +61,7 @@ test("a placement that costs the hotel shows a minus sign", () => {
 /** @spec parcel.best-suggestion */
 test("the ideal parcel is described with its tastes, its effect, its bedroom and its gain", () => {
   assert.equal(
-    parcelLabel({ likes: ["neighborhood"], dislikes: ["humidity"], emits: "heat", roomNumber: 102, gain: Money.of(15) }),
+    parcelLabel({ likes: ["neighborhood"], dislikes: ["humidity"], emits: "heat", roomNumber: 102, unlockedGuestNames: [], gain: Money.of(15) }),
     "Colis idéal : aimant le voisinage, détestant l'humidité, dégageant de la chaleur, en chambre 102 → +15 C€ sur le séjour 👀",
   );
 });
@@ -70,31 +69,24 @@ test("the ideal parcel is described with its tastes, its effect, its bedroom and
 /** @spec parcel.best-suggestion */
 test("two liked tastes are joined with « et »", () => {
   assert.equal(
-    parcelLabel({ likes: ["heat", "food"], dislikes: [], emits: "smells", roomNumber: 204, gain: Money.of(32) }),
+    parcelLabel({ likes: ["heat", "food"], dislikes: [], emits: "smells", roomNumber: 204, unlockedGuestNames: [], gain: Money.of(32) }),
     "Colis idéal : aimant la chaleur et la nourriture, dégageant des odeurs, en chambre 204 → +32 C€ sur le séjour 👀",
   );
 });
 
 /** @spec parcel.unlocks-waiting */
-test("the parcel for the queue names the guests it would let place, and says the plan does not count on it", () => {
+test("a parcel for the queue names the guest it lets in, and warns that it needs another plan", () => {
   assert.equal(
-    unlockingParcelLabel({
-      likes: ["neighborhood"],
-      dislikes: ["humidity"],
-      emits: "humidity",
-      roomNumber: 104,
-      unlockedGuestNames: ["Eurokin"],
-      gain: Money.of(10),
-    }),
-    "Pour la file : un colis aimant le voisinage, détestant l'humidité, dégageant de l'humidité, en chambre 104, permettrait de placer Eurokin avec un autre plan → +10 C€ sur le séjour. Le plan ci-dessus n'en tient pas compte.",
+    parcelLabel({ likes: ["neighborhood"], dislikes: ["humidity"], emits: "humidity", roomNumber: 104, unlockedGuestNames: ["Eurokin"], gain: Money.of(10) }),
+    "Colis idéal : aimant le voisinage, détestant l'humidité, dégageant de l'humidité, en chambre 104 → +10 C€ sur le séjour en plaçant aussi Eurokin, avec un autre plan 👀",
   );
 });
 
 /** @spec parcel.unlocks-waiting */
 test("several guests let in by a parcel are joined like a sentence", () => {
   assert.match(
-    unlockingParcelLabel({ likes: [], dislikes: ["food", "heat"], emits: "noise", roomNumber: 201, unlockedGuestNames: ["Ana", "Bob", "Cid"], gain: Money.of(40) }),
-    /permettrait de placer Ana, Bob et Cid avec un autre plan/,
+    parcelLabel({ likes: [], dislikes: ["food", "heat"], emits: "noise", roomNumber: 201, unlockedGuestNames: ["Ana", "Bob", "Cid"], gain: Money.of(40) }),
+    /en plaçant aussi Ana, Bob et Cid, avec un autre plan/,
   );
 });
 

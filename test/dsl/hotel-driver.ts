@@ -34,10 +34,15 @@ export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 export type PlannedAction = { kind: "collect"; room: string } | { kind: "assign"; guest: string; room: string };
 
 /** A proposed plan, in business terms. */
-export type ParcelView = { room: string; emits: Effect; likes: Effect[]; dislikes: Effect[]; gain: number };
-
-/** A parcel that a plan rebuilt around it would use to place guests the proposed plan leaves waiting. */
-export type UnlockingParcelView = ParcelView & { unlocks: string[] };
+export type ParcelView = {
+  room: string;
+  emits: Effect;
+  likes: Effect[];
+  dislikes: Effect[];
+  /** Waiting guests that a plan rebuilt around the parcel would place. */
+  unlocks: string[];
+  gain: number;
+};
 
 export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: number; computed: number };
 
@@ -56,7 +61,6 @@ export type PlanView = {
   /** What each placement brings to the hotel over the stay, in C€. */
   placementGains: ReadonlyMap<string, number>;
   bestParcel: ParcelView | null;
-  unlockingParcel: UnlockingParcelView | null;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
 };

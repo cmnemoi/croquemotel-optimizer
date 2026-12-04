@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { ApplicationView, HotelDriver, ParcelView, PlanView, UnlockingParcelView } from "./hotel-driver.ts";
+import type { ApplicationView, HotelDriver, ParcelView, PlanView } from "./hotel-driver.ts";
 
 /** Business language for asking a plan and checking it. */
 export class OptimizerDsl {
@@ -36,16 +36,8 @@ export class OptimizerDsl {
     assert.equal(this.#proposed().placementGains.get(guest), gain, `what placing ${guest} brings to the hotel over the stay, in C€`);
   }
 
-  async thenBestParcelIs(parcel: ParcelView): Promise<void> {
-    assert.deepEqual(this.#proposed().bestParcel, parcel, "the ideal parcel");
-  }
-
-  async thenParcelWouldUnlock(parcel: UnlockingParcelView): Promise<void> {
-    assert.deepEqual(this.#proposed().unlockingParcel, parcel, "the parcel that would let waiting guests be placed");
-  }
-
-  async thenNoParcelUnlocksAnyone(): Promise<void> {
-    assert.equal(this.#proposed().unlockingParcel, null, "no parcel should be pointed out for the queue");
+  async thenBestParcelIs(parcel: Omit<ParcelView, "unlocks"> & Partial<Pick<ParcelView, "unlocks">>): Promise<void> {
+    assert.deepEqual(this.#proposed().bestParcel, { unlocks: [], ...parcel }, "the ideal parcel");
   }
 
   async thenParcelsWaitingAre(count: number): Promise<void> {

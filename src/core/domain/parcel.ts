@@ -20,12 +20,27 @@ export type ParcelSuggestion = {
   emits: Effect;
   likes: Effect[];
   dislikes: Effect[];
+  /** Waiting guests that a plan rebuilt around the parcel would place. */
+  unlockedGuestIds: string[];
   gain: Money;
 };
 
-export type UnlockingParcel = ParcelSuggestion & { unlockedGuestIds: string[] };
-
 type Tastes = { likes: Effect[]; dislikes: Effect[] };
+
+/**
+ * The parcel a friend should send: the better of the one that fits the
+ * proposed plan and the one that would let waiting guests be placed. At equal
+ * gain, the one that needs no other plan.
+ *
+ * @spec parcel.unlocks-waiting
+ */
+export function idealParcel(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean): ParcelSuggestion | null {
+  const fittingPlan = bestParcel(hotel.after(proposed.actions));
+  const unlockingQueue = parcelUnlockingQueue(hotel, proposed, isOutOfTime);
+  if (!unlockingQueue) return fittingPlan;
+  if (fittingPlan && !unlockingQueue.gain.isGreaterThan(fittingPlan.gain)) return fittingPlan;
+  return unlockingQueue;
+}
 
 /**
  * The parcel a friend should send: in the free bedroom and with the effect
@@ -35,7 +50,7 @@ type Tastes = { likes: Effect[]; dislikes: Effect[] };
  * @spec parcel.no-suggestion
  * @spec parcel.reception-ceiling
  */
-export function bestParcel(hotel: Hotel): ParcelSuggestion | null {
+function bestParcel(hotel: Hotel): ParcelSuggestion | null {
   if (parcelsWaitingIn(hotel) >= PARCEL_CEILING) return null;
   const withoutParcel = Outcome.of(hotel, []).value;
   let best: { bedroomId: string; emits: Effect; gain: Money } | null = null;
@@ -46,17 +61,17 @@ export function bestParcel(hotel: Hotel): ParcelSuggestion | null {
     }
   }
   if (!best || !best.gain.isGreaterThan(Money.ZERO)) return null;
-  return { ...best, ...happiestTastes(hotel, best.bedroomId, best.emits) };
+  return { ...best, ...happiestTastes(hotel, best.bedroomId, best.emits), unlockedGuestIds: [] };
 }
 
 /**
- * The parcel a friend should send so that a plan rebuilt around it places
- * guests the proposed plan leaves waiting, and raises the stay value. Only a
+ * The parcel that a plan rebuilt around it would use to place guests the
+ * proposed plan leaves waiting, with its gain over the proposed plan. Only a
  * piece of advice: the proposed plan does not count on a parcel not there yet.
  *
  * @spec parcel.unlocks-waiting
  */
-export function parcelUnlockingQueue(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean): UnlockingParcel | null {
+function parcelUnlockingQueue(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean): ParcelSuggestion | null {
   const afterProposed = hotel.after(proposed.actions);
   const leftWaiting = new Set(afterProposed.waitingGuests.map(guest => guest.id));
   if (leftWaiting.size === 0 || parcelsWaitingIn(afterProposed) >= PARCEL_CEILING) return null;

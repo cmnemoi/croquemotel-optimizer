@@ -47,27 +47,21 @@ export function placementLabel(placement: {
   return `Placer ${placement.guestName}${parcel} en chambre ${placement.roomNumber} → ${signed(placement.gain)} sur le séjour (satisfaction ${placement.satisfaction}/10)`;
 }
 
-type ParcelDescription = { likes: Effect[]; dislikes: Effect[]; emits: Effect; roomNumber: number; gain: Money };
-
-/** @spec parcel.best-suggestion */
-export function parcelLabel(parcel: ParcelDescription): string {
-  return `Colis idéal : ${parcelTraits(parcel)} → ${signed(parcel.gain)} sur le séjour 👀`;
-}
-
-/** @spec parcel.unlocks-waiting */
-export function unlockingParcelLabel(parcel: ParcelDescription & { unlockedGuestNames: string[] }): string {
-  return (
-    `Pour la file : un colis ${parcelTraits(parcel)}, permettrait de placer ${listed(parcel.unlockedGuestNames)} avec un autre plan` +
-    ` → ${signed(parcel.gain)} sur le séjour. Le plan ci-dessus n'en tient pas compte.`
-  );
-}
-
-function parcelTraits(parcel: ParcelDescription): string {
+/** @spec parcel.best-suggestion @spec parcel.unlocks-waiting */
+export function parcelLabel(parcel: {
+  likes: Effect[];
+  dislikes: Effect[];
+  emits: Effect;
+  roomNumber: number;
+  unlockedGuestNames: string[];
+  gain: Money;
+}): string {
   const tastes = [
     parcel.likes.length > 0 ? `aimant ${listed(parcel.likes.map(taste => TASTE_NAMES[taste]))}` : null,
     parcel.dislikes.length > 0 ? `détestant ${listed(parcel.dislikes.map(taste => TASTE_NAMES[taste]))}` : null,
   ].filter(Boolean);
-  return `${tastes.join(", ")}, dégageant ${GIVEN_OFF[parcel.emits]}, en chambre ${parcel.roomNumber}`;
+  const unlocked = parcel.unlockedGuestNames.length > 0 ? ` en plaçant aussi ${listed(parcel.unlockedGuestNames)}, avec un autre plan` : "";
+  return `Colis idéal : ${tastes.join(", ")}, dégageant ${GIVEN_OFF[parcel.emits]}, en chambre ${parcel.roomNumber} → ${signed(parcel.gain)} sur le séjour${unlocked} 👀`;
 }
 
 function listed(words: string[]): string {

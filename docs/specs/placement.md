@@ -367,15 +367,16 @@ rapporte à ses voisins.
   restées libres après le plan : il ne voit pas un colis qui rendrait
   plaçable un client que le plan laisse dans la file. L'outil essaie donc
   aussi chaque effet avec un plan refait autour du colis. Si ce plan place un
-  client que le plan proposé laisse dans la file, et rapporte plus, le panneau
-  le signale à titre d'information : effet, goûts et chambre du colis, clients
-  débloqués, et gain sur le séjour par rapport au plan proposé. Le plan proposé
-  ne change pas : le colis n'est pas encore là, et rien ne dit que le client
-  attendra.
+  client que le plan proposé laisse dans la file, ce colis est candidat lui
+  aussi, avec pour gain l'écart avec le plan proposé : le panneau propose
+  celui des deux qui rapporte le plus, en une seule phrase. Quand c'est
+  celui-là, il nomme les clients qu'il permet de placer et prévient qu'il
+  faudra un autre plan. Le plan proposé ne change pas : le colis n'est pas
+  encore là, et rien ne dit que le client attendra.
   - S : une cliente qui aime l'humidité, seule, partirait à 0 ; un colis
     dégageant de l'humidité à côté d'elle la rend plaçable.
-  - Z : le plan place déjà tout le monde → rien n'est signalé.
-  - B : 3 colis attendent déjà → rien n'est signalé.
+  - B : à gain égal, le colis qui ne demande pas d'autre plan l'emporte.
+  - B : 3 colis attendent déjà → aucun colis n'est suggéré.
 
 ## Recherche
 

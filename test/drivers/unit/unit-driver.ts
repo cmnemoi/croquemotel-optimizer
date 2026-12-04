@@ -158,15 +158,8 @@ function planView(plan: ProposedPlan): PlanView {
         emits: plan.bestParcel.emits,
         likes: plan.bestParcel.likes,
         dislikes: plan.bestParcel.dislikes,
+        unlocks: plan.bestParcel.unlockedGuestIds,
         gain: plan.bestParcel.gain.amount,
-      },
-      unlockingParcel: plan.unlockingParcel && {
-        room: plan.unlockingParcel.bedroomId,
-        emits: plan.unlockingParcel.emits,
-        likes: plan.unlockingParcel.likes,
-        dislikes: plan.unlockingParcel.dislikes,
-        unlocks: plan.unlockingParcel.unlockedGuestIds,
-        gain: plan.unlockingParcel.gain.amount,
       },
       parcelsWaiting: plan.parcelsWaiting,
     };

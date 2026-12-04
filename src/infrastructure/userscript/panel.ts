@@ -12,7 +12,6 @@ import {
   parcelsWaitingLabel,
   placementLabel,
   searchTimeLabel,
-  unlockingParcelLabel,
 } from "./wording.ts";
 
 /** What the panel needs from the rest of the userscript. */
@@ -88,9 +87,9 @@ export function mountPanel(page: Document, services: PanelServices): void {
       ),
     ];
     if (gaps.length > 0) content.push(gapsList(page, gaps, services));
-    const parcels = [parcelAdvice(plan, services), ...queueParcelAdvice(plan, services)].map(advice => text(page, advice, "cmo-status"));
+    const parcel = text(page, parcelAdvice(plan, services), "cmo-status");
     if (plan.actions.length === 0) {
-      content.push(text(page, "Rien à faire : l'hôtel est déjà au mieux."), ...parcels);
+      content.push(text(page, "Rien à faire : l'hôtel est déjà au mieux."), parcel);
       return show(...content);
     }
     const steps = page.createElement("ol");
@@ -101,7 +100,7 @@ export function mountPanel(page: Document, services: PanelServices): void {
       apply.textContent = "Application en cours…";
       await applyAndReport(plan);
     });
-    show(...content, steps, apply, ...parcels);
+    show(...content, steps, apply, parcel);
   };
 
   const applyAndReport = async (plan: ProposedPlan) => {
@@ -144,22 +143,13 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
 function parcelAdvice(plan: ProposedPlan, services: PanelServices): string {
   if (plan.parcelsWaiting >= PARCEL_CEILING) return parcelCeilingLabel(plan.parcelsWaiting);
   const advice = plan.bestParcel
-    ? parcelLabel({ ...plan.bestParcel, roomNumber: services.roomNumber(plan.bestParcel.bedroomId) })
+    ? parcelLabel({
+        ...plan.bestParcel,
+        roomNumber: services.roomNumber(plan.bestParcel.bedroomId),
+        unlockedGuestNames: plan.bestParcel.unlockedGuestIds.map(guestId => services.guestName(guestId)),
+      })
     : NO_PARCEL_LABEL;
   return plan.parcelsWaiting > 0 ? `${advice} ${parcelsWaitingLabel(plan.parcelsWaiting)}` : advice;
-}
-
-/** @spec parcel.unlocks-waiting */
-function queueParcelAdvice(plan: ProposedPlan, services: PanelServices): string[] {
-  const parcel = plan.unlockingParcel;
-  if (!parcel) return [];
-  return [
-    unlockingParcelLabel({
-      ...parcel,
-      roomNumber: services.roomNumber(parcel.bedroomId),
-      unlockedGuestNames: parcel.unlockedGuestIds.map(guestId => services.guestName(guestId)),
-    }),
-  ];
 }
 
 function gapsList(page: Document, gaps: Gap[], services: PanelServices): Node {
