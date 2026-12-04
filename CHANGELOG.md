@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.5.0...croquemotel-optimizer-v0.6.0) (2026-12-04)
+
+
+### Nouveautés
+
+* proposer le colis pour la file comme colis idéal, en une phrase ([0de015f](https://github.com/cmnemoi/croquemotel-optimizer/commit/0de015f065102651370859e7c2af728b38c28f38))
+
 ## [0.5.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.4.1...croquemotel-optimizer-v0.5.0) (2026-12-04)
 
 
