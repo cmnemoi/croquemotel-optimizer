@@ -3,6 +3,7 @@ import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { AssignAction } from "./plan.ts";
 import { satisfactionsIn } from "./satisfaction.ts";
+import { searchBestPlan } from "./search.ts";
 import { Stay } from "./stay.ts";
 import { Effects, type Effect } from "./values/effects.ts";
 import { Money } from "./values/money.ts";
@@ -21,6 +22,8 @@ export type ParcelSuggestion = {
   dislikes: Effect[];
   gain: Money;
 };
+
+export type UnlockingParcel = ParcelSuggestion & { unlockedGuestIds: string[] };
 
 type Tastes = { likes: Effect[]; dislikes: Effect[] };
 
@@ -44,6 +47,38 @@ export function bestParcel(hotel: Hotel): ParcelSuggestion | null {
   }
   if (!best || !best.gain.isGreaterThan(Money.ZERO)) return null;
   return { ...best, ...happiestTastes(hotel, best.bedroomId, best.emits) };
+}
+
+/**
+ * The parcel a friend should send so that a plan rebuilt around it places
+ * guests the proposed plan leaves waiting, and raises the stay value. Only a
+ * piece of advice: the proposed plan does not count on a parcel not there yet.
+ *
+ * @spec parcel.unlocks-waiting
+ */
+export function parcelUnlockingQueue(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean): UnlockingParcel | null {
+  const afterProposed = hotel.after(proposed.actions);
+  const leftWaiting = new Set(afterProposed.waitingGuests.map(guest => guest.id));
+  if (leftWaiting.size === 0 || parcelsWaitingIn(afterProposed) >= PARCEL_CEILING) return null;
+  let best: { rebuilt: Outcome; emits: Effect; parcelPlacement: AssignAction; unlockedGuestIds: string[]; gain: Money } | null = null;
+  for (const effect of PARCEL_EFFECTS) {
+    const rebuilt = searchBestPlan(withParcel(hotel, effect, NO_TASTES), isOutOfTime).best;
+    const placements = rebuilt.actions.filter(action => action instanceof AssignAction);
+    const parcelPlacement = placements.find(placement => placement.guestId === SUGGESTED_PARCEL_ID);
+    const unlockedGuestIds = placements.map(placement => placement.guestId).filter(guestId => leftWaiting.has(guestId));
+    const gain = rebuilt.value.minus(proposed.value);
+    if (!parcelPlacement || unlockedGuestIds.length === 0 || !gain.isGreaterThan(best?.gain ?? Money.ZERO)) continue;
+    best = { rebuilt, emits: effect, parcelPlacement, unlockedGuestIds, gain };
+  }
+  if (!best) return null;
+  const withoutParcel = hotel.after(best.rebuilt.actions.filter(action => action !== best.parcelPlacement));
+  return {
+    bedroomId: best.parcelPlacement.bedroomId,
+    emits: best.emits,
+    ...happiestTastes(withoutParcel, best.parcelPlacement.bedroomId, best.emits),
+    unlockedGuestIds: best.unlockedGuestIds,
+    gain: best.gain,
+  };
 }
 
 /**

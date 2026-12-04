@@ -2,7 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
-import { applyLabel, parcelCeilingLabel, parcelLabel, parcelsWaitingLabel, placementLabel, searchTimeLabel } from "../../../src/infrastructure/userscript/wording.ts";
+import {
+  applyLabel,
+  parcelCeilingLabel,
+  parcelLabel,
+  parcelsWaitingLabel,
+  placementLabel,
+  searchTimeLabel,
+  unlockingParcelLabel,
+} from "../../../src/infrastructure/userscript/wording.ts";
 
 /** @spec panel.apply-label */
 test("one action is offered in the singular", () => {
@@ -64,6 +72,29 @@ test("two liked tastes are joined with « et »", () => {
   assert.equal(
     parcelLabel({ likes: ["heat", "food"], dislikes: [], emits: "smells", roomNumber: 204, gain: Money.of(32) }),
     "Colis idéal : aimant la chaleur et la nourriture, dégageant des odeurs, en chambre 204 → +32 C€ sur le séjour 👀",
+  );
+});
+
+/** @spec parcel.unlocks-waiting */
+test("the parcel for the queue names the guests it would let place, and says the plan does not count on it", () => {
+  assert.equal(
+    unlockingParcelLabel({
+      likes: ["neighborhood"],
+      dislikes: ["humidity"],
+      emits: "humidity",
+      roomNumber: 104,
+      unlockedGuestNames: ["Eurokin"],
+      gain: Money.of(10),
+    }),
+    "Pour la file : un colis aimant le voisinage, détestant l'humidité, dégageant de l'humidité, en chambre 104, permettrait de placer Eurokin avec un autre plan → +10 C€ sur le séjour. Le plan ci-dessus n'en tient pas compte.",
+  );
+});
+
+/** @spec parcel.unlocks-waiting */
+test("several guests let in by a parcel are joined like a sentence", () => {
+  assert.match(
+    unlockingParcelLabel({ likes: [], dislikes: ["food", "heat"], emits: "noise", roomNumber: 201, unlockedGuestNames: ["Ana", "Bob", "Cid"], gain: Money.of(40) }),
+    /permettrait de placer Ana, Bob et Cid avec un autre plan/,
   );
 });
 

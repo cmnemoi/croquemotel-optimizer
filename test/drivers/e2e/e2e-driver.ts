@@ -10,6 +10,7 @@ import type {
   ParcelView,
   PlannedAction,
   PlanView,
+  UnlockingParcelView,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
 import { SandboxHotel } from "./sandbox-hotel.ts";
@@ -21,6 +22,7 @@ const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → ([+-]?[\d,]+) C€ sur le séjour \(satisfaction (\d+)\/10\)$/;
 const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour/;
+const QUEUE_PARCEL = /Pour la file : un colis (.+), dégageant (.+), en chambre (\d+), permettrait de placer (.+) avec un autre plan → ([+-]?[\d,]+) C€ sur le séjour/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
   "l'humidité": "humidity",
@@ -204,6 +206,7 @@ export class E2eDriver implements HotelDriver {
       predictedSatisfactions,
       placementGains,
       bestParcel: this.#parcelFrom(text),
+      unlockingParcel: this.#queueParcelFrom(text),
       parcelsWaiting: Number(/(\d+) colis en attente/.exec(text)?.[1] ?? 0),
     };
   }
@@ -213,18 +216,24 @@ export class E2eDriver implements HotelDriver {
     if (text.includes("Aucun colis personnalisé") || text.includes("n'en accepte pas d'autre")) return null;
     const parcel = PARCEL.exec(text);
     if (!parcel) throw new Error(`The panel suggests no parcel and does not say so: ${text}`);
-    const tastesOf = (verb: string) =>
-      parcel[1]!
-        .split(", ")
-        .filter(part => part.startsWith(verb))
-        .flatMap(part => part.slice(verb.length).split(" et "))
-        .map(name => TASTES[name]!);
     return {
       room: this.#server.bedroomAliasNumbered(Number(parcel[3])),
       emits: GIVEN_OFF[parcel[2]!]!,
-      likes: tastesOf("aimant "),
-      dislikes: tastesOf("détestant "),
+      ...tastesFrom(parcel[1]!),
       gain: amountOf(parcel[4]!),
+    };
+  }
+
+  /** @spec parcel.unlocks-waiting */
+  #queueParcelFrom(text: string): UnlockingParcelView | null {
+    const parcel = QUEUE_PARCEL.exec(text);
+    if (!parcel) return null;
+    return {
+      room: this.#server.bedroomAliasNumbered(Number(parcel[3])),
+      emits: GIVEN_OFF[parcel[2]!]!,
+      ...tastesFrom(parcel[1]!),
+      unlocks: parcel[4]!.split(/, | et /),
+      gain: amountOf(parcel[5]!),
     };
   }
 
@@ -255,4 +264,14 @@ function gapFrom(line: string): GapView {
   const gap = /^(.+) — (satisfaction|gain) : serveur (-?[\d.]+), calculé (-?[\d.]+)$/.exec(line);
   if (!gap) throw new Error(`Unreadable gap: ${line}`);
   return { guest: gap[1]!, figure: gap[2] as GapView["figure"], server: Number(gap[3]), computed: Number(gap[4]) };
+}
+
+function tastesFrom(description: string): { likes: Effect[]; dislikes: Effect[] } {
+  const tastesOf = (verb: string) =>
+    description
+      .split(", ")
+      .filter(part => part.startsWith(verb))
+      .flatMap(part => part.slice(verb.length).split(" et "))
+      .map(name => TASTES[name]!);
+  return { likes: tastesOf("aimant "), dislikes: tastesOf("détestant ") };
 }

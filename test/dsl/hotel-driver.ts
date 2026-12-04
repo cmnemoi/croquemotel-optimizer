@@ -36,6 +36,9 @@ export type PlannedAction = { kind: "collect"; room: string } | { kind: "assign"
 /** A proposed plan, in business terms. */
 export type ParcelView = { room: string; emits: Effect; likes: Effect[]; dislikes: Effect[]; gain: number };
 
+/** A parcel that a plan rebuilt around it would use to place guests the proposed plan leaves waiting. */
+export type UnlockingParcelView = ParcelView & { unlocks: string[] };
+
 export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: number; computed: number };
 
 export type PlanView = {
@@ -53,6 +56,7 @@ export type PlanView = {
   /** What each placement brings to the hotel over the stay, in C€. */
   placementGains: ReadonlyMap<string, number>;
   bestParcel: ParcelView | null;
+  unlockingParcel: UnlockingParcelView | null;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
 };

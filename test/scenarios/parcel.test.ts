@@ -86,3 +86,41 @@ scenarioTest("with two parcels already waiting, a parcel is still suggested, wit
   await optimizer.thenParcelsWaitingAre(2);
   await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 30 });
 });
+
+/** @spec parcel.unlocks-waiting */
+scenarioTest("a parcel that would let a waiting guest be placed is pointed out, without changing the plan", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasWaitingGuest("Eve", { likes: ["humidity"] });
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanLeavesWaiting("Eve");
+  await optimizer.thenParcelWouldUnlock({ room: "B", emits: "humidity", likes: ["neighborhood"], dislikes: ["humidity"], unlocks: ["Eve"], gain: 30 });
+});
+
+/** @spec parcel.unlocks-waiting */
+scenarioTest("when the plan places everyone, no parcel is pointed out for the queue", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasWaitingGuest("Bob");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenNoParcelUnlocksAnyone();
+});
+
+/** @spec parcel.unlocks-waiting @spec parcel.reception-ceiling */
+scenarioTest("with three parcels already waiting, no parcel is pointed out for the queue", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasBedroom("Far", { floor: 3, position: 0 });
+  hotel.hasWaitingGuest("Eve", { likes: ["humidity"] });
+  hotel.hasWaitingGuest("P1", { family: "parcel" });
+  hotel.hasWaitingGuest("P2", { family: "parcel" });
+  hotel.hasWaitingGuest("P3", { family: "parcel" });
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenNoParcelUnlocksAnyone();
+});

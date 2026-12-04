@@ -47,13 +47,31 @@ export function placementLabel(placement: {
   return `Placer ${placement.guestName}${parcel} en chambre ${placement.roomNumber} → ${signed(placement.gain)} sur le séjour (satisfaction ${placement.satisfaction}/10)`;
 }
 
+type ParcelDescription = { likes: Effect[]; dislikes: Effect[]; emits: Effect; roomNumber: number; gain: Money };
+
 /** @spec parcel.best-suggestion */
-export function parcelLabel(parcel: { likes: Effect[]; dislikes: Effect[]; emits: Effect; roomNumber: number; gain: Money }): string {
+export function parcelLabel(parcel: ParcelDescription): string {
+  return `Colis idéal : ${parcelTraits(parcel)} → ${signed(parcel.gain)} sur le séjour 👀`;
+}
+
+/** @spec parcel.unlocks-waiting */
+export function unlockingParcelLabel(parcel: ParcelDescription & { unlockedGuestNames: string[] }): string {
+  return (
+    `Pour la file : un colis ${parcelTraits(parcel)}, permettrait de placer ${listed(parcel.unlockedGuestNames)} avec un autre plan` +
+    ` → ${signed(parcel.gain)} sur le séjour. Le plan ci-dessus n'en tient pas compte.`
+  );
+}
+
+function parcelTraits(parcel: ParcelDescription): string {
   const tastes = [
-    parcel.likes.length > 0 ? `aimant ${parcel.likes.map(taste => TASTE_NAMES[taste]).join(" et ")}` : null,
-    parcel.dislikes.length > 0 ? `détestant ${parcel.dislikes.map(taste => TASTE_NAMES[taste]).join(" et ")}` : null,
+    parcel.likes.length > 0 ? `aimant ${listed(parcel.likes.map(taste => TASTE_NAMES[taste]))}` : null,
+    parcel.dislikes.length > 0 ? `détestant ${listed(parcel.dislikes.map(taste => TASTE_NAMES[taste]))}` : null,
   ].filter(Boolean);
-  return `Colis idéal : ${tastes.join(", ")}, dégageant ${GIVEN_OFF[parcel.emits]}, en chambre ${parcel.roomNumber} → ${signed(parcel.gain)} sur le séjour 👀`;
+  return `${tastes.join(", ")}, dégageant ${GIVEN_OFF[parcel.emits]}, en chambre ${parcel.roomNumber}`;
+}
+
+function listed(words: string[]): string {
+  return words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} et ${words.at(-1)}`;
 }
 
 /** @spec parcel.no-suggestion */
