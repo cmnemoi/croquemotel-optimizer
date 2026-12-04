@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.4.1...croquemotel-optimizer-v0.5.0) (2026-12-04)
+
+
+### Nouveautés
+
+* signaler un colis qui permettrait de placer un client de la file ([195bc47](https://github.com/cmnemoi/croquemotel-optimizer/commit/195bc47a8327284cd8d98903657dbe192aabb36c))
+
 ## [0.4.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.4.0...croquemotel-optimizer-v0.4.1) (2026-12-03)
 
 
