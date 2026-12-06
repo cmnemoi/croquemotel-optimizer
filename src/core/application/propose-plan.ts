@@ -2,7 +2,6 @@ import type { Hotel } from "../domain/hotel.ts";
 import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
 import { idealParcel, parcelsWaitingIn, type ParcelSuggestion } from "../domain/parcel.ts";
-import { placementGains } from "../domain/placement-gains.ts";
 import { searchBestPlan } from "../domain/search.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
@@ -17,8 +16,6 @@ export type ProposedPlan = {
   valueBefore: Money;
   valueAfter: Money;
   predictedSatisfactions: ReadonlyMap<string, Satisfaction>;
-  /** What each placement brings to the stay value of the hotel. */
-  placementGains: ReadonlyMap<string, Money>;
   /** The parcel a friend should send; when it lets waiting guests in, it needs another plan, which this one does not count on. */
   bestParcel: ParcelSuggestion | null;
   /** Parcels still waiting in the queue once the plan is applied. */
@@ -44,7 +41,6 @@ export async function proposePlan(
     valueBefore: Outcome.of(hotel, []).value,
     valueAfter: best.value,
     predictedSatisfactions: best.satisfactions,
-    placementGains: placementGains(hotel, best.actions),
     bestParcel: idealParcel(hotel, best, search.isOutOfTime),
     parcelsWaiting: parcelsWaitingIn(hotel.after(best.actions)),
   };

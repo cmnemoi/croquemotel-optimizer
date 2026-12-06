@@ -34,27 +34,27 @@ test("a search of a second or more is told in seconds, the French way", () => {
   assert.equal(searchTimeLabel(Duration.ofMilliseconds(2040)), "calculé en 2,0 s");
 });
 
-/** @spec panel.placement-gain */
-test("a placement states what the hotel would lose without it, rather than an additive receipt", () => {
+/** @spec panel.placement-label */
+test("a placement shows only the guest, bedroom and predicted satisfaction", () => {
   assert.equal(
-    placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, gain: Money.of(7), satisfaction: 3 }),
-    "Placer Bob en chambre 102 → sans ce placement : -7 C€ (satisfaction 3/10)",
+    placementLabel({ guestName: "Bob", roomNumber: 102, satisfaction: 3 }),
+    "Placer Bob en chambre 102 (satisfaction 3/10)",
   );
 });
 
-/** @spec panel.placement-gain */
-test("a parcel's placement says it pays nothing", () => {
+/** @spec panel.placement-label */
+test("a parcel uses the same concise placement label", () => {
   assert.equal(
-    placementLabel({ guestName: "Sekhmet", isParcel: true, roomNumber: 104, gain: Money.of(22), satisfaction: 10 }),
-    "Placer Sekhmet (colis, ne paie pas) en chambre 104 → sans ce placement : -22 C€ (satisfaction 10/10)",
+    placementLabel({ guestName: "Sekhmet", roomNumber: 104, satisfaction: 10 }),
+    "Placer Sekhmet en chambre 104 (satisfaction 10/10)",
   );
 });
 
-/** @spec panel.placement-gain */
-test("without a costly placement the hotel would gain money", () => {
+/** @spec panel.placement-label */
+test("a dissatisfied guest still shows their satisfaction", () => {
   assert.equal(
-    placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, gain: Money.of(-3), satisfaction: 0 }),
-    "Placer Bob en chambre 102 → sans ce placement : +3 C€ (satisfaction 0/10)",
+    placementLabel({ guestName: "Bob", roomNumber: 102, satisfaction: 0 }),
+    "Placer Bob en chambre 102 (satisfaction 0/10)",
   );
 });
 

@@ -19,7 +19,7 @@ import { freshPage, userscriptSource } from "./browser.ts";
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
-const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → sans ce placement : ([+-]?[\d,]+) C€ \(satisfaction (\d+)\/10\)$/;
+const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour(?: en plaçant aussi (.+), avec un autre plan)?/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
@@ -190,8 +190,7 @@ export class E2eDriver implements HotelDriver {
     const steps = await page.locator(`${PANEL} ol li`).allInnerTexts();
     const gapLines = await page.locator(`${PANEL} ul li`).allInnerTexts();
     const predictedSatisfactions = new Map<string, number>();
-    const placementGains = new Map<string, number>();
-    const actions = steps.map(step => this.#plannedAction(step, predictedSatisfactions, placementGains));
+    const actions = steps.map(step => this.#plannedAction(step, predictedSatisfactions));
     return {
       actions,
       guaranteedOptimal: text.includes("Plan optimal garanti"),
@@ -202,7 +201,6 @@ export class E2eDriver implements HotelDriver {
       cacheHitShown: text.includes("retrouvé dans le cache ⚡"),
       applyButton: (await page.locator(`${PANEL} button`).allInnerTexts())[0] ?? null,
       predictedSatisfactions,
-      placementGains,
       bestParcel: this.#parcelFrom(text),
       parcelsWaiting: Number(/(\d+) colis en attente/.exec(text)?.[1] ?? 0),
     };
@@ -222,15 +220,14 @@ export class E2eDriver implements HotelDriver {
     };
   }
 
-  #plannedAction(step: string, predictedSatisfactions: Map<string, number>, placementGains: Map<string, number>): PlannedAction {
+  #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
     const number = ROOM.exec(step);
     if (!number) throw new Error(`Unreadable step: ${step}`);
     const room = this.#server.bedroomAliasNumbered(Number(number[1]));
     if (step.startsWith("Ramasser")) return { kind: "collect", room };
     const placement = PLACEMENT.exec(step);
     if (!placement) throw new Error(`Unreadable step: ${step}`);
-    placementGains.set(placement[1]!, 0 - amountOf(placement[2]!));
-    predictedSatisfactions.set(placement[1]!, Number(placement[3]));
+    predictedSatisfactions.set(placement[1]!, Number(placement[2]));
     return { kind: "assign", guest: placement[1]!, room };
   }
 
