@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.6.1...croquemotel-optimizer-v0.6.2) (2026-12-06)
+
+
+### Corrections
+
+* simplifier l’affichage des placements ([#11](https://github.com/cmnemoi/croquemotel-optimizer/issues/11)) ([a6a937f](https://github.com/cmnemoi/croquemotel-optimizer/commit/a6a937f945a5ed2ddf7bd69f871c30c202223895))
+
 ## [0.6.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.6.0...croquemotel-optimizer-v0.6.1) (2026-12-06)
 
 

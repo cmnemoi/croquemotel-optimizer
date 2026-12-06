@@ -58,8 +58,6 @@ export type PlanView = {
   cacheHitShown?: boolean;
   applyButton?: string | null;
   predictedSatisfactions: ReadonlyMap<string, number>;
-  /** What each placement brings to the hotel over the stay, in C€. */
-  placementGains: ReadonlyMap<string, number>;
   bestParcel: ParcelView | null;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
