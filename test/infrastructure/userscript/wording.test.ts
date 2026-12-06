@@ -35,10 +35,10 @@ test("a search of a second or more is told in seconds, the French way", () => {
 });
 
 /** @spec panel.placement-gain */
-test("a placement says what it brings to the stay value of the hotel, then the guest's satisfaction", () => {
+test("a placement states what the hotel would lose without it, rather than an additive receipt", () => {
   assert.equal(
     placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, gain: Money.of(7), satisfaction: 3 }),
-    "Placer Bob en chambre 102 → +7 C€ sur le séjour (satisfaction 3/10)",
+    "Placer Bob en chambre 102 → sans ce placement : -7 C€ (satisfaction 3/10)",
   );
 });
 
@@ -46,15 +46,15 @@ test("a placement says what it brings to the stay value of the hotel, then the g
 test("a parcel's placement says it pays nothing", () => {
   assert.equal(
     placementLabel({ guestName: "Sekhmet", isParcel: true, roomNumber: 104, gain: Money.of(22), satisfaction: 10 }),
-    "Placer Sekhmet (colis, ne paie pas) en chambre 104 → +22 C€ sur le séjour (satisfaction 10/10)",
+    "Placer Sekhmet (colis, ne paie pas) en chambre 104 → sans ce placement : -22 C€ (satisfaction 10/10)",
   );
 });
 
 /** @spec panel.placement-gain */
-test("a placement that costs the hotel shows a minus sign", () => {
+test("without a costly placement the hotel would gain money", () => {
   assert.equal(
     placementLabel({ guestName: "Bob", isParcel: false, roomNumber: 102, gain: Money.of(-3), satisfaction: 0 }),
-    "Placer Bob en chambre 102 → -3 C€ sur le séjour (satisfaction 0/10)",
+    "Placer Bob en chambre 102 → sans ce placement : +3 C€ (satisfaction 0/10)",
   );
 });
 

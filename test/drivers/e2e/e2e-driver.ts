@@ -19,7 +19,7 @@ import { freshPage, userscriptSource } from "./browser.ts";
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
-const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → ([+-]?[\d,]+) C€ sur le séjour \(satisfaction (\d+)\/10\)$/;
+const PLACEMENT = /^Placer (.+?)(?: \(colis, ne paie pas\))? en chambre \d+ → sans ce placement : ([+-]?[\d,]+) C€ \(satisfaction (\d+)\/10\)$/;
 const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour(?: en plaçant aussi (.+), avec un autre plan)?/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
@@ -185,7 +185,7 @@ export class E2eDriver implements HotelDriver {
     const page = this.#opened();
     const text = await page.locator(PANEL).innerText();
     if (text.includes("Impossible de lire")) throw new Error(text);
-    const values = /Valeur du séjour de tes clients : (-?[\d.]+) C€ → (-?[\d.]+) C€/.exec(text);
+    const values = /Recettes restantes estimées : (-?[\d.]+) C€ → (-?[\d.]+) C€/.exec(text);
     if (!values) throw new Error(`The panel shows no value: ${text}`);
     const steps = await page.locator(`${PANEL} ol li`).allInnerTexts();
     const gapLines = await page.locator(`${PANEL} ul li`).allInnerTexts();
@@ -229,7 +229,7 @@ export class E2eDriver implements HotelDriver {
     if (step.startsWith("Ramasser")) return { kind: "collect", room };
     const placement = PLACEMENT.exec(step);
     if (!placement) throw new Error(`Unreadable step: ${step}`);
-    placementGains.set(placement[1]!, amountOf(placement[2]!));
+    placementGains.set(placement[1]!, 0 - amountOf(placement[2]!));
     predictedSatisfactions.set(placement[1]!, Number(placement[3]));
     return { kind: "assign", guest: placement[1]!, room };
   }

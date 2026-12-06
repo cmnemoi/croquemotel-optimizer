@@ -436,7 +436,8 @@ rapporte à ses voisins.
 ## Panneau
 
 - `{#panel.open}` Sur `/game`, un bouton « Optimiser » ouvre le panneau.
-- `{#panel.content}` Le panneau affiche : la valeur nette avant et après, la
+- `{#panel.content}` Le panneau affiche : les recettes restantes estimées avant et après, avec
+  l’hypothèse de satisfaction constante et hors frais, la
   liste des actions avec la satisfaction prévue de chaque client concerné, le
   statut de la recherche, les écarts avec le serveur, et le bouton
   « Appliquer ».
@@ -455,7 +456,9 @@ rapporte à ses voisins.
 - `{#panel.placement-gain}` Chaque placement affiche ce qu'il rapporte à
   l'hôtel **sur le séjour**, dans la même unité que la valeur affichée en
   tête : la valeur avec tout le plan, moins la valeur avec le plan sans ce
-  placement. Un colis est signalé « colis, ne paie pas ». La satisfaction
+  placement. Il affiche la variation si ce placement était retiré (le signe
+  inverse du gain marginal), et indique que les variations ne s’additionnent
+  pas quand plusieurs placements sont proposés. Un colis est signalé « colis, ne paie pas ». La satisfaction
   prévue reste affichée.
   - 🔥 : un colis à 10 qui ne paie rien mais dégage la chaleur qu'aime son
     voisin → son gain est celui du voisin.
