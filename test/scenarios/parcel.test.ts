@@ -1,6 +1,6 @@
 import { scenarioTest } from "../dsl/scenario.ts";
 
-/** @spec panel.placement-gain */
+/** @spec panel.placement-label */
 scenarioTest("a parcel pays nothing, but its placement is worth what its neighbour gains", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
@@ -11,21 +11,22 @@ scenarioTest("a parcel pays nothing, but its placement is worth what its neighbo
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanPlaces("Pat", "B");
-  await optimizer.thenPlacementGainIs("Pat", 30);
+  await optimizer.thenPlanValueBeforeIs(0);
+  await optimizer.thenPlanValueIs(30);
 });
 
-/** @spec panel.placement-gain */
+/** @spec panel.placement-label */
 scenarioTest("an ordinary guest placed alone is worth their own stay", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Bob");
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlacementGainIs("Bob", 14);
+  await optimizer.thenPlanValueIs(14);
 });
 
-/** @spec panel.placement-gain */
-scenarioTest("two mutually beneficial placements can each be worth the entire plan", async ({ hotel, optimizer }) => {
+/** @spec panel.placement-label */
+scenarioTest("two mutually beneficial placements show a single total and both satisfactions", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasWaitingGuest("Alice", { likes: ["neighborhood"], troubles: 3 });
@@ -34,8 +35,8 @@ scenarioTest("two mutually beneficial placements can each be worth the entire pl
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanValueIs(20);
-  await optimizer.thenPlacementGainIs("Alice", 20);
-  await optimizer.thenPlacementGainIs("Bob", 20);
+  await optimizer.thenPredictedSatisfactionIs("Alice", 2);
+  await optimizer.thenPredictedSatisfactionIs("Bob", 2);
 });
 
 /** @spec parcel.best-suggestion @spec parcel.own-tastes */

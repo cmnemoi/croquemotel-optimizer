@@ -32,10 +32,6 @@ export class OptimizerDsl {
     assert.deepEqual(this.#proposed().gaps, [{ guest, ...gap }], "gaps with the server shown to the player");
   }
 
-  async thenPlacementGainIs(guest: string, gain: number): Promise<void> {
-    assert.equal(this.#proposed().placementGains.get(guest), gain, `what placing ${guest} brings to the hotel over the stay, in C€`);
-  }
-
   async thenBestParcelIs(parcel: Omit<ParcelView, "unlocks"> & Partial<Pick<ParcelView, "unlocks">>): Promise<void> {
     assert.deepEqual(this.#proposed().bestParcel, { unlocks: [], ...parcel }, "the ideal parcel");
   }

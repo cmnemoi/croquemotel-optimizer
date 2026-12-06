@@ -1,6 +1,6 @@
 import { Duration } from "../../core/domain/values/duration.ts";
 import type { Effect } from "../../core/domain/values/effects.ts";
-import { Money } from "../../core/domain/values/money.ts";
+import type { Money } from "../../core/domain/values/money.ts";
 
 const ONE_MILLISECOND = Duration.ofMilliseconds(1);
 const ONE_SECOND = Duration.ofSeconds(1);
@@ -35,17 +35,13 @@ const GIVEN_OFF: Readonly<Record<Effect, string>> = {
   food: "de la nourriture",
 };
 
-/** @spec panel.placement-gain */
+/** @spec panel.placement-label */
 export function placementLabel(placement: {
   guestName: string;
-  isParcel: boolean;
   roomNumber: number;
-  gain: Money;
   satisfaction: number;
 }): string {
-  const parcel = placement.isParcel ? " (colis, ne paie pas)" : "";
-  const deltaWithoutPlacement = Money.ZERO.minus(placement.gain);
-  return `Placer ${placement.guestName}${parcel} en chambre ${placement.roomNumber} → sans ce placement : ${signed(deltaWithoutPlacement)} (satisfaction ${placement.satisfaction}/10)`;
+  return `Placer ${placement.guestName} en chambre ${placement.roomNumber} (satisfaction ${placement.satisfaction}/10)`;
 }
 
 /** @spec parcel.best-suggestion @spec parcel.unlocks-waiting */

@@ -83,7 +83,6 @@ export function mountPanel(page: Document, services: PanelServices): void {
     const searchLabel = plan.fromCache ? "retrouvé dans le cache ⚡" : searchTimeLabel(searchTime);
     const content: Node[] = [
       text(page, `Recettes restantes estimées : ${plan.valueBefore.amount} C€ → ${plan.valueAfter.amount} C€`, "cmo-total"),
-      text(page, "À satisfaction constante jusqu’au départ de chaque client, hors frais.", "cmo-status"),
       text(
         page,
         `${plan.guaranteedOptimal ? "Plan optimal garanti" : "Meilleur plan trouvé dans le temps imparti"}, ${searchLabel}.`,
@@ -104,10 +103,7 @@ export function mountPanel(page: Document, services: PanelServices): void {
       apply.textContent = "Application en cours…";
       await applyAndReport(plan);
     });
-    const placementNote = plan.placementGains.size > 1
-      ? [text(page, "Les écarts par placement ne s’additionnent pas.", "cmo-status")]
-      : [];
-    show(...content, steps, ...placementNote, apply, parcel);
+    show(...content, steps, apply, parcel);
   };
 
   const applyAndReport = async (plan: ProposedPlan) => {
@@ -140,9 +136,7 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
   if (action.kind === "collect") return `Ramasser l'objet oublié en ${where}`;
   return placementLabel({
     guestName: services.guestName(action.guestId),
-    isParcel: plan.basis.waitingGuest(action.guestId).isParcel(),
     roomNumber: services.roomNumber(action.bedroomId),
-    gain: plan.placementGains.get(action.guestId)!,
     satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
   });
 }
