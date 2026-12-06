@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.6.0...croquemotel-optimizer-v0.6.1) (2026-12-06)
+
+
+### Corrections
+
+* clarify estimated stay receipts and placement impact ([#9](https://github.com/cmnemoi/croquemotel-optimizer/issues/9)) ([d539967](https://github.com/cmnemoi/croquemotel-optimizer/commit/d5399671c797feed6f1fc0e958a12e7523e34640))
+
 ## [0.6.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.5.0...croquemotel-optimizer-v0.6.0) (2026-12-04)
 
 
