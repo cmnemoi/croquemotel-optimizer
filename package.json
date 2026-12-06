@@ -1,6 +1,6 @@
 {
   "name": "croquemotel-optimizer",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "Userscript Tampermonkey qui place les clients de CroqueMotel là où ils rapportent le plus.",
   "license": "Apache-2.0",
