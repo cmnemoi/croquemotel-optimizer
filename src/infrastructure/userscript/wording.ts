@@ -1,6 +1,6 @@
 import { Duration } from "../../core/domain/values/duration.ts";
 import type { Effect } from "../../core/domain/values/effects.ts";
-import type { Money } from "../../core/domain/values/money.ts";
+import { Money } from "../../core/domain/values/money.ts";
 
 const ONE_MILLISECOND = Duration.ofMilliseconds(1);
 const ONE_SECOND = Duration.ofSeconds(1);
@@ -44,7 +44,8 @@ export function placementLabel(placement: {
   satisfaction: number;
 }): string {
   const parcel = placement.isParcel ? " (colis, ne paie pas)" : "";
-  return `Placer ${placement.guestName}${parcel} en chambre ${placement.roomNumber} → ${signed(placement.gain)} sur le séjour (satisfaction ${placement.satisfaction}/10)`;
+  const deltaWithoutPlacement = Money.ZERO.minus(placement.gain);
+  return `Placer ${placement.guestName}${parcel} en chambre ${placement.roomNumber} → sans ce placement : ${signed(deltaWithoutPlacement)} (satisfaction ${placement.satisfaction}/10)`;
 }
 
 /** @spec parcel.best-suggestion @spec parcel.unlocks-waiting */

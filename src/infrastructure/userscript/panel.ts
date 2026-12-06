@@ -27,16 +27,19 @@ export type PanelServices = {
 const STYLE = `
 #cmo-toggle { position: fixed; right: 16px; bottom: 16px; z-index: 99999; padding: 8px 14px; border-radius: 8px;
   border: 0; background: #6b3fa0; color: #fff; font: 600 14px system-ui, sans-serif; cursor: pointer; }
-#cmo-panel { position: fixed; right: 16px; bottom: 64px; z-index: 99999; width: 360px; max-height: 70vh; overflow: auto;
+#cmo-panel { position: fixed; right: 16px; bottom: 64px; z-index: 99999; box-sizing: border-box; width: min(388px, calc(100vw - 32px)); max-height: 70vh; overflow: auto;
   padding: 14px; border-radius: 10px; background: #fffdf8; color: #2b2233; box-shadow: 0 8px 30px rgba(0,0,0,.35);
   font: 14px/1.45 system-ui, sans-serif; }
 #cmo-panel[hidden] { display: none; }
 .cmo-off #cmo-toggle, .cmo-off #cmo-panel { display: none; }
 #cmo-panel h2 { margin: 0 0 8px; font-size: 16px; }
-#cmo-panel ol { margin: 8px 0; padding-left: 20px; }
+#cmo-panel .cmo-total { font-weight: 600; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+#cmo-panel p { margin: 0 0 6px; }
+#cmo-panel ol { margin: 12px 0 6px; padding-left: 20px; }
+#cmo-panel li + li { margin-top: 4px; }
 #cmo-panel .cmo-status { color: #6b5a7a; font-size: 12px; }
 #cmo-panel .cmo-warning { color: #a3261c; }
-#cmo-panel button { margin-top: 8px; padding: 6px 12px; border-radius: 6px; border: 1px solid #6b3fa0; background: #6b3fa0;
+#cmo-panel button { margin: 8px 0; padding: 6px 12px; border-radius: 6px; border: 1px solid #6b3fa0; background: #6b3fa0;
   color: #fff; cursor: pointer; font: inherit; }
 #cmo-panel button:disabled { opacity: .5; cursor: wait; }
 `;
@@ -79,7 +82,8 @@ export function mountPanel(page: Document, services: PanelServices): void {
     previousPlan = plan;
     const searchLabel = plan.fromCache ? "retrouvé dans le cache ⚡" : searchTimeLabel(searchTime);
     const content: Node[] = [
-      text(page, `Valeur du séjour de tes clients : ${plan.valueBefore.amount} C€ → ${plan.valueAfter.amount} C€`),
+      text(page, `Recettes restantes estimées : ${plan.valueBefore.amount} C€ → ${plan.valueAfter.amount} C€`, "cmo-total"),
+      text(page, "À satisfaction constante jusqu’au départ de chaque client, hors frais.", "cmo-status"),
       text(
         page,
         `${plan.guaranteedOptimal ? "Plan optimal garanti" : "Meilleur plan trouvé dans le temps imparti"}, ${searchLabel}.`,
@@ -100,7 +104,10 @@ export function mountPanel(page: Document, services: PanelServices): void {
       apply.textContent = "Application en cours…";
       await applyAndReport(plan);
     });
-    show(...content, steps, apply, parcel);
+    const placementNote = plan.placementGains.size > 1
+      ? [text(page, "Les écarts par placement ne s’additionnent pas.", "cmo-status")]
+      : [];
+    show(...content, steps, ...placementNote, apply, parcel);
   };
 
   const applyAndReport = async (plan: ProposedPlan) => {

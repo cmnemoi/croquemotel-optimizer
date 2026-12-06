@@ -24,6 +24,20 @@ scenarioTest("an ordinary guest placed alone is worth their own stay", async ({ 
   await optimizer.thenPlacementGainIs("Bob", 14);
 });
 
+/** @spec panel.placement-gain */
+scenarioTest("two mutually beneficial placements can each be worth the entire plan", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasWaitingGuest("Alice", { likes: ["neighborhood"], troubles: 3 });
+  hotel.hasWaitingGuest("Bob", { likes: ["neighborhood"], troubles: 3 });
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanValueIs(20);
+  await optimizer.thenPlacementGainIs("Alice", 20);
+  await optimizer.thenPlacementGainIs("Bob", 20);
+});
+
 /** @spec parcel.best-suggestion @spec parcel.own-tastes */
 scenarioTest("the ideal parcel gives off what a neighbour likes, in the free bedroom next to them", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
