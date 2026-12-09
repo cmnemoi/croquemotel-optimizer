@@ -23,6 +23,10 @@ export class Hotel {
   readonly bedrooms: readonly Bedroom[];
   readonly waitingGuests: readonly Guest[];
   readonly inventory: Inventory;
+  /** Built on first use: a hotel derived by an action rebuilds its own. */
+  #bedroomsById: ReadonlyMap<string, Bedroom> | null = null;
+  #bedroomsByPlace: ReadonlyMap<string, Bedroom> | null = null;
+  #occupiedBedrooms: readonly Bedroom[] | null = null;
 
   constructor(state: HotelState) {
     this.now = state.now;
@@ -34,7 +38,8 @@ export class Hotel {
   }
 
   bedroom(bedroomId: string): Bedroom {
-    const bedroom = this.bedrooms.find(candidate => candidate.id === bedroomId);
+    this.#bedroomsById ??= new Map(this.bedrooms.map(bedroom => [bedroom.id, bedroom]));
+    const bedroom = this.#bedroomsById.get(bedroomId);
     if (!bedroom) throw new Error(`No bedroom ${bedroomId}`);
     return bedroom;
   }
@@ -51,12 +56,22 @@ export class Hotel {
     return guest;
   }
 
+  /**
+   * Left, right, above and below: the cross along which effects spread.
+   *
+   * @spec satisfaction.neighbor-effects
+   */
   neighboursOf(bedroom: Bedroom): Bedroom[] {
-    return this.bedrooms.filter(other => bedroom.isCrossNeighbourOf(other));
+    this.#bedroomsByPlace ??= new Map(this.bedrooms.map(other => [placeOf(other.floor, other.position), other]));
+    const { floor, position } = bedroom;
+    return [placeOf(floor, position - 1), placeOf(floor, position + 1), placeOf(floor - 1, position), placeOf(floor + 1, position)].flatMap(
+      place => this.#bedroomsByPlace!.get(place) ?? [],
+    );
   }
 
-  occupiedBedrooms(): Bedroom[] {
-    return this.bedrooms.filter(bedroom => bedroom.guest);
+  occupiedBedrooms(): readonly Bedroom[] {
+    this.#occupiedBedrooms ??= this.bedrooms.filter(bedroom => bedroom.guest);
+    return this.#occupiedBedrooms;
   }
 
   freeBedrooms(): Bedroom[] {
@@ -121,6 +136,10 @@ export class Hotel {
   #with(changes: Partial<HotelState>): Hotel {
     return new Hotel({ ...this, ...changes });
   }
+}
+
+function placeOf(floor: number, position: number): string {
+  return `${floor}:${position}`;
 }
 
 function sortedById<Item extends { id: string }>(items: readonly Item[]): Item[] {

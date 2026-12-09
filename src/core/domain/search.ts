@@ -39,7 +39,7 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean): Search
   consider(greedyPlacements(start, guests, freeBedrooms));
 
   let explorationFinished = true;
-  const explore = (guestIndex: number, placements: Action[], used: ReadonlySet<string>): void => {
+  const explore = (guestIndex: number, placements: Action[], used: ReadonlySet<string>, partial: Hotel): void => {
     if (!explorationFinished) return;
     if (isOutOfTime()) {
       explorationFinished = false;
@@ -50,16 +50,15 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean): Search
       return;
     }
     const remainingBedrooms = freeBedrooms.filter(bedroom => !used.has(bedroom.id));
-    const partial = start.after(placements);
     if (best.value.isGreaterThan(upperBound(partial, guests.slice(guestIndex), remainingBedrooms))) return;
     const guest = guests[guestIndex]!;
-    explore(guestIndex + 1, placements, used);
+    explore(guestIndex + 1, placements, used, partial);
     for (const bedroom of remainingBedrooms) {
       const placement = new AssignAction({ guest: guest.id, bedroom: bedroom.id });
-      explore(guestIndex + 1, [...placements, placement], new Set([...used, bedroom.id]));
+      explore(guestIndex + 1, [...placements, placement], new Set([...used, bedroom.id]), placement.appliedTo(partial));
     }
   };
-  explore(0, [], new Set());
+  explore(0, [], new Set(), start);
 
   return { best: withEquipmentInstalled(hotel, best), guaranteedOptimal: explorationFinished && start.inventory.isEmpty() };
 }
@@ -81,7 +80,7 @@ function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
     let improved = best;
     for (const equipment of current.inventory.equipment()) {
       for (const bedroom of current.occupiedBedrooms().filter(occupied => isWorthTrying(equipment, occupied, current))) {
-        const candidate = Outcome.of(hotel, [...best.actions, new EquipAction({ equipment, bedroom: bedroom.id })]);
+        const candidate = best.then(new EquipAction({ equipment, bedroom: bedroom.id }));
         if (candidate.isBetterThan(improved)) improved = candidate;
       }
     }
@@ -99,11 +98,12 @@ function greedyPlacements(start: Hotel, guests: Guest[], freeBedrooms: Bedroom[]
   const placements: Action[] = [];
   const used = new Set<string>();
   for (const guest of guests) {
-    let bestSoFar = Outcome.of(start, placements);
+    const placedSoFar = Outcome.of(start, placements);
+    let bestSoFar = placedSoFar;
     let chosen: AssignAction | null = null;
     for (const bedroom of freeBedrooms.filter(candidate => !used.has(candidate.id))) {
       const placement = new AssignAction({ guest: guest.id, bedroom: bedroom.id });
-      const candidate = Outcome.of(start, [...placements, placement]);
+      const candidate = placedSoFar.then(placement);
       if (candidate.isBetterThan(bestSoFar)) {
         bestSoFar = candidate;
         chosen = placement;
@@ -122,7 +122,8 @@ function greedyPlacements(start: Hotel, guests: Guest[], freeBedrooms: Bedroom[]
  * change is counted at 10, the others at their current value.
  */
 function upperBound(partial: Hotel, remainingGuests: Guest[], remainingBedrooms: Bedroom[]): Money {
-  const mayStillChange = (bedroom: Bedroom) => remainingBedrooms.some(free => bedroom.isCrossNeighbourOf(free));
+  const remainingIds = new Set(remainingBedrooms.map(free => free.id));
+  const mayStillChange = (bedroom: Bedroom) => partial.neighboursOf(bedroom).some(neighbour => remainingIds.has(neighbour.id));
   const screamsMayChange =
     remainingGuests.some(guest => guest.isHysteric()) ||
     partial.occupiedBedrooms().some(bedroom => bedroom.guest!.isHysteric() && mayStillChange(bedroom));

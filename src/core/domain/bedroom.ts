@@ -49,17 +49,6 @@ export class Bedroom {
     this.hasStaff = state.hasStaff;
   }
 
-  /**
-   * Left, right, above and below: the cross along which effects spread.
-   *
-   * @spec satisfaction.neighbor-effects
-   */
-  isCrossNeighbourOf(other: Bedroom): boolean {
-    const besideOnSameFloor = other.floor === this.floor && Math.abs(other.position - this.position) === 1;
-    const rightAboveOrBelow = other.position === this.position && Math.abs(other.floor - this.floor) === 1;
-    return besideOnSameFloor || rightAboveOrBelow;
-  }
-
   has(equipment: Equipment): boolean {
     return this.equipment.includes(equipment);
   }
