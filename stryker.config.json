@@ -9,5 +9,6 @@
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "progress", "html"],
   "concurrency": 4,
-  "tempDirName": ".cache/stryker-tmp"
+  "tempDirName": ".cache/stryker-tmp",
+  "ignorePatterns": [".cache"]
 }
