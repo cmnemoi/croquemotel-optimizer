@@ -1,0 +1,19 @@
+stryker.config.json
+  s_05189e6ed70c71::t_0afc1b16e5c202 12-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b49b78c7d16c7f51771d0d6ea4770e7e8f96690e",
+  "prompts": {},
+  "sessions": {
+    "s_05189e6ed70c71": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc819d2d-4752-4649-863f-ac80e3ecb8fe",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Charles-Meldhine Madi Mnemoi <icdk5b4zf@relay.firefox.com>"
+    }
+  }
+}
