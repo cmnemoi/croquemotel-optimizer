@@ -1,6 +1,7 @@
 import { Bedroom } from "../../src/core/domain/bedroom.ts";
 import { Guest, type GuestTraits } from "../../src/core/domain/guest.ts";
 import { Hotel } from "../../src/core/domain/hotel.ts";
+import { Inventory } from "../../src/core/domain/inventory.ts";
 import { ResearchBonuses } from "../../src/core/domain/research.ts";
 import { Stay } from "../../src/core/domain/stay.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
@@ -42,12 +43,13 @@ export function aBedroom(id: string, position: number, guest: Guest | null = nul
   });
 }
 
-export function aHotel(bedrooms: Bedroom[], waitingGuests: Guest[] = []): Hotel {
+export function aHotel(bedrooms: Bedroom[], waitingGuests: Guest[] = [], inventory = Inventory.EMPTY): Hotel {
   return new Hotel({
     now: GameHour.of(5000 * 24 + 12),
     level: HotelLevel.of(1),
     research: new ResearchBonuses({ satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 }),
     bedrooms,
     waitingGuests,
+    inventory,
   });
 }

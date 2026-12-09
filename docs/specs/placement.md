@@ -120,6 +120,11 @@ ne se confondent donc jamais.
 - `{#snapshot.from-api}` L'adaptateur traduit `/api/hotel` en photo : famille
   et équipement en texte ou en objet, champs absents à leur valeur neutre.
   - I 🔥 : un JSON réel et anonymisé de `/api/hotel` donne la photo attendue.
+- `{#snapshot.inventory}` La photo contient l'inventaire (`items` de
+  `/api/hotel`) : le nombre d'exemplaires de chaque équipement que le plan
+  sait poser (voir `equip.greedy`). Les autres objets connus du jeu sont
+  ignorés. Un objet inconnu suit `read.unknown-data`.
+  - Z : pas de champ `items` → inventaire vide.
 
 ## Satisfaction
 
@@ -315,6 +320,20 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   détruit.
 - `{#equip.global-effect}` 🔥 Un équipement qui calme une Hystérique compte
   pour le gain de tout l'hôtel.
+- `{#equip.greedy}` Après les placements, le plan pose les équipements de
+  l'inventaire, un par un. À chaque tour, il choisit l'équipement et la
+  chambre occupée qui font le plus monter la valeur nette. Il s'arrête quand
+  plus aucune pose ne la fait monter. Les poses viennent après les placements
+  dans le plan. Le plan sait poser : Radiateur, Climatiseur, Chaîne HIFI, DJ,
+  Momie, Buffet, Buffet d'il y a un an, Ami.
+  - S : une cliente qui aime la chaleur, un Radiateur en stock → le Radiateur
+    va dans sa chambre.
+  - Z : une chambre vide ne reçoit jamais d'équipement.
+- `{#equip.cost}` Poser un équipement consomme l'objet : la valeur nette du
+  plan perd sa valeur (`item.value`, à 3 C€/jeton tant que le réglage
+  n'existe pas). Les recettes affichées ne comptent pas ce coût.
+  - B 🔥 : un Radiateur qui rapporte 4 C€ sur le séjour n'est pas posé ; un
+    Radiateur qui rapporte 14 C€ l'est.
 - `{#item.present}` Cadeau : +1 de `bonusHappy` ; Gros cadeau : +2. Refusé si
   le client a déjà `bonusHappy > 0`.
   - B 🔥 : deux cadeaux pour le même client → un seul.
@@ -385,6 +404,9 @@ rapporte à ses voisins.
   - M 🔥 : sur 200 petits hôtels aléatoires, recherche exacte = force brute.
 - `{#search.fallback}` Sinon, il lance une recherche tabou avec perturbations,
   et le plan est marqué « meilleur trouvé en X s ».
+- `{#search.equipment-not-guaranteed}` Si l'inventaire contient un
+  équipement que le plan sait poser, le plan n'est jamais marqué « optimal
+  garanti » : la pose des équipements n'est pas une recherche exacte.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
 - `{#search.budget-starts-with-search}` Le budget de temps part du début de
@@ -450,11 +472,15 @@ rapporte à ses voisins.
 - `{#panel.plan-cache}` À la réouverture du panneau sur la même page, le
   dernier plan est réutilisé si l'état de l'hôtel utile au calcul est
   identique. Le panneau affiche « retrouvé dans le cache ⚡ ».
+  - B : un équipement acheté depuis le dernier plan → nouveau calcul.
 - `{#panel.apply-label}` Le bouton dit « Appliquer cette action » pour une
   action, « Appliquer ces N actions » au-delà.
 - `{#panel.placement-label}` Chaque placement affiche uniquement le nom du
   client, la chambre et sa satisfaction prévue. Les recettes estimées sont
   affichées pour le plan complet, sans contribution financière par placement.
+- `{#panel.equip-label}` Chaque pose affiche le nom de l'objet dans le jeu,
+  la chambre, et le client de la chambre avec sa satisfaction prévue :
+  « Poser Radiateur surpuissant en chambre 101 (Alice : satisfaction 5/10) ».
 
 - `{#panel.settings}` Réglages : taux C€/jeton, budget de temps, plafond de
   déménagements. Ils sont gardés d'une visite à l'autre.

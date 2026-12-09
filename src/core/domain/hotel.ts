@@ -1,5 +1,6 @@
 import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
+import type { Inventory } from "./inventory.ts";
 import type { ResearchBonuses } from "./research.ts";
 import { GameHour } from "./values/game-hour.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
@@ -11,6 +12,7 @@ export type HotelState = {
   research: ResearchBonuses;
   bedrooms: readonly Bedroom[];
   waitingGuests: readonly Guest[];
+  inventory: Inventory;
 };
 
 /** The hotel at one instant: the aggregate every rule reads. Changing it gives a new hotel. */
@@ -20,6 +22,7 @@ export class Hotel {
   readonly research: ResearchBonuses;
   readonly bedrooms: readonly Bedroom[];
   readonly waitingGuests: readonly Guest[];
+  readonly inventory: Inventory;
 
   constructor(state: HotelState) {
     this.now = state.now;
@@ -27,6 +30,7 @@ export class Hotel {
     this.research = state.research;
     this.bedrooms = state.bedrooms;
     this.waitingGuests = state.waitingGuests;
+    this.inventory = state.inventory;
   }
 
   bedroom(bedroomId: string): Bedroom {
@@ -73,6 +77,10 @@ export class Hotel {
 
   withoutWaitingGuest(guest: Guest): Hotel {
     return this.#with({ waitingGuests: this.waitingGuests.filter(waiting => waiting.id !== guest.id) });
+  }
+
+  withInventory(inventory: Inventory): Hotel {
+    return this.#with({ inventory });
   }
 
   /** The hotel as it will be once the changes are done, in order. */

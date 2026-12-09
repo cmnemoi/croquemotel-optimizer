@@ -6,6 +6,7 @@ import { Duration } from "../../core/domain/values/duration.ts";
 import { PARCEL_CEILING } from "../../core/domain/parcel.ts";
 import {
   applyLabel,
+  equipLabel,
   NO_PARCEL_LABEL,
   parcelCeilingLabel,
   parcelLabel,
@@ -82,7 +83,7 @@ export function mountPanel(page: Document, services: PanelServices): void {
     previousPlan = plan;
     const searchLabel = plan.fromCache ? "retrouvé dans le cache ⚡" : searchTimeLabel(searchTime);
     const content: Node[] = [
-      text(page, `Recettes restantes estimées : ${plan.valueBefore.amount} C€ → ${plan.valueAfter.amount} C€`, "cmo-total"),
+      text(page, `Recettes restantes estimées : ${plan.revenueBefore.amount} C€ → ${plan.revenueAfter.amount} C€`, "cmo-total"),
       text(
         page,
         `${plan.guaranteedOptimal ? "Plan optimal garanti" : "Meilleur plan trouvé dans le temps imparti"}, ${searchLabel}.`,
@@ -134,6 +135,15 @@ export function mountPanel(page: Document, services: PanelServices): void {
 function describe(action: Action, plan: ProposedPlan, services: PanelServices): string {
   const where = `chambre ${services.roomNumber(action.bedroomId)}`;
   if (action.kind === "collect") return `Ramasser l'objet oublié en ${where}`;
+  if (action.kind === "equip") {
+    const guestId = plan.basis.after(plan.actions).bedroom(action.bedroomId).guest!.id;
+    return equipLabel({
+      equipment: action.equipment,
+      roomNumber: services.roomNumber(action.bedroomId),
+      guestName: services.guestName(guestId),
+      satisfaction: plan.predictedSatisfactions.get(guestId)!.value,
+    });
+  }
   return placementLabel({
     guestName: services.guestName(action.guestId),
     roomNumber: services.roomNumber(action.bedroomId),

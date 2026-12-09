@@ -1,5 +1,7 @@
 import type { Page } from "playwright-core";
+import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
+import { EQUIPMENT_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
 import type { Effect } from "../../../src/core/domain/values/effects.ts";
 import type {
   ApplicationView,
@@ -20,6 +22,8 @@ const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
+const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
+const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
 const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour(?: en plaçant aussi (.+), avec un autre plan)?/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
@@ -71,6 +75,10 @@ export class E2eDriver implements HotelDriver {
 
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void {
     this.#server.declareBedroom(alias, bedroom);
+  }
+
+  declareStock(equipment: Equipment, count: number): void {
+    this.#server.declareStock(equipment, count);
   }
 
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void {
@@ -225,6 +233,11 @@ export class E2eDriver implements HotelDriver {
     if (!number) throw new Error(`Unreadable step: ${step}`);
     const room = this.#server.bedroomAliasNumbered(Number(number[1]));
     if (step.startsWith("Ramasser")) return { kind: "collect", room };
+    const installation = INSTALLATION.exec(step);
+    if (installation) {
+      predictedSatisfactions.set(installation[2]!, Number(installation[3]));
+      return { kind: "equip", equipment: EQUIPMENT_NAMED[installation[1]!]!, room };
+    }
     const placement = PLACEMENT.exec(step);
     if (!placement) throw new Error(`Unreadable step: ${step}`);
     predictedSatisfactions.set(placement[1]!, Number(placement[2]));

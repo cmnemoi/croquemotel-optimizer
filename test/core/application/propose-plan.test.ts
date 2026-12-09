@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { proposePlan } from "../../../src/core/application/propose-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
 import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
 import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
@@ -31,6 +32,17 @@ test("the plan is reused when time advances without changing the hotel for plann
   assert.strictEqual(second.basis, later);
 });
 
+/** @spec panel.plan-cache @spec snapshot.inventory */
+test("a radiator bought since the last plan triggers a new plan", async () => {
+  const hotel = aHotel([aBedroom("A", 0, aGuest("Alice", { stay: Stay.lodgedUntil(GameHour.of(5002 * 24)) }))]);
+  const first = await proposePlan(new InMemoryHotelGateway(hotel), unlimited);
+  const afterShopping = hotel.withInventory(Inventory.of({ radiator: 1 }));
+
+  const second = await proposePlan(new InMemoryHotelGateway(afterShopping), unlimited, first);
+
+  assert.equal(second.fromCache, false);
+});
+
 /** @spec panel.plan-cache */
 test("a new guest triggers a new plan", async () => {
   const gateway = new InMemoryHotelGateway(aHotel([aBedroom("A", 0)]));
@@ -53,7 +65,7 @@ test("the same guest with one fewer payment left triggers a new plan", async () 
   const second = await proposePlan(new InMemoryHotelGateway(later), unlimited, first);
 
   assert.equal(second.fromCache, false);
-  assert.ok(first.valueAfter.isGreaterThan(second.valueAfter));
+  assert.ok(first.revenueAfter.isGreaterThan(second.revenueAfter));
 });
 
 /** @spec panel.plan-cache */

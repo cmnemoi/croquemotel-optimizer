@@ -1,3 +1,4 @@
+import type { Equipment } from "./equipment.ts";
 import type { Hotel } from "./hotel.ts";
 
 /** Pick up the item a departed guest left behind, which frees the bedroom. */
@@ -41,4 +42,26 @@ export class AssignAction {
   }
 }
 
-export type Action = CollectAction | AssignAction;
+/** Install a piece of equipment from the inventory in a bedroom; it stays there for good. */
+export class EquipAction {
+  readonly kind = "equip";
+  readonly equipment: Equipment;
+  readonly bedroomId: string;
+
+  constructor(installation: { equipment: Equipment; bedroom: string }) {
+    this.equipment = installation.equipment;
+    this.bedroomId = installation.bedroom;
+  }
+
+  /** @spec plan.ordered @spec equip.from-inventory */
+  appliedTo(hotel: Hotel): Hotel {
+    const equipped = hotel.bedroom(this.bedroomId).withEquipment(this.equipment);
+    return hotel.withInventory(hotel.inventory.withoutOne(this.equipment)).withBedroom(equipped);
+  }
+
+  describe(): string {
+    return `equip ${this.equipment} ${this.bedroomId}`;
+  }
+}
+
+export type Action = CollectAction | AssignAction | EquipAction;

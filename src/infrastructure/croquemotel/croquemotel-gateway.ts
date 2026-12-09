@@ -3,6 +3,7 @@ import { Bedroom } from "../../core/domain/bedroom.ts";
 import type { Equipment } from "../../core/domain/equipment.ts";
 import { Guest, type GuestFamily } from "../../core/domain/guest.ts";
 import { Hotel } from "../../core/domain/hotel.ts";
+import { Inventory } from "../../core/domain/inventory.ts";
 import type { Action } from "../../core/domain/plan.ts";
 import { ResearchBonuses } from "../../core/domain/research.ts";
 import { Stay } from "../../core/domain/stay.ts";
@@ -52,6 +53,24 @@ export const EQUIPMENT: Readonly<Record<string, Equipment>> = {
   laby_cupboard: "cupboard",
 };
 
+/** Items that are not equipment: the inventory may hold them, the plan does not use them yet. */
+const OTHER_ITEMS: ReadonlySet<string> = new Set([
+  "present",
+  "present_xl",
+  "repair",
+  "money",
+  "randpaint",
+  "randbottom",
+  "randtexture",
+  "randdeco",
+  "randpaintwarm",
+  "randpaintcool",
+  "research",
+  "research_gold",
+]);
+
+export const GAME_EQUIPMENT_NAMES = Object.fromEntries(Object.entries(EQUIPMENT).map(([gameName, equipment]) => [equipment, gameName])) as Record<Equipment, string>;
+
 /** Reads and changes the hotel through the game's own HTTP API, with the player's session. */
 export class CroquemotelGateway implements HotelGateway {
   readonly #http: Http;
@@ -91,6 +110,7 @@ export class CroquemotelGateway implements HotelGateway {
       }),
       bedrooms,
       waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
+      inventory: inventoryFrom(game.items ?? {}),
     });
     const figures = game.floors.flatMap(floor =>
       floor.rooms.flatMap(room =>
@@ -127,11 +147,12 @@ export class CroquemotelGateway implements HotelGateway {
 
   /** @spec apply.sequential @spec apply.stop-on-failure */
   async execute(action: Action): Promise<void> {
-    if (action.kind === "collect") {
-      await this.#send("/api/lost-objects/collect", { roomId: Number(action.bedroomId) });
-    } else {
-      await this.#send("/api/guest/assign", { guestId: Number(action.guestId), roomId: Number(action.bedroomId) });
+    const roomId = Number(action.bedroomId);
+    if (action.kind === "collect") return this.#send("POST", "/api/lost-objects/collect", { roomId });
+    if (action.kind === "equip") {
+      return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "equip", equipment: GAME_EQUIPMENT_NAMES[action.equipment] });
     }
+    return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
   }
 
   async #read(path: string): Promise<unknown> {
@@ -140,8 +161,8 @@ export class CroquemotelGateway implements HotelGateway {
     return response.json();
   }
 
-  async #send(path: string, body: unknown): Promise<void> {
-    const response = await this.#http(path, { method: "POST", body: JSON.stringify(body) });
+  async #send(method: "POST" | "PATCH", path: string, body: unknown): Promise<void> {
+    const response = await this.#http(path, { method, body: JSON.stringify(body) });
     if (!response.ok) throw new Error(await reasonOf(response));
   }
 }
@@ -213,6 +234,17 @@ function equipmentFrom(equipment: GameEquipment | undefined): Equipment[] {
   const known = EQUIPMENT[name];
   if (!known) throw new Error(`Unknown equipment: ${name}`);
   return [known];
+}
+
+/** @spec snapshot.inventory @spec read.unknown-data */
+function inventoryFrom(items: Record<string, number>): Inventory {
+  const copies: Partial<Record<Equipment, number>> = {};
+  for (const [name, count] of Object.entries(items)) {
+    const equipment = EQUIPMENT[name];
+    if (equipment) copies[equipment] = count;
+    else if (!OTHER_ITEMS.has(name)) throw new Error(`Unknown item: ${name}`);
+  }
+  return Inventory.of(copies);
 }
 
 async function reasonOf(response: HttpResponse): Promise<string> {

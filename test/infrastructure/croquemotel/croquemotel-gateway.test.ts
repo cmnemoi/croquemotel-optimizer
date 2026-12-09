@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
-import { AssignAction, CollectAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, CollectAction, EquipAction } from "../../../src/core/domain/plan.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import { FakeGameServer } from "./fake-game-server.ts";
 
@@ -19,8 +19,9 @@ function serverWith(hotel: unknown, research: unknown = {}): FakeGameServer {
 }
 
 /** A small hotel in the game's own format, with one bedroom per override. */
-function gameHotel(overrides: { rooms?: unknown[]; waitingList?: unknown[]; staffs?: unknown[]; level?: number } = {}) {
+function gameHotel(overrides: { rooms?: unknown[]; waitingList?: unknown[]; staffs?: unknown[]; level?: number; items?: Record<string, number> } = {}) {
   return {
+    items: overrides.items,
     level: overrides.level ?? 2,
     gameTime: { totalHours: NOW_HOURS, serverTime: SERVER_TIME, hourMs: HOUR_MS },
     staffs: overrides.staffs ?? [],
@@ -181,6 +182,38 @@ test("an unknown equipment is refused instead of ignored", async () => {
   const hotel = gameHotel({ rooms: [gameBedroom(10, { equipment1: "jetpack" })] });
 
   await assert.rejects(new CroquemotelGateway(serverWith(hotel).http).snapshot(), /Unknown equipment: jetpack/);
+});
+
+/** @spec snapshot.inventory */
+test("the inventory keeps the equipment the plan can place, under the domain's names", async () => {
+  const hotel = gameHotel({ items: { radiator: 2, hifi_system: 1, stink_bomb: 0, wallet: 3, present: 4, randdeco: 1 } });
+
+  const { inventory } = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
+
+  assert.deepEqual(inventory.copies, { hifi: 1, radiator: 2 });
+});
+
+/** @spec snapshot.inventory */
+test("a hotel without an inventory has an empty one", async () => {
+  const { inventory } = await new CroquemotelGateway(serverWith(gameHotel()).http).snapshot();
+
+  assert.equal(inventory.isEmpty(), true);
+});
+
+/** @spec read.unknown-data @spec snapshot.inventory */
+test("an unknown item in the inventory is refused instead of ignored", async () => {
+  const hotel = gameHotel({ items: { jetpack: 1 } });
+
+  await assert.rejects(new CroquemotelGateway(serverWith(hotel).http).snapshot(), /Unknown item: jetpack/);
+});
+
+/** @spec equip.greedy @spec apply.sequential */
+test("installing equipment uses the game's own request and name", async () => {
+  const server = new FakeGameServer().replies("PATCH", "/api/hotel/build/room", { status: 200, body: {} });
+
+  await new CroquemotelGateway(server.http).execute(new EquipAction({ equipment: "mummy", bedroom: "12" }));
+
+  assert.deepEqual(server.requests, [{ method: "PATCH", path: "/api/hotel/build/room", body: { room: 12, type: "equip", equipment: "stink_bomb" } }]);
 });
 
 /** @spec apply.sequential */

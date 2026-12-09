@@ -38,6 +38,8 @@ export type GameHotel = {
   gameTime: { totalHours: number; serverTime: number; hourMs: number };
   staffs?: Array<{ room?: { id: number } | null }>;
   waitingList?: GameGuest[];
+  /** Copies in stock, by item name; only the owner sees it. */
+  items?: Record<string, number>;
   floors: Array<{ level: number; rooms: GameRoom[] }>;
 };
 

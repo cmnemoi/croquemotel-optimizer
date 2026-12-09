@@ -1,4 +1,5 @@
 import type { HotelGateway } from "../../../src/core/application/hotel-gateway.ts";
+import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { Guest } from "../../../src/core/domain/guest.ts";
 import type { Hotel } from "../../../src/core/domain/hotel.ts";
 import type { Action } from "../../../src/core/domain/plan.ts";
@@ -41,6 +42,8 @@ export class InMemoryHotelGateway implements HotelGateway {
     if (action.kind === "collect") {
       if (!bedroom.forgottenItem) throw new Error("Rien à ramasser ici");
       this.#replaceBedroom(bedroom.withoutForgottenItem());
+    } else if (action.kind === "equip") {
+      this.#equip(bedroom, action.equipment);
     } else {
       const guest = this.#hotel.waitingGuests.find(waiting => waiting.id === action.guestId);
       if (!guest) throw new Error("Client introuvable");
@@ -55,6 +58,16 @@ export class InMemoryHotelGateway implements HotelGateway {
       this.#replaceBedroom(bedroom.withGuest(guest));
     }
     this.executed.push(action);
+  }
+
+  /** The server's `equipRoom`, in its order of refusals. */
+  #equip(bedroom: Hotel["bedrooms"][number], equipment: Equipment): void {
+    if (bedroom.constructionEnd !== null && bedroom.constructionEnd.hours > this.#hotel.now.hours) throw new Error("Cette chambre est en travaux");
+    if ((this.#hotel.inventory.copies[equipment] ?? 0) <= 0) throw new Error("Il ne vous en reste plus");
+    if (bedroom.equipment.includes(equipment)) throw new Error("Cet équipement est déjà installé");
+    if (bedroom.equipment.length >= 2) throw new Error("Trop d'équipements dans cette chambre");
+    this.#hotel = this.#hotel.withInventory(this.#hotel.inventory.withoutOne(equipment));
+    this.#replaceBedroom(bedroom.withEquipment(equipment));
   }
 
   #replaceBedroom(replacement: Hotel["bedrooms"][number]): void {

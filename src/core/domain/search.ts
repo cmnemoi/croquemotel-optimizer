@@ -1,9 +1,10 @@
 import type { Bedroom } from "./bedroom.ts";
+import { effectsEmittedBy, type Equipment } from "./equipment.ts";
 import { paymentOf } from "./gain.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
-import { AssignAction, CollectAction, type Action } from "./plan.ts";
+import { AssignAction, CollectAction, EquipAction, type Action } from "./plan.ts";
 import { satisfactionsIn } from "./satisfaction.ts";
 import { Money } from "./values/money.ts";
 import { Satisfaction } from "./values/satisfaction.ts";
@@ -22,6 +23,7 @@ export type SearchResult = { best: Outcome; guaranteedOptimal: boolean };
  * @spec collect.always
  * @spec assign.from-queue
  * @spec assign.unplaced-worth-nothing
+ * @spec search.equipment-not-guaranteed
  */
 export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean): SearchResult {
   const collects: Action[] = hotel.bedroomsWithForgottenItems().map(bedroom => new CollectAction(bedroom.id));
@@ -59,7 +61,37 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean): Search
   };
   explore(0, [], new Set());
 
-  return { best, guaranteedOptimal: explorationFinished };
+  return { best: withEquipmentInstalled(hotel, best), guaranteedOptimal: explorationFinished && start.inventory.isEmpty() };
+}
+
+/**
+ * Installs, one at a time, the equipment and bedroom that raise the net value
+ * most, until none does. Equipment only acts on the guest of its own bedroom,
+ * so a guest who cares about none of its effects is not worth trying.
+ *
+ * @spec equip.greedy
+ * @spec equip.global-effect
+ * @spec equip.never-remove
+ */
+function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
+  let best = placed;
+  for (;;) {
+    const current = hotel.after(best.actions);
+    let improved = best;
+    for (const equipment of current.inventory.equipment()) {
+      for (const bedroom of current.occupiedBedrooms().filter(occupied => isWorthTrying(equipment, occupied, current))) {
+        const candidate = Outcome.of(hotel, [...best.actions, new EquipAction({ equipment, bedroom: bedroom.id })]);
+        if (candidate.isBetterThan(improved)) improved = candidate;
+      }
+    }
+    if (improved === best) return best;
+    best = improved;
+  }
+}
+
+function isWorthTrying(equipment: Equipment, bedroom: Bedroom, hotel: Hotel): boolean {
+  const caresAboutIt = effectsEmittedBy(equipment).list().some(effect => bedroom.guest!.caresAbout(effect));
+  return caresAboutIt && bedroom.acceptsEquipmentAt(equipment, hotel.now);
 }
 
 /** Each guest in turn takes the bedroom that helps the hotel most, or stays waiting. */

@@ -1,7 +1,7 @@
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { GuestFamily } from "../../../src/core/domain/guest.ts";
 import type { Effect } from "../../../src/core/domain/values/effects.ts";
-import { EQUIPMENT, FAMILIES } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
+import { FAMILIES, GAME_EQUIPMENT_NAMES } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 
 const EFFECT_BITS: Readonly<Record<Effect, number>> = {
   neighborhood: 1,
@@ -12,7 +12,6 @@ const EFFECT_BITS: Readonly<Record<Effect, number>> = {
   food: 32,
 };
 const GAME_TYPE = Object.fromEntries(Object.entries(FAMILIES).map(([gameType, family]) => [family, gameType])) as Record<GuestFamily, string>;
-const GAME_EQUIPMENT = Object.fromEntries(Object.entries(EQUIPMENT).map(([gameName, equipment]) => [equipment, gameName])) as Record<Equipment, string>;
 
 /** The game's own encodings, for writing a hotel straight into the sandbox's database. */
 export function gameMask(effects: readonly Effect[]): number {
@@ -24,7 +23,7 @@ export function gameType(family: GuestFamily): string {
 }
 
 export function gameEquipment(equipment: Equipment | undefined): string | null {
-  return equipment ? GAME_EQUIPMENT[equipment] : null;
+  return equipment ? GAME_EQUIPMENT_NAMES[equipment] : null;
 }
 
 const TALENT_IDS = { bombMastery: "specBomb", deafFishMastery: "specAqua", plantMastery: "specVegetal" } as const;

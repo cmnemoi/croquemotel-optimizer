@@ -3,6 +3,7 @@ import { Guest } from "../../src/core/domain/guest.ts";
 import type { Equipment } from "../../src/core/domain/equipment.ts";
 import type { GuestFamily } from "../../src/core/domain/guest.ts";
 import { Hotel } from "../../src/core/domain/hotel.ts";
+import { Inventory } from "../../src/core/domain/inventory.ts";
 import { ResearchBonuses } from "../../src/core/domain/research.ts";
 import { Stay } from "../../src/core/domain/stay.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
@@ -69,6 +70,7 @@ export function randomSmallHotel(random: () => number): Hotel {
   }
   const waitingCount = Math.floor(random() * 4);
   return new Hotel({
+    inventory: Inventory.EMPTY,
     now: GameHour.of(NOON_OF_DAY_5000),
     level: HotelLevel.of(1 + Math.floor(random() * 5)),
     research: new ResearchBonuses({ satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 }),

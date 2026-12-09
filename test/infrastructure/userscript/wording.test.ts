@@ -4,12 +4,21 @@ import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import {
   applyLabel,
+  equipLabel,
   parcelCeilingLabel,
   parcelLabel,
   parcelsWaitingLabel,
   placementLabel,
   searchTimeLabel,
 } from "../../../src/infrastructure/userscript/wording.ts";
+
+/** @spec panel.equip-label */
+test("an installation names the item as the game does, and the guest it helps", () => {
+  assert.equal(
+    equipLabel({ equipment: "radiator", roomNumber: 101, guestName: "Alice", satisfaction: 5 }),
+    "Poser Radiateur surpuissant en chambre 101 (Alice : satisfaction 5/10)",
+  );
+});
 
 /** @spec panel.apply-label */
 test("one action is offered in the singular", () => {

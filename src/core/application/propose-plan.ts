@@ -13,8 +13,8 @@ export type ProposedPlan = {
   fromCache: boolean;
   actions: readonly Action[];
   guaranteedOptimal: boolean;
-  valueBefore: Money;
-  valueAfter: Money;
+  revenueBefore: Money;
+  revenueAfter: Money;
   predictedSatisfactions: ReadonlyMap<string, Satisfaction>;
   /** The parcel a friend should send; when it lets waiting guests in, it needs another plan, which this one does not count on. */
   bestParcel: ParcelSuggestion | null;
@@ -38,8 +38,8 @@ export async function proposePlan(
     fromCache: false,
     actions: best.actions,
     guaranteedOptimal,
-    valueBefore: Outcome.of(hotel, []).value,
-    valueAfter: best.value,
+    revenueBefore: Outcome.of(hotel, []).revenue,
+    revenueAfter: best.revenue,
     predictedSatisfactions: best.satisfactions,
     bestParcel: idealParcel(hotel, best, search.isOutOfTime),
     parcelsWaiting: parcelsWaitingIn(hotel.after(best.actions)),

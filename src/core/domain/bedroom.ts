@@ -21,6 +21,7 @@ export type BedroomState = {
 };
 
 const LAST_HOTEL_LEVEL_WHERE_LEVEL_2_IS_LUXURY = 3;
+const EQUIPMENT_SLOTS = 2;
 
 export class Bedroom {
   readonly id: string;
@@ -79,8 +80,22 @@ export class Bedroom {
    * @spec room.damaged-accepts
    */
   acceptsGuestAt(now: GameHour): boolean {
-    const underConstruction = this.constructionEnd !== null && this.constructionEnd.isAfter(now);
-    return !this.guest && !underConstruction && !this.forgottenItem && !this.hasStaff;
+    return !this.guest && !this.#isUnderConstructionAt(now) && !this.forgottenItem && !this.hasStaff;
+  }
+
+  /**
+   * The server's `equipRoom` checks.
+   *
+   * @spec equip.slots
+   * @spec equip.no-duplicate
+   * @spec equip.not-under-construction
+   */
+  acceptsEquipmentAt(equipment: Equipment, now: GameHour): boolean {
+    return this.equipment.length < EQUIPMENT_SLOTS && !this.has(equipment) && !this.#isUnderConstructionAt(now);
+  }
+
+  #isUnderConstructionAt(now: GameHour): boolean {
+    return this.constructionEnd !== null && this.constructionEnd.isAfter(now);
   }
 
   /** @spec satisfaction.vip-luxury */
@@ -91,6 +106,10 @@ export class Bedroom {
 
   withGuest(guest: Guest | null): Bedroom {
     return new Bedroom({ ...this, guest });
+  }
+
+  withEquipment(equipment: Equipment): Bedroom {
+    return new Bedroom({ ...this, equipment: [...this.equipment, equipment] });
   }
 
   withoutForgottenItem(): Bedroom {

@@ -1,5 +1,5 @@
 import type { Stay } from "./stay.ts";
-import type { Effects } from "./values/effects.ts";
+import type { Effect, Effects } from "./values/effects.ts";
 import type { GameHour } from "./values/game-hour.ts";
 import { Integer } from "./values/number-sets.ts";
 
@@ -65,6 +65,11 @@ export class Guest {
     this.bonus = COUNTS.require(traits.bonus, "A bonus");
     this.troubles = COUNTS.require(traits.troubles, "A count of troubles");
     this.movePenalty = MOVE_PENALTIES.require(traits.movePenalty, "A move penalty");
+  }
+
+  /** Whether this effect, present or absent, changes what the guest feels. */
+  caresAbout(effect: Effect): boolean {
+    return this.likes.has(effect) || this.dislikes.has(effect);
   }
 
   isGhost(): boolean {

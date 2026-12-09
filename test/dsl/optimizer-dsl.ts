@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import type { ApplicationView, HotelDriver, ParcelView, PlanView } from "./hotel-driver.ts";
+import type { Equipment } from "../../src/core/domain/equipment.ts";
+import type { ApplicationView, HotelDriver, ParcelView, PlannedAction, PlanView } from "./hotel-driver.ts";
 
 /** Business language for asking a plan and checking it. */
 export class OptimizerDsl {
@@ -25,7 +26,7 @@ export class OptimizerDsl {
   }
 
   async thenPlanValueBeforeIs(expected: number): Promise<void> {
-    assert.equal(this.#proposed().valueBefore, expected, "net value of the hotel before the plan, in C€");
+    assert.equal(this.#proposed().valueBefore, expected, "revenue left before the plan, in C€");
   }
 
   async thenGapIsShownFor(guest: string, gap: { figure: "satisfaction" | "gain"; server: number; computed: number }): Promise<void> {
@@ -91,6 +92,24 @@ export class OptimizerDsl {
     assert.equal(this.#proposed().guaranteedOptimal, true, "the plan should be guaranteed optimal");
   }
 
+  async thenPlanIs(actions: PlannedAction[]): Promise<void> {
+    assert.deepEqual(this.#proposed().actions, actions, "the plan's actions, in order");
+  }
+
+  async thenPlanIsNotGuaranteedOptimal(): Promise<void> {
+    assert.equal(this.#proposed().guaranteedOptimal, false, "the plan should not claim to be guaranteed optimal");
+  }
+
+  async thenPlanEquips(room: string, equipment: Equipment[]): Promise<void> {
+    const placed = this.#proposed().actions.flatMap(action => (action.kind === "equip" && action.room === room ? [action.equipment] : []));
+    assert.deepEqual(placed, equipment, `equipment the plan places in ${room}`);
+  }
+
+  async thenPlanEquipsNothing(): Promise<void> {
+    const equips = this.#proposed().actions.filter(action => action.kind === "equip");
+    assert.deepEqual(equips, [], "the plan should place no equipment");
+  }
+
   async thenPlanPlaces(guest: string, room: string): Promise<void> {
     const placement = this.#proposed().actions.find(action => action.kind === "assign" && action.guest === guest);
     assert.deepEqual(placement, { kind: "assign", guest, room }, `${guest} should be placed in ${room}`);
@@ -106,7 +125,7 @@ export class OptimizerDsl {
   }
 
   async thenPlanValueIs(expected: number): Promise<void> {
-    assert.equal(this.#proposed().valueAfter, expected, "net value of the hotel after the plan, in C€");
+    assert.equal(this.#proposed().valueAfter, expected, "revenue left after the plan, in C€");
   }
 
   async thenPredictedSatisfactionIs(guest: string, expected: number): Promise<void> {

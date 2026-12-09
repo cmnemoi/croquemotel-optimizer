@@ -1,6 +1,7 @@
+import { valueOf } from "./equipment.ts";
 import { paymentOf } from "./gain.ts";
 import type { Hotel } from "./hotel.ts";
-import type { Action } from "./plan.ts";
+import { EquipAction, type Action } from "./plan.ts";
 import { satisfactionsIn } from "./satisfaction.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
@@ -8,30 +9,35 @@ import type { Satisfaction } from "./values/satisfaction.ts";
 /** What a list of actions leads to, and everything needed to rank it. */
 export class Outcome {
   readonly actions: readonly Action[];
+  /** What the guests will pay until they leave: what the player expects to cash. */
+  readonly revenue: Money;
+  /** The revenue, less the items the plan uses up: what ranks plans. */
   readonly value: Money;
   readonly guestsAtTen: number;
   readonly satisfactions: ReadonlyMap<string, Satisfaction>;
 
-  private constructor(outcome: Pick<Outcome, "actions" | "value" | "guestsAtTen" | "satisfactions">) {
+  private constructor(outcome: Pick<Outcome, "actions" | "revenue" | "value" | "guestsAtTen" | "satisfactions">) {
     this.actions = outcome.actions;
+    this.revenue = outcome.revenue;
     this.value = outcome.value;
     this.guestsAtTen = outcome.guestsAtTen;
     this.satisfactions = outcome.satisfactions;
   }
 
-  /** @spec objective.net-value */
+  /** @spec objective.net-value @spec equip.cost */
   static of(hotel: Hotel, actions: readonly Action[]): Outcome {
     const after = hotel.after(actions);
     const satisfactions = satisfactionsIn(after);
-    const value = Money.sum(
+    const revenue = Money.sum(
       after.occupiedBedrooms().map(bedroom => {
         const guest = bedroom.guest!;
         const payment = paymentOf(guest, bedroom, satisfactions.get(guest.id)!, after.research);
         return payment.times(guest.paymentsLeftAt(after.now));
       }),
     );
+    const usedUp = Money.sum(actions.flatMap(action => (action instanceof EquipAction ? [valueOf(action.equipment)] : [])));
     const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
-    return new Outcome({ actions, value, guestsAtTen, satisfactions });
+    return new Outcome({ actions, revenue, value: revenue.minus(usedUp), guestsAtTen, satisfactions });
   }
 
   /**

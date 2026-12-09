@@ -1,3 +1,4 @@
+import type { Equipment } from "../../core/domain/equipment.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import type { Effect } from "../../core/domain/values/effects.ts";
 import type { Money } from "../../core/domain/values/money.ts";
@@ -42,6 +43,28 @@ export function placementLabel(placement: {
   satisfaction: number;
 }): string {
   return `Placer ${placement.guestName} en chambre ${placement.roomNumber} (satisfaction ${placement.satisfaction}/10)`;
+}
+
+/** The names the game shows: `ITEM_NAMES` of the remake. */
+export const EQUIPMENT_NAMES: Readonly<Record<Equipment, string>> = {
+  radiator: "Radiateur surpuissant",
+  humidifier: "Climatiseur déréglé",
+  hifi: "Chaîne HIFI",
+  dj: "Rockeur sur le retour",
+  mummy: "Momie dans le placard",
+  buffet: "Buffet à volonté",
+  oldBuffet: "Buffet d'il y a un an",
+  friend: "Nounours en p'luche",
+  isolation: "Caisson d'isolation",
+  mattress: "Matelalala",
+  fireworks: "Feux d'artifice",
+  diamondBed: "Lit de diamants",
+  cupboard: "Armoire labyrinthique",
+};
+
+/** @spec panel.equip-label */
+export function equipLabel(installation: { equipment: Equipment; roomNumber: number; guestName: string; satisfaction: number }): string {
+  return `Poser ${EQUIPMENT_NAMES[installation.equipment]} en chambre ${installation.roomNumber} (${installation.guestName} : satisfaction ${installation.satisfaction}/10)`;
 }
 
 /** @spec parcel.best-suggestion @spec parcel.unlocks-waiting */

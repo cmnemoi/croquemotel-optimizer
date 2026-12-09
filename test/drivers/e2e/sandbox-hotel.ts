@@ -1,4 +1,5 @@
 import pg from "pg";
+import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
 import type { Http } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import type { GameHotel } from "../../../src/infrastructure/croquemotel/game-format.ts";
@@ -34,6 +35,7 @@ type Declared = {
 export class SandboxHotel {
   readonly #declared: Declared = { bedrooms: new Map(), lodged: new Map(), waiting: new Map() };
   #level = 1;
+  readonly #stock: Record<string, number> = {};
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
   #nextId = 1000;
   #written = false;
@@ -65,6 +67,10 @@ export class SandboxHotel {
 
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void {
     this.#declared.bedrooms.set(alias, { ...bedroom, id: this.#nextId++ });
+  }
+
+  declareStock(equipment: Equipment, count: number): void {
+    this.#stock[gameEquipment(equipment)!] = count;
   }
 
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void {
@@ -164,10 +170,10 @@ export class SandboxHotel {
     // which raises the hotel by one level in the middle of a scenario.
     const thisWeeksMonday = today - weekdayOf(today);
     await client.query(
-      `UPDATE hotel SET level = $2, items = '{}', "pendingCampaigns" = '[]', "gameLog" = '[]',
+      `UPDATE hotel SET level = $2, items = $8, "pendingCampaigns" = '[]', "gameLog" = '[]',
         "lastWakeUpDay" = $3, "lastMidnightDay" = $3, "lastTaxDay" = $7, "nextEventHours" = $4,
         "lastClientAt" = $5, "lastSeenAt" = $5, "nextSpawnAt" = $6 WHERE id = $1`,
-      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS), thisWeeksMonday],
+      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS), thisWeeksMonday, JSON.stringify(this.#stock)],
     );
   }
 

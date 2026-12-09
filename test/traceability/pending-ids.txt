@@ -17,12 +17,6 @@ move.sets-penalty
 move.staff-follows
 move.cap
 move.worth-for-neighbors
-equip.slots
-equip.no-duplicate
-equip.not-under-construction
-equip.from-inventory
-equip.never-remove
-equip.global-effect
 item.present
 item.mattress
 item.fireworks

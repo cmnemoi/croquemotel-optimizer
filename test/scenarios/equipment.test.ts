@@ -1,0 +1,144 @@
+import { scenarioTest } from "../dsl/scenario.ts";
+
+/** @spec equip.greedy @spec equip.cost @spec snapshot.inventory */
+scenarioTest("a radiator in stock goes to the guest who likes heat", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("A", ["radiator"]);
+  await optimizer.thenPredictedSatisfactionIs("Alice", 5);
+  await optimizer.thenPlanValueIs(30);
+});
+
+/** @spec equip.from-inventory */
+scenarioTest("with an empty inventory, the plan places no equipment", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquipsNothing();
+});
+
+/** @spec equip.greedy */
+scenarioTest("an empty bedroom never gets equipment", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquipsNothing();
+});
+
+/** @spec equip.greedy @spec plan.ordered */
+scenarioTest("equipment is installed after the guest is placed", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Bob", { likes: ["heat"], bonus: 3 });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanIs([
+    { kind: "assign", guest: "Bob", room: "A" },
+    { kind: "equip", equipment: "radiator", room: "A" },
+  ]);
+  await optimizer.thenPredictedSatisfactionIs("Bob", 8);
+});
+
+/** @spec equip.cost */
+scenarioTest("a radiator that brings 4 C€ over the stay stays in stock", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], troubles: 4 });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquipsNothing();
+});
+
+/** @spec equip.cost */
+scenarioTest("a radiator that brings 14 C€ over the stay is installed, and the revenue shown does not count its cost", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], troubles: 2 });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("A", ["radiator"]);
+  await optimizer.thenPlanValueIs(14);
+});
+
+/** @spec equip.no-duplicate */
+scenarioTest("a bedroom never gets the same equipment twice", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasInStock("radiator", 2);
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("A", ["radiator"]);
+});
+
+/** @spec equip.slots @spec equip.never-remove */
+scenarioTest("a bedroom with both slots taken keeps its equipment", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["radiator", "humidifier"] });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["noise"] });
+  hotel.hasInStock("hifi");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquipsNothing();
+});
+
+/** @spec equip.not-under-construction */
+scenarioTest("a bedroom under construction gets no equipment", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0, constructionEndsInHours: 5 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquipsNothing();
+});
+
+/** @spec equip.global-effect */
+scenarioTest("the radiator calms a hysteric rather than pleasing a guest who would gain more alone", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("H", { floor: 1, position: 0 });
+  hotel.hasBedroom("C", { floor: 3, position: 0 });
+  hotel.hasLodgedGuest("Helga", { room: "H", family: "hysteric", likes: ["heat"] });
+  hotel.hasLodgedGuest("Carl", { room: "C", likes: ["heat"], bonus: 5 });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("H", ["radiator"]);
+  await optimizer.thenPredictedSatisfactionIs("Helga", 5);
+  await optimizer.thenPlanValueIs(60);
+});
+
+/** @spec search.equipment-not-guaranteed */
+scenarioTest("with equipment in stock, the plan is never guaranteed optimal", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanIsNotGuaranteedOptimal();
+});
+
+/** @spec equip.greedy @spec apply.sequential */
+scenarioTest("applying the plan installs the equipment in the game", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+  await optimizer.appliesPlan();
+
+  await optimizer.thenApplicationSucceeded();
+  await hotel.thenSatisfactionIs("Alice", 5);
+});

@@ -31,7 +31,10 @@ export type GuestDeclaration = GuestTraits & { room: string; leavesAfterNights: 
 
 export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 
-export type PlannedAction = { kind: "collect"; room: string } | { kind: "assign"; guest: string; room: string };
+export type PlannedAction =
+  | { kind: "collect"; room: string }
+  | { kind: "assign"; guest: string; room: string }
+  | { kind: "equip"; equipment: Equipment; room: string };
 
 /** A proposed plan, in business terms. */
 export type ParcelView = {
@@ -74,6 +77,7 @@ export interface HotelDriver {
   declareHotelLevel(level: number): void;
   declareResearch(research: ResearchLevels): void;
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void;
+  declareStock(equipment: Equipment, count: number): void;
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void;
   declareWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void;
   satisfactionOf(guestAlias: string): Promise<number>;

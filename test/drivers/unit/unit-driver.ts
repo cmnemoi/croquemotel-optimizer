@@ -2,6 +2,8 @@ import { assessHotel } from "../../../src/core/application/assess-hotel.ts";
 import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
+import type { Equipment } from "../../../src/core/domain/equipment.ts";
+import { Inventory } from "../../../src/core/domain/inventory.ts";
 import type { Action } from "../../../src/core/domain/plan.ts";
 import { Guest } from "../../../src/core/domain/guest.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
@@ -32,6 +34,7 @@ const CHECKOUT_HOUR = 10;
 export class UnitDriver implements HotelDriver {
   readonly #bedrooms = new Map<string, Bedroom>();
   readonly #waitingGuests: Guest[] = [];
+  readonly #stock: Partial<Record<Equipment, number>> = {};
   #now = NOON.day * HOURS_PER_DAY + NOON.hour;
   #level = 1;
   #research: ResearchLevels = NO_RESEARCH;
@@ -64,6 +67,10 @@ export class UnitDriver implements HotelDriver {
       forgottenItem: bedroom.forgottenItem,
       hasStaff: bedroom.staffInside,
     }));
+  }
+
+  declareStock(equipment: Equipment, count: number): void {
+    this.#stock[equipment] = count;
   }
 
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void {
@@ -140,6 +147,7 @@ export class UnitDriver implements HotelDriver {
       research: new ResearchBonuses(this.#research),
       bedrooms: [...this.#bedrooms.values()],
       waitingGuests: [...this.#waitingGuests],
+      inventory: Inventory.of(this.#stock),
     });
   }
 }
@@ -148,8 +156,8 @@ function planView(plan: ProposedPlan): PlanView {
     return {
       actions: plan.actions.map(plannedAction),
       guaranteedOptimal: plan.guaranteedOptimal,
-      valueBefore: plan.valueBefore.amount,
-      valueAfter: plan.valueAfter.amount,
+      valueBefore: plan.revenueBefore.amount,
+      valueAfter: plan.revenueAfter.amount,
       gaps: [],
       predictedSatisfactions: new Map([...plan.predictedSatisfactions].map(([guest, satisfaction]) => [guest, satisfaction.value])),
       bestParcel: plan.bestParcel && {
@@ -165,9 +173,9 @@ function planView(plan: ProposedPlan): PlanView {
 }
 
 function plannedAction(action: Action): PlannedAction {
-  return action.kind === "collect"
-    ? { kind: "collect", room: action.bedroomId }
-    : { kind: "assign", guest: action.guestId, room: action.bedroomId };
+  if (action.kind === "collect") return { kind: "collect", room: action.bedroomId };
+  if (action.kind === "equip") return { kind: "equip", equipment: action.equipment, room: action.bedroomId };
+  return { kind: "assign", guest: action.guestId, room: action.bedroomId };
 }
 
 function guestFrom(alias: string, traits: GuestTraits, stay: Guest["stay"]): Guest {

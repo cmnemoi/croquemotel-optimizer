@@ -261,6 +261,14 @@ coûts de départ.
 **Fini quand.** Tous les cas ZOMBIES de ces IDs sont verts sur les trois
 drivers.
 
+**Fait.** Les 8 équipements à effet (`equip.greedy`, `equip.cost`,
+`snapshot.inventory`, `search.equipment-not-guaranteed`,
+`panel.equip-label`) : une passe gloutonne après les placements, qui
+essaie seulement les clients sensibles aux effets de l'objet (340 ms pour
+140 clients et 20 objets). Reste : Lit de diamants et Caisson d'isolation,
+puis les équipements qui demandent le séjour nuit par nuit ; un objet
+ramassé n'entre pas encore dans l'inventaire du plan (`collect.always` 🔥).
+
 **Risque.** La recherche exacte ralentit avec les objets : elle bascule sur la
 recherche approchée du lot 8 ; d'ici là, le budget arrête la recherche et le
 plan est marqué « meilleur trouvé ».
