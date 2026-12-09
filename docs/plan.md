@@ -263,10 +263,13 @@ drivers.
 
 **Fait.** Les 8 équipements à effet (`equip.greedy`, `equip.cost`,
 `snapshot.inventory`, `search.equipment-not-guaranteed`,
-`panel.equip-label`) : une passe gloutonne après les placements, qui
-essaie seulement les clients sensibles aux effets de l'objet (340 ms pour
-140 clients et 20 objets). Reste : Lit de diamants et Caisson d'isolation,
-puis les équipements qui demandent le séjour nuit par nuit ; un objet
+`panel.equip-label`), puis Lit de diamants et Caisson d'isolation
+(`item.wallet`, `item.isolation`) : une passe gloutonne après les
+placements. Elle essaie les objets à effet seulement chez les clients
+sensibles à leurs effets (340 ms pour 140 clients et 20 objets à effet ;
+1,1 s avec 8 Lits de diamants et Caissons en plus). Elle ignore le budget :
+l'évaluation incrémentale du lot 8 lève ce plafond. Reste : les équipements
+qui demandent le séjour nuit par nuit ; un objet
 ramassé n'entre pas encore dans l'inventaire du plan (`collect.always` 🔥).
 
 **Risque.** La recherche exacte ralentit avec les objets : elle bascule sur la

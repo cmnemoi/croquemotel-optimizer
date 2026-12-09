@@ -186,7 +186,7 @@ test("an unknown equipment is refused instead of ignored", async () => {
 
 /** @spec snapshot.inventory */
 test("the inventory keeps the equipment the plan can place, under the domain's names", async () => {
-  const hotel = gameHotel({ items: { radiator: 2, hifi_system: 1, stink_bomb: 0, wallet: 3, present: 4, randdeco: 1 } });
+  const hotel = gameHotel({ items: { radiator: 2, hifi_system: 1, stink_bomb: 0, mattress: 3, present: 4, randdeco: 1 } });
 
   const { inventory } = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
 

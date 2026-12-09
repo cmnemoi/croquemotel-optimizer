@@ -142,3 +142,42 @@ scenarioTest("applying the plan installs the equipment in the game", async ({ ho
   await optimizer.thenApplicationSucceeded();
   await hotel.thenSatisfactionIs("Alice", 5);
 });
+
+/** @spec item.wallet @spec equip.greedy */
+scenarioTest("a diamond bed goes to a guest at 10", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", bonus: 7 });
+  hotel.hasInStock("diamondBed");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("A", ["diamondBed"]);
+  await optimizer.thenPlanValueIs(124);
+});
+
+/** @spec item.wallet @spec equip.cost */
+scenarioTest("a diamond bed that brings 4 C€ over the stay stays in stock", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A" });
+  hotel.hasInStock("diamondBed");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquipsNothing();
+});
+
+/** @spec item.isolation @spec equip.global-effect */
+scenarioTest("an isolation box goes to the guest who gives off smells, not to the neighbours who hate them", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasBedroom("C", { floor: 1, position: 2 });
+  hotel.hasLodgedGuest("Alice", { room: "A", dislikes: ["smells"] });
+  hotel.hasLodgedGuest("Bob", { room: "B", emits: ["smells"] });
+  hotel.hasLodgedGuest("Carl", { room: "C", dislikes: ["smells"] });
+  hotel.hasInStock("isolation");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("B", ["isolation"]);
+  await optimizer.thenPlanValueIs(74);
+});

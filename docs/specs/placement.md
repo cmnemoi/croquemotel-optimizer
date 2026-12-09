@@ -325,7 +325,8 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   chambre occupée qui font le plus monter la valeur nette. Il s'arrête quand
   plus aucune pose ne la fait monter. Les poses viennent après les placements
   dans le plan. Le plan sait poser : Radiateur, Climatiseur, Chaîne HIFI, DJ,
-  Momie, Buffet, Buffet d'il y a un an, Ami.
+  Momie, Buffet, Buffet d'il y a un an, Ami, Lit de diamants, Caisson
+  d'isolation.
   - S : une cliente qui aime la chaleur, un Radiateur en stock → le Radiateur
     va dans sa chambre.
   - Z : une chambre vide ne reçoit jamais d'équipement.
@@ -346,14 +347,19 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   chambre disparaît.
   - 🔥 : VIP → +6 et −6, net 0 ; Matelalala dans la même chambre → perdu.
 - `{#item.wallet}` Lit de diamants (équipement) : gain ×1,25 ; disparaît au
-  départ du client.
+  départ du client. Le plan compte donc toute sa valeur comme consommée.
+  - S : client à 10 sur deux paiements → +25 C€ > 15 C€ → posé.
+  - B : client à 3 sur deux paiements → +4 C€ → pas posé.
 - `{#item.cupboard}` Armoire labyrinthique (équipement) : +30 points de chance
   d'objet oublié au départ, compté à la valeur moyenne d'un objet.
 - `{#item.repair-kit}` Kit de réparation : remet les dégâts à 0. Refusé si la
   chambre est propre. Il évite la réparation des points effacés.
   - B : chambre propre → jamais utilisé.
 - `{#item.isolation}` Caisson d'isolation (équipement) : voir `isolation.*` ;
-  disparaît au départ du client.
+  disparaît au départ du client. Le plan compte donc toute sa valeur comme
+  consommée.
+  - 🔥 : un client qui dégage des odeurs entre deux voisins qui les
+    détestent → le Caisson va chez lui, pas chez l'un des voisins.
 
 ## Colis idéal
 

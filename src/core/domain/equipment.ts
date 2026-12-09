@@ -1,3 +1,4 @@
+import type { Guest } from "./guest.ts";
 import { Effects } from "./values/effects.ts";
 import { Money } from "./values/money.ts";
 import { Tokens } from "./values/tokens.ts";
@@ -41,8 +42,33 @@ export function effectsEmittedBy(equipment: Equipment): Effects {
   return EMITTED_EFFECTS[equipment];
 }
 
-/** What the plan knows how to place: each only gives off effects, so its worth is what the guest of its bedroom feels. */
-export const PLACEABLE_EQUIPMENT: readonly Equipment[] = ["buffet", "dj", "friend", "hifi", "humidifier", "mummy", "oldBuffet", "radiator"];
+/**
+ * What the plan knows how to place: its worth only depends on the hotel as
+ * it is now, not on the nights to come.
+ *
+ * @spec item.wallet
+ * @spec item.isolation
+ */
+export const PLACEABLE_EQUIPMENT: readonly Equipment[] = [
+  "buffet",
+  "diamondBed",
+  "dj",
+  "friend",
+  "hifi",
+  "humidifier",
+  "isolation",
+  "mummy",
+  "oldBuffet",
+  "radiator",
+];
+
+/** The Diamond Bed raises what the guest pays; the isolation box cuts the bedroom off from its neighbours. */
+const ACTS_BEYOND_ITS_EFFECTS: readonly Equipment[] = ["diamondBed", "isolation"];
+
+/** Whether installing it in this guest's bedroom can change any satisfaction or payment. */
+export function canChangeAnythingWith(equipment: Equipment, guest: Guest): boolean {
+  return ACTS_BEYOND_ITS_EFFECTS.includes(equipment) || effectsEmittedBy(equipment).list().some(effect => guest.caresAbout(effect));
+}
 
 /** Supermarket prices: `item.value`. */
 const PRICES: Readonly<Record<Equipment, Tokens>> = {

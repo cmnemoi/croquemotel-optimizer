@@ -20,10 +20,8 @@ move.worth-for-neighbors
 item.present
 item.mattress
 item.fireworks
-item.wallet
 item.cupboard
 item.repair-kit
-item.isolation
 search.fallback
 search.budget
 plan.cycle-buffer

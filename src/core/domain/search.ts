@@ -1,5 +1,5 @@
 import type { Bedroom } from "./bedroom.ts";
-import { effectsEmittedBy, type Equipment } from "./equipment.ts";
+import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
 import { paymentOf } from "./gain.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
@@ -66,14 +66,15 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean): Search
 
 /**
  * Installs, one at a time, the equipment and bedroom that raise the net value
- * most, until none does. Equipment only acts on the guest of its own bedroom,
- * so a guest who cares about none of its effects is not worth trying.
+ * most, until none does. An installation that cannot matter to the guest of
+ * the bedroom is not worth trying.
  *
  * @spec equip.greedy
  * @spec equip.global-effect
  * @spec equip.never-remove
  */
 function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
+  // ponytail: re-evaluates the whole hotel per candidate, ignoring the time budget (about 1 s for 140 guests and 28 items); the incremental evaluation of lot 8 removes the ceiling.
   let best = placed;
   for (;;) {
     const current = hotel.after(best.actions);
@@ -90,8 +91,7 @@ function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
 }
 
 function isWorthTrying(equipment: Equipment, bedroom: Bedroom, hotel: Hotel): boolean {
-  const caresAboutIt = effectsEmittedBy(equipment).list().some(effect => bedroom.guest!.caresAbout(effect));
-  return caresAboutIt && bedroom.acceptsEquipmentAt(equipment, hotel.now);
+  return canChangeAnythingWith(equipment, bedroom.guest!) && bedroom.acceptsEquipmentAt(equipment, hotel.now);
 }
 
 /** Each guest in turn takes the bedroom that helps the hotel most, or stays waiting. */
