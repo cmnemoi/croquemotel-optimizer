@@ -8,6 +8,7 @@ import {
   applyLabel,
   equipLabel,
   NO_PARCEL_LABEL,
+  PARCEL_OUT_OF_TIME_LABEL,
   parcelCeilingLabel,
   parcelLabel,
   parcelsWaitingLabel,
@@ -153,13 +154,14 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
 
 function parcelAdvice(plan: ProposedPlan, services: PanelServices): string {
   if (plan.parcelsWaiting >= PARCEL_CEILING) return parcelCeilingLabel(plan.parcelsWaiting);
-  const advice = plan.bestParcel
+  const suggestion = plan.bestParcel
     ? parcelLabel({
         ...plan.bestParcel,
         roomNumber: services.roomNumber(plan.bestParcel.bedroomId),
         unlockedGuestNames: plan.bestParcel.unlockedGuestIds.map(guestId => services.guestName(guestId)),
       })
-    : NO_PARCEL_LABEL;
+    : null;
+  const advice = plan.parcelSearchFinished ? (suggestion ?? NO_PARCEL_LABEL) : [suggestion, PARCEL_OUT_OF_TIME_LABEL].filter(Boolean).join(" ");
   return plan.parcelsWaiting > 0 ? `${advice} ${parcelsWaitingLabel(plan.parcelsWaiting)}` : advice;
 }
 

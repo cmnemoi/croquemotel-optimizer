@@ -218,6 +218,7 @@ export class E2eDriver implements HotelDriver {
   #parcelFrom(text: string): ParcelView | null {
     if (text.includes("Aucun colis personnalisé") || text.includes("n'en accepte pas d'autre")) return null;
     const parcel = PARCEL.exec(text);
+    if (!parcel && text.includes("Le temps a manqué pour essayer tous les colis")) return null;
     if (!parcel) throw new Error(`The panel suggests no parcel and does not say so: ${text}`);
     return {
       room: this.#server.bedroomAliasNumbered(Number(parcel[3])),

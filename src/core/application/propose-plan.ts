@@ -18,6 +18,8 @@ export type ProposedPlan = {
   predictedSatisfactions: ReadonlyMap<string, Satisfaction>;
   /** The parcel a friend should send; when it lets waiting guests in, it needs another plan, which this one does not count on. */
   bestParcel: ParcelSuggestion | null;
+  /** False when the budget ran out before every parcel could be tried. */
+  parcelSearchFinished: boolean;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
 };
@@ -33,6 +35,7 @@ export async function proposePlan(
     return { ...previousPlan, basis: hotel, fromCache: true };
   }
   const { best, guaranteedOptimal } = searchBestPlan(hotel, search.isOutOfTime);
+  const parcel = idealParcel(hotel, best, search.isOutOfTime);
   return {
     basis: hotel,
     fromCache: false,
@@ -41,7 +44,8 @@ export async function proposePlan(
     revenueBefore: Outcome.of(hotel, []).revenue,
     revenueAfter: best.revenue,
     predictedSatisfactions: best.satisfactions,
-    bestParcel: idealParcel(hotel, best, search.isOutOfTime),
+    bestParcel: parcel.suggestion,
+    parcelSearchFinished: parcel.triedEveryEffect,
     parcelsWaiting: parcelsWaitingIn(hotel.after(best.actions)),
   };
 }

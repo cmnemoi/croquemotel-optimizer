@@ -388,6 +388,10 @@ rapporte à ses voisins.
   autre.
 - `{#parcel.no-suggestion}` S'il n'y a aucune chambre libre après le plan, ou
   si aucun colis n'augmente la valeur du séjour, le panneau le dit.
+- `{#parcel.out-of-time}` Si le budget s'épuise avant que le colis idéal ait
+  essayé chaque effet avec un plan refait, le panneau propose le meilleur
+  colis trouvé et dit que la recherche n'a pas pu tout essayer. Sans colis
+  trouvé, il ne dit pas qu'aucun colis ne rapporterait plus.
 - `{#parcel.unlocks-waiting}` Le colis idéal ne regarde que les chambres
   restées libres après le plan : il ne voit pas un colis qui rendrait
   plaçable un client que le plan laisse dans la file. L'outil essaie donc
@@ -420,7 +424,11 @@ rapporte à ses voisins.
   recherche ne le consomment pas.
   - 🔥 : plan périmé recalculé après une relecture lente → la recherche a
     encore tout son budget.
-- `{#search.budget}` Budget réglable, 2 s par défaut.
+- `{#search.budget}` Budget réglable, 2 s par défaut. Il couvre toute la
+  réponse : la recherche des placements et celle du colis idéal s'arrêtent
+  quand il est épuisé. La pose des équipements du plan proposé va toujours
+  jusqu'au bout : sans elle, un grand hôtel ne recevrait jamais
+  d'équipement.
   - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
     réponse dans le budget + 200 ms.
 

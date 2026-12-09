@@ -88,6 +88,9 @@ function listed(words: string[]): string {
   return words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} et ${words.at(-1)}`;
 }
 
+/** @spec parcel.out-of-time */
+export const PARCEL_OUT_OF_TIME_LABEL = "Le temps a manqué pour essayer tous les colis.";
+
 /** @spec parcel.no-suggestion */
 export const NO_PARCEL_LABEL = "Aucun colis personnalisé ne rapporterait plus sur le séjour.";
 

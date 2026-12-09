@@ -5,6 +5,7 @@ import { Money } from "../../../src/core/domain/values/money.ts";
 import {
   applyLabel,
   equipLabel,
+  PARCEL_OUT_OF_TIME_LABEL,
   parcelCeilingLabel,
   parcelLabel,
   parcelsWaitingLabel,
@@ -18,6 +19,11 @@ test("an installation names the item as the game does, and the guest it helps", 
     equipLabel({ equipment: "radiator", roomNumber: 101, guestName: "Alice", satisfaction: 5 }),
     "Poser Radiateur surpuissant en chambre 101 (Alice : satisfaction 5/10)",
   );
+});
+
+/** @spec parcel.out-of-time */
+test("a parcel search cut by the budget says it could not try everything", () => {
+  assert.equal(PARCEL_OUT_OF_TIME_LABEL, "Le temps a manqué pour essayer tous les colis.");
 });
 
 /** @spec panel.apply-label */

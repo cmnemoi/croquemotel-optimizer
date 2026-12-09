@@ -82,3 +82,21 @@ test("a bedroom whose construction ends triggers a new plan", async () => {
   assert.equal(second.fromCache, false);
   assert.deepEqual(second.actions.map(action => action.describe()), ["collect A", "assign Bob A"]);
 });
+
+/** @spec parcel.out-of-time */
+test("when the budget runs out before every parcel is tried, the plan says so", async () => {
+  const hotel = aHotel([aBedroom("A", 0, aGuest("Alice", { stay: Stay.lodgedUntil(GameHour.of(5002 * 24)) }))], [aGuest("Bob")]);
+
+  const plan = await proposePlan(new InMemoryHotelGateway(hotel), { isOutOfTime: () => true });
+
+  assert.equal(plan.parcelSearchFinished, false);
+});
+
+/** @spec parcel.out-of-time */
+test("with time enough, every parcel is tried", async () => {
+  const hotel = aHotel([aBedroom("A", 0, aGuest("Alice", { stay: Stay.lodgedUntil(GameHour.of(5002 * 24)) }))], [aGuest("Bob")]);
+
+  const plan = await proposePlan(new InMemoryHotelGateway(hotel), unlimited);
+
+  assert.equal(plan.parcelSearchFinished, true);
+});
