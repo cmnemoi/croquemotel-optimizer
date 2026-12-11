@@ -6,6 +6,7 @@ import { searchBestPlan, type Optimality } from "../domain/search.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
+import type { TimeBudget } from "./time-budget.ts";
 
 export type ProposedPlan = {
   /** The latest snapshot on which the plan is valid. */
@@ -26,18 +27,29 @@ export type ProposedPlan = {
   parcelsWaiting: number;
 };
 
-/** @spec panel.plan-cache */
+/**
+ * The placements and the parcel may use this share of the budget; the rest
+ * is left to installing the equipment, which always goes to the end, in the
+ * proposed plan and in the plan rebuilt around a parcel.
+ */
+const SEARCH_SHARE = 0.85;
+
+/**
+ * @spec panel.plan-cache
+ * @spec search.budget
+ */
 export async function proposePlan(
   gateway: HotelGateway,
-  search: { isOutOfTime: () => boolean },
+  search: TimeBudget,
   previousPlan?: ProposedPlan,
 ): Promise<ProposedPlan> {
   const hotel = await gateway.snapshot();
   if (previousPlan && hotel.planningFingerprint() === previousPlan.basis.planningFingerprint()) {
     return { ...previousPlan, basis: hotel, fromCache: true };
   }
-  const { best, optimality } = searchBestPlan(hotel, search.isOutOfTime);
-  const parcel = idealParcel(hotel, best, search.isOutOfTime);
+  const isOutOfTime = () => search.hasSpent(SEARCH_SHARE);
+  const { best, optimality } = searchBestPlan(hotel, isOutOfTime);
+  const parcel = idealParcel(hotel, best, isOutOfTime);
   return {
     basis: hotel,
     fromCache: false,

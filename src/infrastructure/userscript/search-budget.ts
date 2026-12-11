@@ -17,8 +17,11 @@ export class SearchBudget {
   }
 
   /** A bound function: the core receives it on its own, detached from the budget. */
-  readonly isOutOfTime = (): boolean => {
+  readonly isOutOfTime = (): boolean => this.hasSpent(1);
+
+  /** @spec search.budget */
+  readonly hasSpent = (share: number): boolean => {
     this.#startedAt ??= this.#now();
-    return this.#duration.isShorterThan(Duration.between(this.#startedAt, this.#now()));
+    return Duration.between(this.#startedAt, this.#now()).milliseconds > this.#duration.milliseconds * share;
   };
 }

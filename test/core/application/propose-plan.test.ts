@@ -9,8 +9,8 @@ import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
 import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 
-const unlimited = { isOutOfTime: () => false };
-const mustReuse = { isOutOfTime: () => assert.fail("the search ran again") };
+const unlimited = { hasSpent: () => false };
+const mustReuse = { hasSpent: () => assert.fail("the search ran again") };
 
 /** @spec panel.plan-cache */
 test("the plan is reused when time advances without changing the hotel for planning", async () => {
@@ -87,7 +87,7 @@ test("a bedroom whose construction ends triggers a new plan", async () => {
 test("when the budget runs out before every parcel is tried, the plan says so", async () => {
   const hotel = aHotel([aBedroom("A", 0, aGuest("Alice", { stay: Stay.lodgedUntil(GameHour.of(5002 * 24)) }))], [aGuest("Bob")]);
 
-  const plan = await proposePlan(new InMemoryHotelGateway(hotel), { isOutOfTime: () => true });
+  const plan = await proposePlan(new InMemoryHotelGateway(hotel), { hasSpent: () => true });
 
   assert.equal(plan.parcelSearchFinished, false);
 });

@@ -452,9 +452,9 @@ rapporte à ses voisins.
     encore tout son budget.
 - `{#search.budget}` Budget réglable, 2 s par défaut. Il couvre toute la
   réponse : la recherche des placements et celle du colis idéal s'arrêtent
-  quand il est épuisé. La pose des équipements du plan proposé va toujours
-  jusqu'au bout : sans elle, un grand hôtel ne recevrait jamais
-  d'équipement.
+  à 85 % du budget. La pose des équipements, du plan proposé comme du plan
+  refait autour d'un colis, va toujours jusqu'au bout, dans les 15 %
+  restants : sans elle, un grand hôtel ne recevrait jamais d'équipement.
   - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
     réponse dans le budget + 200 ms.
 

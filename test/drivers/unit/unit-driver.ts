@@ -134,13 +134,13 @@ export class UnitDriver implements HotelDriver {
   }
 
   async proposePlan(): Promise<PlanView> {
-    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), { isOutOfTime: () => false });
+    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), { hasSpent: () => false });
     return planView(this.#lastPlan);
   }
 
   async applyLastPlan(): Promise<ApplicationView> {
     if (!this.#lastPlan) throw new Error("No plan to apply");
-    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, { isOutOfTime: () => false });
+    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, { hasSpent: () => false });
     if (result.kind === "applied") return result;
     if (result.kind === "outdated") return { kind: "outdated", newPlan: planView(result.newPlan) };
     if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");

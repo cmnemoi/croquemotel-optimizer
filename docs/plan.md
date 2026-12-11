@@ -338,7 +338,14 @@ maximal.
    gagne 30 % (9 000 à 10 300 contre 6 300 à 7 700), dix déménagements
    compris ; sur un 3×7, ≈ 45 % ; sur un 5×10, autant que l'ancienne passe
    gloutonne suivie de la recherche exacte.
-5. `search.budget` : test sur l'hôtel maximal.
+5. ✅ `search.budget` : test sur l'hôtel maximal. La recherche des
+   placements et celle du colis s'arrêtent à 85 % du budget, pour laisser
+   finir la pose des équipements. Celle-ci garde d'un tour à l'autre le gain
+   des poses que le dernier équipement ne touche pas (sauf près d'une
+   Hystérique) : sur l'hôtel maximal, elle passe de 0,5–0,9 s à
+   0,15–0,3 s. L'hôtel maximal répond en ≈ 1,9 s de calcul pour 2 s de
+   budget ; le test mesure le temps de calcul du fil, pas l'horloge, pour ne
+   pas dépendre de la charge de la machine.
 6. Web Worker dans le userscript ; réglages du budget et du plafond.
 7. ✅ Adaptateur : action `move` (`POST /api/guest/move`), livrée avec
    l'étape 2.

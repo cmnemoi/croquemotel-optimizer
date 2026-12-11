@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { proposePlan } from "../../../src/core/application/propose-plan.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { SearchBudget } from "../../../src/infrastructure/userscript/search-budget.ts";
+import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
+import { maxHotel } from "../../support/max-hotel.ts";
 
 /** A clock the test moves by hand, in milliseconds. */
 function manualClock() {
@@ -37,4 +40,35 @@ test("the core can call the budget as a plain function, detached from it", () =>
   const { isOutOfTime } = new SearchBudget(Duration.ofSeconds(2), clock.now);
 
   assert.equal(isOutOfTime(), false);
+});
+
+/** @spec search.budget */
+test("a share of the budget is spent once that share of its duration has gone by", () => {
+  const clock = manualClock();
+  const budget = new SearchBudget(Duration.ofSeconds(2), clock.now);
+  budget.hasSpent(0.85);
+
+  clock.advance(Duration.ofMilliseconds(1700));
+  assert.equal(budget.hasSpent(0.85), false);
+  assert.equal(budget.isOutOfTime(), false);
+  clock.advance(Duration.ofMilliseconds(1));
+  assert.equal(budget.hasSpent(0.85), true);
+  assert.equal(budget.isOutOfTime(), false);
+});
+
+/** The time this thread spent computing, in milliseconds: what the search costs, whatever else the machine runs. */
+const threadClock = () => {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / 1_000;
+};
+
+/** @spec search.budget */
+test("the biggest hotel gets its plan within the budget and 200 ms", async () => {
+  const budget = new SearchBudget(Duration.ofSeconds(2), threadClock);
+  const startedAt = threadClock();
+
+  await proposePlan(new InMemoryHotelGateway(maxHotel(1)), budget);
+
+  const spent = threadClock() - startedAt;
+  assert.ok(spent <= 2_200, `${Math.round(spent)} ms`);
 });
