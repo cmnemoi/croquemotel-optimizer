@@ -26,10 +26,18 @@ export function gameEquipment(equipment: Equipment | undefined): string | null {
   return equipment ? GAME_EQUIPMENT_NAMES[equipment] : null;
 }
 
-const TALENT_IDS = { bombMastery: "specBomb", deafFishMastery: "specAqua", plantMastery: "specVegetal" } as const;
+const TALENT_IDS = {
+  bombMastery: "specBomb",
+  deafFishMastery: "specAqua",
+  plantMastery: "specVegetal",
+  repairCost: "repairCost",
+  damageResistance: "strongRooms",
+  fireMastery: "specFire",
+  itemDrop: "itemDrop",
+} as const;
 
-export function talentRows(hotelId: number, research: Record<keyof typeof TALENT_IDS, number>) {
+export function talentRows(hotelId: number, research: Partial<Record<keyof typeof TALENT_IDS, number>>) {
   return (Object.keys(TALENT_IDS) as Array<keyof typeof TALENT_IDS>)
-    .filter(talent => research[talent] > 0)
-    .map(talent => ({ hotelId, talentId: TALENT_IDS[talent], level: research[talent] }));
+    .filter(talent => (research[talent] ?? 0) > 0)
+    .map(talent => ({ hotelId, talentId: TALENT_IDS[talent], level: research[talent]! }));
 }

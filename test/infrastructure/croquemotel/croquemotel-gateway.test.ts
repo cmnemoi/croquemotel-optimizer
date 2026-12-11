@@ -142,11 +142,14 @@ test("dates are converted with the server's clock, whatever the browser's clock 
 
 /** @spec snapshot.research-bonuses */
 test("research bonuses are read, and a talent never bought counts as 0", async () => {
-  const research = { satisfaction_bonus: 1, spec_aqua: 2, adaptability: 1 };
+  const research = { satisfaction_bonus: 1, spec_aqua: 2, adaptability: 1, repair_cost: 3, damage_resist: 1, spec_fire: 2, item_drop: 2 };
 
   const snapshot = await new CroquemotelGateway(serverWith(gameHotel(), research).http).snapshot();
 
-  assert.deepEqual({ ...snapshot.research }, { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0 });
+  assert.deepEqual(
+    { ...snapshot.research },
+    { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0, repairCost: 3, damageResistance: 1, fireMastery: 2, itemDrop: 2 },
+  );
 });
 
 /** @spec read.fail-loudly */
