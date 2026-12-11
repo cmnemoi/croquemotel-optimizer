@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.7.0...croquemotel-optimizer-v0.7.1) (2026-12-11)
+
+
+### Corrections
+
+* dire pourquoi le plan n'est pas garanti optimal ([#15](https://github.com/cmnemoi/croquemotel-optimizer/issues/15)) ([dfb6c1f](https://github.com/cmnemoi/croquemotel-optimizer/commit/dfb6c1f12b458931ce014aeb30e42c5dd9afbb94))
+
 ## [0.7.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.6.2...croquemotel-optimizer-v0.7.0) (2026-12-09)
 
 
