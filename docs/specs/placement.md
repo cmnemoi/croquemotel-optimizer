@@ -519,8 +519,13 @@ rapporte à ses voisins.
   prévue : « Offrir Cadeau de bienvenue en chambre 101 (Alice : satisfaction
   5/10) », « Utiliser Vitaclou en chambre 102 ».
 
-- `{#panel.settings}` Réglages : taux C€/jeton, budget de temps, plafond de
-  déménagements. Ils sont gardés d'une visite à l'autre.
+- `{#panel.token-rate}` Réglage « Valeur d'un jeton » : le taux C€/jeton de
+  `item.value` (3 par défaut). Il est gardé d'une visite à l'autre ; le
+  changer recalcule le plan. Une valeur négative ou vide est ignorée.
+  - Z : rien d'enregistré → 3 C€.
+  - B : jeton à 10 C€ → un Cadeau (20 C€) qui rapporte moins reste en stock.
+- `{#panel.settings}` Réglages : budget de temps, plafond de déménagements.
+  Ils sont gardés d'une visite à l'autre, comme `panel.token-rate`.
 
 ## Traçabilité
 

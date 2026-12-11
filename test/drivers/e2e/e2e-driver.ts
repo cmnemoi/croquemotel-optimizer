@@ -21,6 +21,7 @@ import { freshPage, userscriptSource } from "./browser.ts";
 
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
+const TOKEN_RATE = "#cmo-token-rate";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
@@ -135,6 +136,29 @@ export class E2eDriver implements HotelDriver {
     await page.click("#cmo-toggle");
     await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
     return this.#readPlan();
+  }
+
+  /** @spec panel.token-rate */
+  async setTokenRate(rate: number): Promise<void> {
+    await this.#server.writeHotel();
+    const page = this.#page ?? await this.#openGame();
+    if (!(await page.locator(PANEL).isVisible())) await page.click("#cmo-toggle");
+    await page.locator(TOKEN_RATE).fill(String(rate));
+    await page.locator(TOKEN_RATE).dispatchEvent("change");
+    await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
+  }
+
+  async revisitGame(): Promise<void> {
+    const page = this.#opened();
+    await page.reload();
+    await page.waitForFunction(() => (window as any).$nuxt?.$store?.getters?.["game/hotel"]?.floors);
+    await page.addScriptTag({ content: userscriptSource() });
+  }
+
+  async shownTokenRate(): Promise<number> {
+    const page = this.#opened();
+    if (!(await page.locator(PANEL).isVisible())) await page.click("#cmo-toggle");
+    return Number(await page.locator(TOKEN_RATE).inputValue());
   }
 
   async applyLastPlan(): Promise<ApplicationView> {

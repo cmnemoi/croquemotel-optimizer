@@ -17,6 +17,18 @@ export class OptimizerDsl {
     this.#plan = await this.#driver.proposePlan();
   }
 
+  async setsTokenRate(rate: number): Promise<void> {
+    await this.#driver.setTokenRate(rate);
+  }
+
+  async revisitsGame(): Promise<void> {
+    await this.#driver.revisitGame();
+  }
+
+  async thenTokenRateShownIs(expected: number): Promise<void> {
+    assert.equal(await this.#driver.shownTokenRate(), expected, "token rate shown in the panel, in C€");
+  }
+
   async appliesPlan(): Promise<void> {
     this.#application = await this.#driver.applyLastPlan();
     if (this.#application.kind === "outdated") this.#plan = this.#application.newPlan;

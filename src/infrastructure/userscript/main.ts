@@ -1,11 +1,14 @@
 import { applyPlan } from "../../core/application/apply-plan.ts";
 import { compareWithServer } from "../../core/application/compare-with-server.ts";
+import type { HotelGateway } from "../../core/application/hotel-gateway.ts";
 import { proposePlan } from "../../core/application/propose-plan.ts";
+import { valuedAt } from "../../core/application/valued-gateway.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { browserHttp } from "./browser-http.ts";
 import { mountPanel } from "./panel.ts";
 import { SearchBudget } from "./search-budget.ts";
+import { TokenRateSetting } from "./token-rate-setting.ts";
 
 /** Search budget until the Web Worker and the settings arrive. */
 const SEARCH_BUDGET = Duration.ofSeconds(2);
@@ -37,13 +40,18 @@ function showOnlyOnGamePage(): void {
   setInterval(followRoute, 500);
 }
 
-const gateway = new CroquemotelGateway(browserHttp);
+const game = new CroquemotelGateway(browserHttp);
+const tokenRate = new TokenRateSetting(localStorage);
+/** Read again at each use: the player may change the rate between two plans. */
+const valued = (): HotelGateway => valuedAt(game, tokenRate.valuation());
 mountPanel(document, {
-  proposePlan: previousPlan => proposePlan(gateway, withinBudget(), previousPlan),
-  applyPlan: plan => applyPlan(gateway, plan, withinBudget()),
-  compareWithServer: () => compareWithServer(gateway),
-  guestName: guestId => gateway.guestName(guestId),
-  roomNumber: bedroomId => gateway.roomNumber(bedroomId),
+  proposePlan: previousPlan => proposePlan(valued(), withinBudget(), previousPlan),
+  applyPlan: plan => applyPlan(valued(), plan, withinBudget()),
+  compareWithServer: () => compareWithServer(game),
+  guestName: guestId => game.guestName(guestId),
+  roomNumber: bedroomId => game.roomNumber(bedroomId),
   refreshGame,
+  tokenRate: () => tokenRate.rate(),
+  saveTokenRate: rate => tokenRate.save(rate),
 });
 showOnlyOnGamePage();

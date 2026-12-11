@@ -86,3 +86,13 @@ scenarioTest("when the server announces another satisfaction, the panel shows th
 
   await optimizer.thenGapIsShownFor("Alice", { figure: "satisfaction", server: 9, computed: 3 });
 });
+
+/** @spec panel.token-rate */
+scenarioTest("the token rate the player set is still there on the next visit", ON_SCREEN, async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+
+  await optimizer.setsTokenRate(7.5);
+  await optimizer.revisitsGame();
+
+  await optimizer.thenTokenRateShownIs(7.5);
+});

@@ -103,6 +103,10 @@ export class Hotel {
     return this.#with({ inventory });
   }
 
+  withValuation(valuation: ItemValuation): Hotel {
+    return this.#with({ valuation });
+  }
+
   /** The hotel as it will be once the changes are done, in order. */
   after(changes: readonly { appliedTo(hotel: Hotel): Hotel }[]): Hotel {
     return changes.reduce<Hotel>((current, change) => change.appliedTo(current), this);

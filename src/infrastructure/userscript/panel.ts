@@ -16,6 +16,7 @@ import {
   placementLabel,
   searchStatusLabel,
   searchTimeLabel,
+  TOKEN_RATE_LABEL,
   useLabel,
 } from "./wording.ts";
 
@@ -27,6 +28,10 @@ export type PanelServices = {
   guestName(guestId: string): string;
   roomNumber(bedroomId: string): number;
   refreshGame(): Promise<void>;
+  /** C€ per token, as the player set it. */
+  tokenRate(): number;
+  /** Returns false when the rate is not one. */
+  saveTokenRate(rate: number): boolean;
 };
 
 const STYLE = `
@@ -47,6 +52,8 @@ const STYLE = `
 #cmo-panel button { margin: 8px 0; padding: 6px 12px; border-radius: 6px; border: 1px solid #6b3fa0; background: #6b3fa0;
   color: #fff; cursor: pointer; font: inherit; }
 #cmo-panel button:disabled { opacity: .5; cursor: wait; }
+#cmo-panel .cmo-settings { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e4dcea; font-size: 12px; color: #6b5a7a; }
+#cmo-panel .cmo-settings input { width: 5em; margin: 0 4px; font: inherit; }
 `;
 
 /**
@@ -68,7 +75,8 @@ export function mountPanel(page: Document, services: PanelServices): void {
   panel.setAttribute("aria-live", "polite");
   page.body.append(style, toggle, panel);
 
-  const show = (...content: Node[]) => panel.replaceChildren(heading(page, "Optimiseur CroqueMotel"), ...content);
+  const show = (...content: Node[]) =>
+    panel.replaceChildren(heading(page, "Optimiseur CroqueMotel"), ...content, settings(page, services, () => void propose()));
   let previousPlan: ProposedPlan | undefined;
 
   const propose = async () => {
@@ -132,6 +140,24 @@ export function mountPanel(page: Document, services: PanelServices): void {
     panel.hidden = !panel.hidden;
     if (!panel.hidden) void propose();
   });
+}
+
+/** @spec panel.token-rate */
+function settings(page: Document, services: PanelServices, onChange: () => void): Node {
+  const label = page.createElement("label");
+  label.className = "cmo-settings";
+  const rate = page.createElement("input");
+  rate.id = "cmo-token-rate";
+  rate.type = "number";
+  rate.min = "0";
+  rate.step = "0.5";
+  rate.value = String(services.tokenRate());
+  rate.addEventListener("change", () => {
+    if (services.saveTokenRate(rate.valueAsNumber)) onChange();
+    else rate.value = String(services.tokenRate());
+  });
+  label.append(TOKEN_RATE_LABEL, rate, "C€");
+  return label;
 }
 
 function describe(action: Action, plan: ProposedPlan, services: PanelServices): string {

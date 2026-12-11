@@ -81,6 +81,9 @@ export const EQUIPMENT_NAMES: Readonly<Record<Equipment, string>> = {
 };
 
 /** The names the game gives the items used at once. */
+/** @spec panel.token-rate */
+export const TOKEN_RATE_LABEL = "Valeur d'un jeton :";
+
 export const USABLE_ITEM_NAMES: Readonly<Record<UsableItem, string>> = {
   present: "Cadeau de bienvenue",
   bigPresent: "Super pack de bienvenue",

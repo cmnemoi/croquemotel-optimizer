@@ -92,3 +92,15 @@ scenarioTest("applying the plan uses the repair kit in the game", async ({ hotel
 
   await optimizer.thenApplicationSucceeded();
 });
+
+/** @spec panel.token-rate @spec item.value */
+scenarioTest("when the player values a token at 10 C€, a present is worth more than what it brings: it stays in stock", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 3 });
+  hotel.hasInStock("present");
+
+  await optimizer.setsTokenRate(10);
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanUsesNothing();
+});

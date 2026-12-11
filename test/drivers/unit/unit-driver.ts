@@ -2,7 +2,9 @@ import { assessHotel } from "../../../src/core/application/assess-hotel.ts";
 import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
-import type { Item } from "../../../src/core/domain/item.ts";
+import { ItemValuation, type Item } from "../../../src/core/domain/item.ts";
+import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
+import { Money } from "../../../src/core/domain/values/money.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import type { Action } from "../../../src/core/domain/plan.ts";
 import { Guest } from "../../../src/core/domain/guest.ts";
@@ -40,6 +42,7 @@ export class UnitDriver implements HotelDriver {
   #research: ResearchLevels = NO_RESEARCH;
   #game: InMemoryHotelGateway | null = null;
   #lastPlan: ProposedPlan | null = null;
+  #valuation = ItemValuation.DEFAULT;
   readonly #pendingRefusals = new Map<string, string>();
 
   declareTime(time: { day: number; hour: number }): void {
@@ -118,14 +121,26 @@ export class UnitDriver implements HotelDriver {
     throw new Error("Only the userscript driver has a button to click");
   }
 
+  async setTokenRate(rate: number): Promise<void> {
+    this.#valuation = ItemValuation.atRate(Money.of(rate));
+  }
+
+  async revisitGame(): Promise<void> {
+    throw new Error("Only the userscript keeps settings between visits");
+  }
+
+  async shownTokenRate(): Promise<number> {
+    throw new Error("Only the userscript has a panel to show the rate");
+  }
+
   async proposePlan(): Promise<PlanView> {
-    this.#lastPlan = await proposePlan(this.#gateway(), { isOutOfTime: () => false });
+    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), { isOutOfTime: () => false });
     return planView(this.#lastPlan);
   }
 
   async applyLastPlan(): Promise<ApplicationView> {
     if (!this.#lastPlan) throw new Error("No plan to apply");
-    const result = await applyPlan(this.#gateway(), this.#lastPlan, { isOutOfTime: () => false });
+    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, { isOutOfTime: () => false });
     if (result.kind === "applied") return result;
     if (result.kind === "outdated") return { kind: "outdated", newPlan: planView(result.newPlan) };
     if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");
