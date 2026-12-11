@@ -96,6 +96,11 @@ export function wardrobeCeilingOf(bedroom: Bedroom, hotel: Hotel): Money {
 }
 
 /** A beginner's guests forget nothing: a small hotel with almost empty pockets. */
+/** A hotel of a beginner's level: using up items may make it a beginner hotel. */
+export function mayBecomeBeginnerHotel(hotel: Hotel): boolean {
+  return hotel.level.isAtMost(BEGINNER_HOTEL_LEVEL);
+}
+
 export function isBeginnerHotel(hotel: Hotel): boolean {
   return hotel.level.isAtMost(BEGINNER_HOTEL_LEVEL) && hotel.inventory.itemsInPocket <= BEGINNER_ITEM_FLOOR;
 }

@@ -25,12 +25,18 @@ export class Outcome {
   readonly #start: Hotel;
   readonly #stays: StaysEvaluation;
   readonly #ledger: Ledger;
+  /**
+   * The bedrooms whose lines this outcome worked out again from the one it
+   * extends; null when it worked out every line. Whatever else is kept.
+   */
+  readonly reworked: ReadonlySet<string> | null;
 
-  private constructor(start: Hotel, stays: StaysEvaluation, actions: readonly Action[], ledger: Ledger) {
+  private constructor(start: Hotel, stays: StaysEvaluation, actions: readonly Action[], ledger: Ledger, reworked: ReadonlySet<string> | null = null) {
     this.#start = start;
     this.#stays = stays;
     this.actions = actions;
     this.#ledger = ledger;
+    this.reworked = reworked;
   }
 
   static of(hotel: Hotel, actions: readonly Action[]): Outcome {
@@ -56,7 +62,7 @@ export class Outcome {
   #extendedTo(next: Hotel, actions: readonly Action[], fromActions: number): Outcome {
     const stays = this.#stays.after(next);
     const keepsLines = stays.reworked !== null && isBeginnerHotel(stays.hotel) === isBeginnerHotel(this.#stays.hotel);
-    return new Outcome(this.#start, stays, actions, Outcome.#ledgerOf(this.#start, stays, keepsLines ? this.#ledger : null, fromActions));
+    return new Outcome(this.#start, stays, actions, Outcome.#ledgerOf(this.#start, stays, keepsLines ? this.#ledger : null, fromActions), keepsLines ? stays.reworked : null);
   }
 
   /** What the guests will pay until they leave: what the player expects to cash. */

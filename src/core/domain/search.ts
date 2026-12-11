@@ -1,5 +1,5 @@
 import type { Bedroom } from "./bedroom.ts";
-import { wardrobeCeilingOf } from "./departure.ts";
+import { mayBecomeBeginnerHotel, wardrobeCeilingOf } from "./departure.ts";
 import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
 import { paymentOf } from "./gain.ts";
 import type { Guest } from "./guest.ts";
@@ -185,26 +185,66 @@ function searchWithMoves(
  * @spec item.repair-kit
  */
 function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
-  // ponytail: ignores the time budget (0.5 to 1 s for 140 guests and 25 items, each candidate worked out incrementally); lot 9 replaces the greedy pass.
+  // ponytail: ignores the time budget (0.2 to 0.4 s for 140 guests and 25 items); lot 9 replaces the greedy pass.
+  const mayKeepGains = !mayBecomeBeginnerHotel(hotel);
+  /**
+   * Installations tried in an earlier round, whose gain holds as long as
+   * nothing around their bedroom changed. Not near a Hysteric: whether she
+   * screams depends on the whole hotel, and her screams reach everybody.
+   */
+  const known = new Map<string, Gain>();
   let best = placed;
   for (;;) {
-    const current = hotel.after(best.actions);
-    let improved = best;
+    const current = best.reached;
+    let chosen: Gain | null = null;
+    const consider = (action: Action, cache: boolean) => {
+      const key = action.describe();
+      let gain = known.get(key);
+      if (!gain) {
+        const candidate = best.then(action);
+        gain = { action, key, value: candidate.value.minus(best.value), guestsAtTen: candidate.guestsAtTen - best.guestsAtTen, reach: reachOf(candidate.reworked, current) };
+        if (cache && mayKeepGains && gain.reach && ![...gain.reach].some(bedroomId => current.bedroom(bedroomId).guest?.isHysteric())) known.set(key, gain);
+      }
+      if (isAhead(gain, chosen)) chosen = gain;
+    };
     for (const equipment of current.inventory.equipment()) {
       for (const bedroom of current.occupiedBedrooms().filter(occupied => isWorthTrying(equipment, occupied, current))) {
-        const candidate = best.then(new EquipAction({ equipment, bedroom: bedroom.id }));
-        if (candidate.isBetterThan(improved)) improved = candidate;
+        consider(new EquipAction({ equipment, bedroom: bedroom.id }), true);
       }
     }
     for (const item of current.inventory.usableItems()) {
-      for (const bedroom of current.bedrooms.filter(candidate => candidate.acceptsUseOf(item, current.now))) {
-        const candidate = best.then(new UseAction({ item, bedroom: bedroom.id }));
-        if (candidate.isBetterThan(improved)) improved = candidate;
-      }
+      for (const bedroom of current.bedrooms.filter(candidate => candidate.acceptsUseOf(item, current.now))) consider(new UseAction({ item, bedroom: bedroom.id }), false);
     }
-    if (improved === best) return best;
-    best = improved;
+    if (!chosen) return best;
+    best = best.then((chosen as Gain).action);
+    const reworked = best.reworked;
+    for (const [key, gain] of known) {
+      if (!reworked || [...reworked].some(bedroomId => gain.reach!.has(bedroomId))) known.delete(key);
+    }
   }
+}
+
+/**
+ * What one more action would add to the plan, and the bedrooms it depends
+ * on: those it works out again, and their neighbours, who light Fireworks or
+ * leave. Null when it works out the whole hotel.
+ */
+type Gain = { action: Action; key: string; value: Money; guestsAtTen: number; reach: ReadonlySet<string> | null };
+
+function reachOf(reworked: ReadonlySet<string> | null, hotel: Hotel): ReadonlySet<string> | null {
+  if (!reworked) return null;
+  const reach = new Set(reworked);
+  for (const bedroomId of reworked) for (const neighbour of hotel.neighboursOf(hotel.bedroom(bedroomId))) reach.add(neighbour.id);
+  return reach;
+}
+
+/** Ahead of the other gain, or of doing nothing: the ranking of `objective.ranking`, one action further. */
+function isAhead(gain: Gain, other: Gain | null): boolean {
+  const value = other?.value ?? Money.ZERO;
+  if (!gain.value.isSameAs(value)) return gain.value.isGreaterThan(value);
+  const guestsAtTen = other?.guestsAtTen ?? 0;
+  if (gain.guestsAtTen !== guestsAtTen) return gain.guestsAtTen > guestsAtTen;
+  return other !== null && gain.key < other.key;
 }
 
 function isWorthTrying(equipment: Equipment, bedroom: Bedroom, hotel: Hotel): boolean {

@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
-import { CollectAction } from "../../../src/core/domain/plan.ts";
+import { canChangeAnythingWith } from "../../../src/core/domain/equipment.ts";
+import { CollectAction, EquipAction, UseAction } from "../../../src/core/domain/plan.ts";
 import { DEFAULT_MOVE_CAP, searchBestPlan } from "../../../src/core/domain/search.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
 import { Effects } from "../../../src/core/domain/values/effects.ts";
 import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
-import { randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
+import { randomBusyHotel, randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
 
 const HOTELS = 200;
 const NEVER_OUT_OF_TIME = () => false;
@@ -177,4 +178,41 @@ test("the plan moves no more guests than the cap allows", () => {
   assert.equal(movesWithCap(10), 2);
   assert.equal(movesWithCap(1), 1);
   assert.equal(movesWithCap(0), 0);
+});
+
+/** Installs or uses, one at a time, the item that raises the value most, each candidate worked out again from the plan so far, with nothing kept from one round to the next. */
+function referenceInstallation(placed: Outcome): Outcome {
+  let best = placed;
+  for (;;) {
+    const current = best.reached;
+    let improved = best;
+    for (const equipment of current.inventory.equipment()) {
+      for (const bedroom of current.occupiedBedrooms().filter(occupied => canChangeAnythingWith(equipment, occupied.guest!) && occupied.acceptsEquipmentAt(equipment, current.now))) {
+        const candidate = best.then(new EquipAction({ equipment, bedroom: bedroom.id }));
+        if (candidate.isBetterThan(improved)) improved = candidate;
+      }
+    }
+    for (const item of current.inventory.usableItems()) {
+      for (const bedroom of current.bedrooms.filter(candidate => candidate.acceptsUseOf(item, current.now))) {
+        const candidate = best.then(new UseAction({ item, bedroom: bedroom.id }));
+        if (candidate.isBetterThan(improved)) improved = candidate;
+      }
+    }
+    if (improved === best) return best;
+    best = improved;
+  }
+}
+
+/** @spec equip.greedy @spec equip.global-effect */
+test("on 300 busy hotels, the installations are those of a greedy pass that keeps nothing from one round to the next", () => {
+  const random = seededRandom(5);
+  for (let index = 0; index < 300; index++) {
+    const hotel = randomBusyHotel(random);
+    const { best } = searchBestPlan(hotel, () => true);
+    const placements = best.actions.filter(action => action.kind !== "equip" && action.kind !== "use");
+
+    const expected = referenceInstallation(Outcome.of(hotel, placements));
+
+    assert.deepEqual(best.actions.map(action => action.describe()), expected.actions.map(action => action.describe()), `busy hotel #${index}`);
+  }
 });
