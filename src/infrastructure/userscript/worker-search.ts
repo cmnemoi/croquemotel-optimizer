@@ -1,0 +1,40 @@
+import { searchPlan } from "../../core/application/propose-plan.ts";
+import { valuedAt } from "../../core/application/valued-gateway.ts";
+import { ItemValuation } from "../../core/domain/item.ts";
+import { Duration } from "../../core/domain/values/duration.ts";
+import { Money } from "../../core/domain/values/money.ts";
+import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
+import { encodeFoundPlan, type FoundPlanData } from "./plan-codec.ts";
+import { replayedHttp, type GameAnswers } from "./recording-http.ts";
+import { SearchBudget } from "./search-budget.ts";
+
+/** What the page sends the worker: the game's answers to rebuild the hotel, and how to search it. */
+export type SearchRequest = {
+  id: number;
+  answers: GameAnswers;
+  /** The hotel the page read, so that the worker searches that one and no other. */
+  fingerprint: string;
+  tokenRate: number;
+  budgetMilliseconds: number;
+  moveCap: number;
+};
+
+export type SearchReply = { id: number; found: FoundPlanData } | { id: number; failure: string };
+
+/**
+ * Rebuilds the hotel from the game's answers, as the page did, and searches
+ * it within the budget.
+ *
+ * @spec search.in-worker
+ */
+export async function answer(request: SearchRequest): Promise<SearchReply> {
+  try {
+    const game = new CroquemotelGateway(replayedHttp(request.answers));
+    const hotel = await valuedAt(game, ItemValuation.atRate(Money.of(request.tokenRate))).snapshot();
+    if (hotel.fingerprint() !== request.fingerprint) return { id: request.id, failure: "The game's answers are not those of the hotel read" };
+    const budget = new SearchBudget(Duration.ofMilliseconds(request.budgetMilliseconds));
+    return { id: request.id, found: encodeFoundPlan(searchPlan(hotel, budget, { moveCap: request.moveCap })) };
+  } catch (failure) {
+    return { id: request.id, failure: failure instanceof Error ? failure.message : String(failure) };
+  }
+}

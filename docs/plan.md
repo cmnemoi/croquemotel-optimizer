@@ -278,8 +278,8 @@ drivers.
 - La passe gloutonne n'est pas une recherche exacte : avec un équipement ou un
   objet en stock, seuls les placements sont garantis optimaux. Le lot 9 rend
   la pose exacte.
-- Elle ignore le budget de temps : 0,5 à 1 s sur l'hôtel maximal depuis
-  l'évaluation incrémentale du lot 8 (5,5 s avant).
+- Elle ignore le budget de temps, qui lui garde 15 % : 0,15 à 0,3 s sur
+  l'hôtel maximal depuis le lot 8 (5,5 s avant).
 - Pendant le séjour simulé, l'hôtel est figé : pas de nouvel arrivant, et un
   client parti reste compté comme voisin.
 - Le Pyromane compte un incendie probable (espérance), pas un tirage.
@@ -294,13 +294,13 @@ plan est marqué « meilleur trouvé ».
 
 ---
 
-## Lot 8 — Déménagements et grands hôtels
+## Lot 8 — Déménagements et grands hôtels ✅
 
 **But.** Le plan déménage des clients, et il reste rapide sur un hôtel
 maximal.
 
 **IDs.** `move.*`, `plan.cycle-buffer`, `search.fallback`, `search.budget`,
-`panel.settings`.
+`search.in-worker`, `panel.settings`.
 
 **Étapes.**
 1. ✅ Évaluation incrémentale : un mouvement ne recalcule que la chambre, ses
@@ -346,15 +346,35 @@ maximal.
    0,15–0,3 s. L'hôtel maximal répond en ≈ 1,9 s de calcul pour 2 s de
    budget ; le test mesure le temps de calcul du fil, pas l'horloge, pour ne
    pas dépendre de la charge de la machine.
-6. Web Worker dans le userscript ; ✅ réglages du budget (0,5 à 60 s, 2 s
-   par défaut) et du plafond de déménagements (10 par défaut), gardés dans
-   le `localStorage` comme le taux du jeton. Changer le plafond fait refaire
-   le plan au lieu de reprendre celui du cache.
+6. ✅ Web Worker dans le userscript (`search.in-worker`) : la page envoie
+   au worker les réponses du jeu qu'elle a lues, il en refait l'hôtel, vérifie
+   que c'est le même, cherche et renvoie le plan en données simples. Le
+   worker est inclus dans le fichier du userscript. Si le navigateur le
+   refuse, s'il échoue ou se tait, la page cherche elle-même. ✅ Réglages du
+   budget (0,5 à 60 s, 2 s par défaut) et du plafond de déménagements (10
+   par défaut), gardés dans le `localStorage` comme le taux du jeton.
+   Changer le plafond fait refaire le plan au lieu de reprendre celui du
+   cache.
 7. ✅ Adaptateur : action `move` (`POST /api/guest/move`), livrée avec
    l'étape 2.
 
 **Fini quand.** L'hôtel maximal donne un plan dans le budget + 200 ms, et la
 liste « en attente » est vide.
+
+**Bilan.** Fini : l'hôtel maximal répond en ≈ 1,9 s pour 2 s de budget, la
+liste « en attente » est vide. Le plan déménage des clients, cycles compris,
+et la recherche tabou donne un bien meilleur plan aux grands hôtels.
+
+**Limites connues.**
+- Au-delà d'une dizaine de clients déplaçables, les déménagements ne sont
+  plus prouvés optimaux : le panneau le dit.
+- La recherche tabou tire ses changements au hasard (graine fixe) : d'un
+  budget à l'autre, ou d'une machine plus lente à une plus rapide, le plan
+  d'un grand hôtel peut changer.
+- La pose des équipements reste gloutonne (lot 9).
+- Le Worker relit l'hôtel dans les dernières réponses du jeu : si deux
+  calculs se croisent, le second peut tomber sur l'hôtel de l'autre ; le
+  worker refuse alors et la page cherche elle-même.
 
 ---
 

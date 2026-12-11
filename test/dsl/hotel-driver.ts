@@ -111,6 +111,8 @@ export interface HotelDriver {
   revisitGame(): Promise<void>;
   /** The token rate the panel shows. */
   shownTokenRate(): Promise<number>;
+  /** How many Web Workers the page runs. */
+  runningWorkers(): Promise<number>;
 }
 
 export type SearchSettingsView = { budgetSeconds: number; moveCap: number };

@@ -445,6 +445,14 @@ rapporte à ses voisins.
   sont marqués optimaux.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
+- `{#search.in-worker}` Dans le userscript, la recherche tourne dans un Web
+  Worker : le jeu continue de tourner pendant le calcul. Le worker relit
+  l'hôtel dans les réponses du jeu que la page a reçues, et ne cherche que
+  si c'est bien l'hôtel lu par la page. Si le navigateur refuse le worker,
+  s'il échoue ou se tait au-delà du budget, la page cherche elle-même.
+  - S : réponses du jeu d'un vrai hôtel → le worker propose le plan que la
+    page aurait trouvé.
+  - Z : le navigateur refuse le worker → plan calculé dans la page.
 - `{#search.budget-starts-with-search}` Le budget de temps part du début de
   la recherche, pas du clic du joueur : les lectures de l'hôtel avant la
   recherche ne le consomment pas.

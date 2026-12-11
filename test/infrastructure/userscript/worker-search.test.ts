@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { searchingWithin, searchPlan } from "../../../src/core/application/propose-plan.ts";
+import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
+import { ItemValuation } from "../../../src/core/domain/item.ts";
+import { AssignAction, CollectAction, EquipAction, MoveAction, UseAction } from "../../../src/core/domain/plan.ts";
+import { Duration } from "../../../src/core/domain/values/duration.ts";
+import { Money } from "../../../src/core/domain/values/money.ts";
+import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
+import { decodeFoundPlan, encodeFoundPlan } from "../../../src/infrastructure/userscript/plan-codec.ts";
+import { RecordingHttp, replayedHttp } from "../../../src/infrastructure/userscript/recording-http.ts";
+import { answer, type SearchRequest } from "../../../src/infrastructure/userscript/worker-search.ts";
+import { workerSearcher, type SearchWorker } from "../../../src/infrastructure/userscript/worker-searcher.ts";
+import { FakeGameServer } from "../croquemotel/fake-game-server.ts";
+
+const REAL = JSON.parse(readFileSync(new URL("../croquemotel/fixtures/real-hotel.json", import.meta.url), "utf8"));
+const ANSWERS = { "/api/hotel": REAL.hotel, "/api/research/bonuses": REAL.research };
+const TOKEN_RATE = 3;
+const NEVER_OUT_OF_TIME = { hasSpent: () => false };
+
+async function realHotel() {
+  return valuedAt(new CroquemotelGateway(replayedHttp(ANSWERS)), ItemValuation.atRate(Money.of(TOKEN_RATE))).snapshot();
+}
+
+function requestFor(fingerprint: string): SearchRequest {
+  return { id: 7, answers: ANSWERS, fingerprint, tokenRate: TOKEN_RATE, budgetMilliseconds: 60_000, moveCap: 10 };
+}
+
+/** A worker that answers in a later turn, like a real one. */
+function fakeWorker(): SearchWorker {
+  const worker: SearchWorker = {
+    onmessage: null,
+    onerror: null,
+    postMessage: request => void answer(request).then(reply => setTimeout(() => worker.onmessage?.({ data: reply }))),
+  };
+  return worker;
+}
+
+/** @spec search.in-worker */
+test("from the game's answers of a real hotel, the worker finds the plan the page would have found", async () => {
+  const hotel = await realHotel();
+
+  const reply = await answer(requestFor(hotel.fingerprint()));
+
+  assert.ok("found" in reply, "failure" in reply ? reply.failure : "");
+  assert.equal(reply.id, 7);
+  const expected = searchPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 10 });
+  assert.deepEqual(decodeFoundPlan(reply.found).actions.map(action => action.describe()), expected.actions.map(action => action.describe()));
+  assert.equal(reply.found.optimality, expected.optimality);
+});
+
+/** @spec search.in-worker */
+test("the worker refuses to search a hotel other than the one the page read", async () => {
+  const reply = await answer(requestFor("another hotel"));
+
+  assert.ok("failure" in reply);
+});
+
+/** @spec search.in-worker */
+test("every kind of action and the parcel cross over to the page unchanged", () => {
+  const found = {
+    actions: [
+      new CollectAction("A"),
+      new AssignAction({ guest: "Bob", bedroom: "B" }),
+      new MoveAction({ guest: "Alice", bedroom: "C" }),
+      new EquipAction({ equipment: "radiator", bedroom: "C" }),
+      new UseAction({ item: "repairKit", bedroom: "A" }),
+    ],
+    optimality: "moves-unproven" as const,
+    bestParcel: { bedroomId: "D", emits: "heat" as const, likes: ["noise" as const], dislikes: [], unlockedGuestIds: ["Carol"], gain: Money.of(12.5) },
+    parcelSearchFinished: false,
+  };
+
+  const crossed = decodeFoundPlan(structuredClone(encodeFoundPlan(found)));
+
+  assert.deepEqual(crossed.actions.map(action => action.describe()), found.actions.map(action => action.describe()));
+  assert.deepEqual({ ...crossed.bestParcel, gain: crossed.bestParcel!.gain.amount }, { ...found.bestParcel, gain: 12.5 });
+  assert.equal(crossed.optimality, "moves-unproven");
+  assert.equal(crossed.parcelSearchFinished, false);
+});
+
+/** @spec search.in-worker */
+test("the page remembers what the game answered to its reads, not to its orders", async () => {
+  const server = new FakeGameServer()
+    .replies("GET", "/api/hotel", { status: 200, body: { level: 4 } })
+    .replies("POST", "/api/guest/move", { status: 200, body: { done: true } });
+  const recorder = new RecordingHttp(server.http);
+
+  const read = await recorder.http("/api/hotel");
+  await recorder.http("/api/guest/move", { method: "POST", body: "{}" });
+
+  assert.deepEqual(await read.json(), { level: 4 });
+  assert.deepEqual(recorder.answers(), { "/api/hotel": { level: 4 } });
+});
+
+/** @spec search.in-worker */
+test("the searcher hands the search to the worker", async () => {
+  const hotel = await realHotel();
+  const searcher = workerSearcher({
+    startWorker: fakeWorker,
+    answers: () => ANSWERS,
+    tokenRate: () => TOKEN_RATE,
+    budget: () => Duration.ofSeconds(60),
+    fallback: async () => assert.fail("the page searched on its own"),
+  });
+
+  const found = await searcher(hotel, { moveCap: 10 });
+
+  assert.deepEqual(found.actions.map(action => action.describe()), searchPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 10 }).actions.map(action => action.describe()));
+});
+
+/** @spec search.in-worker */
+test("when the browser refuses the worker, the page searches on its own", async () => {
+  const hotel = await realHotel();
+  const searcher = workerSearcher({
+    startWorker: () => {
+      throw new Error("Refused by the content security policy");
+    },
+    answers: () => ANSWERS,
+    tokenRate: () => TOKEN_RATE,
+    budget: () => Duration.ofSeconds(60),
+    fallback: searchingWithin(NEVER_OUT_OF_TIME),
+  });
+
+  const found = await searcher(hotel, { moveCap: 10 });
+
+  assert.deepEqual(found.actions.map(action => action.describe()), searchPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 10 }).actions.map(action => action.describe()));
+});
+
+/** @spec search.in-worker */
+test("when the worker cannot search the hotel, the page searches on its own", async () => {
+  const hotel = await realHotel();
+  let searchedInPage = false;
+  const searcher = workerSearcher({
+    startWorker: fakeWorker,
+    answers: () => ({}),
+    tokenRate: () => TOKEN_RATE,
+    budget: () => Duration.ofSeconds(60),
+    fallback: async (searched, options) => {
+      searchedInPage = true;
+      return searchPlan(searched, NEVER_OUT_OF_TIME, options);
+    },
+  });
+
+  await searcher(hotel, { moveCap: 10 });
+
+  assert.equal(searchedInPage, true);
+});

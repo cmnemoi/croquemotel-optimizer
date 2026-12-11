@@ -33,6 +33,10 @@ export class OptimizerDsl {
     assert.deepEqual(await this.#driver.shownSearchSettings(), expected, "search settings shown in the panel");
   }
 
+  async thenSearchRanInAWorker(): Promise<void> {
+    assert.ok((await this.#driver.runningWorkers()) > 0, "the search should run in a Web Worker");
+  }
+
   async revisitsGame(): Promise<void> {
     await this.#driver.revisitGame();
   }

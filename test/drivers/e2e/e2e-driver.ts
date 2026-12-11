@@ -155,6 +155,10 @@ export class E2eDriver implements HotelDriver {
     await this.#setSetting(MOVE_CAP, moves);
   }
 
+  async runningWorkers(): Promise<number> {
+    return this.#opened().workers().length;
+  }
+
   async shownSearchSettings(): Promise<SearchSettingsView> {
     const page = this.#opened();
     if (!(await page.locator(PANEL).isVisible())) await page.click("#cmo-toggle");
@@ -214,15 +218,20 @@ export class E2eDriver implements HotelDriver {
     const page = await freshPage();
     this.#page = page;
     await page.route("**/api/hotel", async route => {
-      const response = await route.fetch();
-      const hotel = await response.json();
-      for (const floor of hotel.floors ?? []) {
-        for (const room of floor.rooms ?? []) {
-          const announced = room.guest ? this.#announced.get(room.guest.name) : undefined;
-          if (announced !== undefined) room.satisfaction = announced;
+      try {
+        const response = await route.fetch();
+        const hotel = await response.json();
+        for (const floor of hotel.floors ?? []) {
+          for (const room of floor.rooms ?? []) {
+            const announced = room.guest ? this.#announced.get(room.guest.name) : undefined;
+            if (announced !== undefined) room.satisfaction = announced;
+          }
         }
+        await route.fulfill({ response, json: hotel });
+      } catch (failure) {
+        // The game may read its hotel once more as the scenario ends: the page is gone, nobody waits for the answer.
+        if (!page.isClosed()) throw failure;
       }
-      await route.fulfill({ response, json: hotel });
     });
     await page.goto(`${this.#sandbox.url}/game`);
     await page.waitForFunction(() => (window as any).$nuxt?.$store?.getters?.["game/hotel"]?.floors);

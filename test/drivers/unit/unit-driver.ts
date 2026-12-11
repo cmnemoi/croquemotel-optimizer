@@ -138,6 +138,10 @@ export class UnitDriver implements HotelDriver {
     this.#moveCap = moves;
   }
 
+  async runningWorkers(): Promise<number> {
+    throw new Error("Only a browser runs Web Workers");
+  }
+
   async shownSearchSettings(): Promise<SearchSettingsView> {
     throw new Error("Only the userscript has a panel to show the settings");
   }

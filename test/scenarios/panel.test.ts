@@ -87,6 +87,17 @@ scenarioTest("when the server announces another satisfaction, the panel shows th
   await optimizer.thenGapIsShownFor("Alice", { figure: "satisfaction", server: 9, computed: 3 });
 });
 
+/** @spec search.in-worker */
+scenarioTest("the search runs in a Web Worker, so that the game goes on meanwhile", { onlyOn: ["e2e"], because: "only a browser runs Web Workers" }, async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Bob");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanIs([{ kind: "assign", guest: "Bob", room: "A" }]);
+  await optimizer.thenSearchRanInAWorker();
+});
+
 /** @spec panel.settings */
 scenarioTest("the search settings the player set are still there on the next visit", ON_SCREEN, async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
