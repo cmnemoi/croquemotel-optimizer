@@ -1,3 +1,4 @@
+import { departureCostOf, explosionOf } from "./departure.ts";
 import { paymentOf } from "./gain.ts";
 import type { Hotel } from "./hotel.ts";
 import { EquipAction, type Action } from "./plan.ts";
@@ -10,6 +11,8 @@ export class Outcome {
   readonly actions: readonly Action[];
   /** What the guests will pay until they leave: what the player expects to cash. */
   readonly revenue: Money;
+  /** Repairs and lost equipment the departures will cost. */
+  readonly departureCosts: Money;
   /** The revenue, less the items the plan uses up: what ranks plans. */
   readonly value: Money;
   readonly guestsAtTen: number;
@@ -17,10 +20,11 @@ export class Outcome {
   /** The hotel once the actions are done, so that one more action does not replay them all. */
   readonly #reached: Hotel;
 
-  private constructor(reached: Hotel, outcome: Pick<Outcome, "actions" | "revenue" | "value" | "guestsAtTen" | "satisfactions">) {
+  private constructor(reached: Hotel, outcome: Pick<Outcome, "actions" | "revenue" | "departureCosts" | "value" | "guestsAtTen" | "satisfactions">) {
     this.#reached = reached;
     this.actions = outcome.actions;
     this.revenue = outcome.revenue;
+    this.departureCosts = outcome.departureCosts;
     this.value = outcome.value;
     this.guestsAtTen = outcome.guestsAtTen;
     this.satisfactions = outcome.satisfactions;
@@ -41,13 +45,22 @@ export class Outcome {
     const revenue = Money.sum(
       after.occupiedBedrooms().map(bedroom => {
         const guest = bedroom.guest!;
-        const payment = paymentOf(guest, bedroom, satisfactions.get(guest.id)!, after.research);
-        return payment.times(guest.paymentsLeftAt(after.now));
+        const satisfaction = satisfactions.get(guest.id)!;
+        const payment = paymentOf(guest, bedroom, satisfaction, after.research);
+        const explosion = explosionOf(guest, satisfaction, after.now);
+        return payment.times(explosion ? after.now.midnightsUntil(explosion) : guest.paymentsLeftAt(after.now));
       }),
     );
-    const usedUp = Money.sum(actions.flatMap(action => (action instanceof EquipAction ? [after.valuation.valueOf(action.equipment)] : [])));
+    const installs = actions.flatMap(action => (action instanceof EquipAction ? [action] : []));
+    const departureCosts = Money.sum(
+      after.occupiedBedrooms().map(bedroom => {
+        const installedHere = installs.filter(install => install.bedroomId === bedroom.id).map(install => install.equipment);
+        return departureCostOf(bedroom, satisfactions.get(bedroom.guest!.id)!, after, installedHere);
+      }),
+    );
+    const usedUp = Money.sum(installs.map(install => after.valuation.valueOf(install.equipment)));
     const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
-    return new Outcome(after, { actions, revenue, value: revenue.minus(usedUp), guestsAtTen, satisfactions });
+    return new Outcome(after, { actions, revenue, departureCosts, value: revenue.minus(departureCosts).minus(usedUp), guestsAtTen, satisfactions });
   }
 
   /**

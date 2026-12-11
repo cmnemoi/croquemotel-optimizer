@@ -128,6 +128,10 @@ export class OptimizerDsl {
     assert.equal(this.#proposed().valueAfter, expected, "revenue left after the plan, in C€");
   }
 
+  async thenDepartureCostsAre(expected: number): Promise<void> {
+    assert.equal(this.#proposed().departureCosts, expected, "departure costs expected once the plan is applied, in C€");
+  }
+
   async thenPredictedSatisfactionIs(guest: string, expected: number): Promise<void> {
     assert.equal(this.#proposed().predictedSatisfactions.get(guest), expected, `predicted satisfaction of ${guest}`);
   }

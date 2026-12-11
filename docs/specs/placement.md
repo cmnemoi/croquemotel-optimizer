@@ -474,8 +474,8 @@ rapporte à ses voisins.
 ## Panneau
 
 - `{#panel.open}` Sur `/game`, un bouton « Optimiser » ouvre le panneau.
-- `{#panel.content}` Le panneau affiche : les recettes restantes estimées avant et après, la
-  liste des actions avec la satisfaction prévue de chaque client concerné, le
+- `{#panel.content}` Le panneau affiche : les recettes restantes estimées avant et après, les
+  coûts de départ prévus, la liste des actions avec la satisfaction prévue de chaque client concerné, le
   statut de la recherche, les écarts avec le serveur, et le bouton
   « Appliquer ».
 - `{#panel.room-numbers}` Le panneau nomme chaque chambre par le numéro que le
@@ -492,6 +492,9 @@ rapporte à ses voisins.
     équipements posés au mieux sans garantie ».
   - B 🔥 : un équipement en stock ne fait pas dire « temps écoulé » à une
     recherche qui a fini en quelques millisecondes.
+- `{#panel.departure-costs}` Le panneau affiche les coûts de départ prévus
+  une fois le plan appliqué, arrondis au C€ : « Coûts de départ prévus : 30
+  C€ ». Sans coût, il n'affiche rien.
 - `{#panel.search-time}` Le panneau dit en combien de temps le plan a été
   calculé : en millisecondes sous une seconde, en secondes au-delà.
 - `{#panel.plan-cache}` À la réouverture du panneau sur la même page, le

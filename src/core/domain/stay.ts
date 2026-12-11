@@ -1,5 +1,8 @@
-import type { GameHour } from "./values/game-hour.ts";
+import { GameHour } from "./values/game-hour.ts";
 import { Integer } from "./values/number-sets.ts";
+
+const HOURS_PER_DAY = 24;
+const CHECKOUT_HOUR = 10;
 
 /**
  * Where a guest stands in their stay: still waiting for a bedroom, or lodged
@@ -21,6 +24,18 @@ export class Stay {
 
   static lodgedUntil(departure: GameHour): Stay {
     return new Stay(null, departure);
+  }
+
+  /**
+   * When the guest leaves: the server's date for a lodged guest, at 10 am
+   * after the booked nights for one placed now.
+   *
+   * @spec stay.payments
+   */
+  departureFrom(now: GameHour): GameHour {
+    if (this.departure) return this.departure;
+    const today = Math.floor(now.hours / HOURS_PER_DAY);
+    return GameHour.of((today + this.nightsBooked!) * HOURS_PER_DAY + CHECKOUT_HOUR);
   }
 
   /**

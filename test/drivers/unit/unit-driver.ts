@@ -158,6 +158,7 @@ function planView(plan: ProposedPlan): PlanView {
       optimality: plan.optimality,
       valueBefore: plan.revenueBefore.amount,
       valueAfter: plan.revenueAfter.amount,
+      departureCosts: Math.round(plan.departureCosts.amount),
       gaps: [],
       predictedSatisfactions: new Map([...plan.predictedSatisfactions].map(([guest, satisfaction]) => [guest, satisfaction.value])),
       bestParcel: plan.bestParcel && {

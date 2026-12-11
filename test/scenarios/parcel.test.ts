@@ -44,12 +44,12 @@ scenarioTest("the ideal parcel gives off what a neighbour likes, in the free bed
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasBedroom("Far", { floor: 3, position: 0 });
-  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], bonus: 1 });
   hotel.hasLodgedGuest("Carl", { room: "Far" });
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 30 });
+  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 40 });
 });
 
 /** @spec parcel.no-suggestion */
@@ -92,14 +92,14 @@ scenarioTest("with three parcels already waiting, no other parcel is suggested",
 scenarioTest("with two parcels already waiting, a parcel is still suggested, with how many wait", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 1 });
-  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], bonus: 1 });
   hotel.hasWaitingGuest("P1", { family: "parcel" });
   hotel.hasWaitingGuest("P2", { family: "parcel" });
 
   await optimizer.proposesPlan();
 
   await optimizer.thenParcelsWaitingAre(2);
-  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 30 });
+  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 40 });
 });
 
 /** @spec parcel.unlocks-waiting */
@@ -120,12 +120,12 @@ scenarioTest("at equal gain, the ideal parcel is the one that needs no other pla
   hotel.hasBedroom("B", { floor: 1, position: 1 });
   hotel.hasBedroom("C", { floor: 3, position: 0 });
   hotel.hasBedroom("D", { floor: 3, position: 1 });
-  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], bonus: 1 });
   hotel.hasWaitingGuest("Eve", { likes: ["humidity"] });
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 30 });
+  await optimizer.thenBestParcelIs({ room: "B", emits: "heat", likes: ["neighborhood"], dislikes: ["humidity"], gain: 40 });
 });
 
 /** @spec parcel.unlocks-waiting @spec parcel.reception-ceiling */

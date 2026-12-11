@@ -15,6 +15,8 @@ export type ProposedPlan = {
   optimality: Optimality;
   revenueBefore: Money;
   revenueAfter: Money;
+  /** What the departures will cost once the plan is applied: repairs and lost equipment. */
+  departureCosts: Money;
   predictedSatisfactions: ReadonlyMap<string, Satisfaction>;
   /** The parcel a friend should send; when it lets waiting guests in, it needs another plan, which this one does not count on. */
   bestParcel: ParcelSuggestion | null;
@@ -43,6 +45,7 @@ export async function proposePlan(
     optimality,
     revenueBefore: Outcome.of(hotel, []).revenue,
     revenueAfter: best.revenue,
+    departureCosts: best.departureCosts,
     predictedSatisfactions: best.satisfactions,
     bestParcel: parcel.suggestion,
     parcelSearchFinished: parcel.triedEveryEffect,

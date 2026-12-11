@@ -2,13 +2,6 @@ objective.instant-t
 objective.known-consequences
 stay.night-items-before-payment
 stay.departure-payment
-departure.repair-cost
-departure.destruction-cost
-departure.zero-satisfaction
-departure.bomb
-departure.pyromaniac
-departure.no-ordinary-wear
-departure.debt-allowed
 item.expected-drop
 move.not-last-day
 move.free-destination

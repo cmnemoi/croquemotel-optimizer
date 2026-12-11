@@ -50,8 +50,8 @@ scenarioTest("equipment is installed after the guest is placed", async ({ hotel,
 
 /** @spec equip.cost */
 scenarioTest("a radiator that brings 4 C€ over the stay stays in stock", async ({ hotel, optimizer }) => {
-  hotel.hasBedroom("A", { floor: 1, position: 0 });
-  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], troubles: 4 });
+  hotel.hasBedroom("A", { floor: 1, position: 0, damages: 5 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], bonus: 1 });
   hotel.hasInStock("radiator");
 
   await optimizer.proposesPlan();

@@ -204,6 +204,7 @@ export class E2eDriver implements HotelDriver {
       optimality: optimalityFrom(text),
       valueBefore: Number(values[1]),
       valueAfter: Number(values[2]),
+      departureCosts: Number(/Coûts de départ prévus : (\d+) C€/.exec(text)?.[1] ?? 0),
       gaps: gapLines.map(gapFrom),
       searchTimeShown: /calculé en (moins d'1 ms|\d+ ms|\d+,\d s)/.test(text),
       cacheHitShown: text.includes("retrouvé dans le cache ⚡"),

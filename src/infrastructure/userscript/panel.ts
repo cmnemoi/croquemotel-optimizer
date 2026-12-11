@@ -6,6 +6,7 @@ import { Duration } from "../../core/domain/values/duration.ts";
 import { PARCEL_CEILING } from "../../core/domain/parcel.ts";
 import {
   applyLabel,
+  departureCostsLabel,
   equipLabel,
   NO_PARCEL_LABEL,
   PARCEL_OUT_OF_TIME_LABEL,
@@ -88,6 +89,8 @@ export function mountPanel(page: Document, services: PanelServices): void {
       text(page, `Recettes restantes estimées : ${plan.revenueBefore.amount} C€ → ${plan.revenueAfter.amount} C€`, "cmo-total"),
       text(page, `${searchStatusLabel(plan.optimality)}, ${searchLabel}.`, "cmo-status"),
     ];
+    /** @spec panel.departure-costs */
+    if (Math.round(plan.departureCosts.amount) > 0) content.splice(1, 0, text(page, departureCostsLabel(plan.departureCosts), "cmo-total"));
     if (gaps.length > 0) content.push(gapsList(page, gaps, services));
     const parcel = text(page, parcelAdvice(plan, services), "cmo-status");
     if (plan.actions.length === 0) {

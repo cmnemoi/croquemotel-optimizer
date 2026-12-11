@@ -4,6 +4,7 @@ import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import {
   applyLabel,
+  departureCostsLabel,
   equipLabel,
   PARCEL_OUT_OF_TIME_LABEL,
   parcelCeilingLabel,
@@ -130,4 +131,9 @@ test("a search cut by the budget says the plan is the best found, not proven", (
 /** @spec panel.search-status */
 test("with equipment, the status says only the placements are proven", () => {
   assert.equal(searchStatusLabel("placements-only"), "Placements optimaux garantis, équipements posés au mieux sans garantie");
+});
+
+/** @spec panel.departure-costs */
+test("departure costs are rounded to the C€", () => {
+  assert.equal(departureCostsLabel(Money.of(28.8)), "Coûts de départ prévus : 29 C€");
 });

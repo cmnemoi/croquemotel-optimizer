@@ -55,6 +55,8 @@ export type PlanView = {
   optimality: "proven" | "out-of-time" | "placements-only";
   valueBefore: number;
   valueAfter: number;
+  /** Repairs and lost equipment the departures will cost, rounded to the C€. */
+  departureCosts: number;
   /** Disagreements with the server, as the player sees them; empty when the driver cannot show any. */
   gaps: GapView[];
   /** What the panel shows; absent when the driver has no panel. */

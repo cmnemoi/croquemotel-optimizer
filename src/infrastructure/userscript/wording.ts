@@ -23,6 +23,11 @@ export function searchStatusLabel(optimality: Optimality): string {
   return SEARCH_STATUS[optimality];
 }
 
+/** @spec panel.departure-costs */
+export function departureCostsLabel(costs: Money): string {
+  return `Coûts de départ prévus : ${Math.round(costs.amount)} C€`;
+}
+
 /** @spec panel.search-time */
 export function searchTimeLabel(searchTime: Duration): string {
   if (searchTime.isShorterThan(ONE_MILLISECOND)) return "calculé en moins d'1 ms";

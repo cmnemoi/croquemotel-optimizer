@@ -244,3 +244,12 @@ test("a refusal of the game rejects with the game's message", async () => {
     /Cette chambre est en travaux/,
   );
 });
+
+/** @spec departure.debt-allowed */
+test("the hotel's money is not read: an empty till plans like a full one", async () => {
+  const rooms = [gameBedroom(10, { serviceEndAt: new Date(SERVER_TIME + 2 * HOUR_MS).toISOString(), guest: gameGuest(1, { troubleCount: 3 }) })];
+  const inDebt = await new CroquemotelGateway(serverWith({ ...gameHotel({ rooms }), money: -500 }).http).snapshot();
+  const wealthy = await new CroquemotelGateway(serverWith({ ...gameHotel({ rooms }), money: 5000 }).http).snapshot();
+
+  assert.equal(inDebt.planningFingerprint(), wealthy.planningFingerprint());
+});

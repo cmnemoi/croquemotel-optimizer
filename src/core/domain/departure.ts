@@ -1,0 +1,100 @@
+import type { Bedroom } from "./bedroom.ts";
+import type { Equipment } from "./equipment.ts";
+import type { Guest } from "./guest.ts";
+import type { Hotel } from "./hotel.ts";
+import type { ResearchBonuses } from "./research.ts";
+import { Damage } from "./values/damage.ts";
+import type { GameHour } from "./values/game-hour.ts";
+import { Money } from "./values/money.ts";
+import type { Satisfaction } from "./values/satisfaction.ts";
+
+/** `Const.REPAIR_COST`, raised by half at the second bedroom level and doubled at the third. */
+const REPAIR_COST_PER_POINT = 6;
+const REPAIR_FACTOR_BY_ROOM_LEVEL = { 1: 1, 2: 1.5, 3: 2 } as const;
+/** Bricol-boys at its highest level halves the repairs. */
+const REPAIR_TALENT_SAVING = 0.5;
+/** `BASE_DIRT_CHANCE` and what changes it, in points out of 100. */
+const BASE_DIRT_CHANCE = 50;
+const DAMAGE_RESISTANCE_SAVING = 20;
+const PYROMANIAC_DIRT_CHANCE = 100;
+const FIRE_MASTERY_SAVING = 75;
+/** `Std.random(100) <= chanceDirt`: the draw is an integer and the comparison is not strict. */
+const INCLUSIVE_DRAW = 1;
+const PERCENT = 100;
+/** A saturated emotional Bomb explodes this long after. */
+const BOMB_FUSE_HOURS = 3;
+/** They vanish on departure whatever happens: `equip.cost` already counts them as used up. */
+const SINGLE_USE: readonly Equipment[] = ["diamondBed", "isolation"];
+
+/**
+ * When a saturated Bomb blows up, if it does before leaving.
+ *
+ * @spec departure.bomb
+ */
+export function explosionOf(guest: Guest, satisfaction: Satisfaction, now: GameHour): GameHour | null {
+  if (guest.family !== "bomb" || !(satisfaction.value === 0 || satisfaction.isHighest())) return null;
+  const explosion = now.plusHours(BOMB_FUSE_HOURS);
+  return guest.stay.departureFrom(now).isAfter(explosion) ? explosion : null;
+}
+
+/**
+ * What the departure of the bedroom's guest will cost the hotel. The usual
+ * wear (a 50 % chance of a damage point and of broken equipment) is not
+ * counted, and the hotel's money is no constraint: the game makes it pay
+ * the repairs even with an empty till.
+ *
+ * @spec departure.zero-satisfaction
+ * @spec departure.bomb
+ * @spec departure.pyromaniac
+ * @spec departure.no-ordinary-wear
+ * @spec departure.debt-allowed
+ */
+export function departureCostOf(bedroom: Bedroom, satisfaction: Satisfaction, hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
+  const guest = bedroom.guest!;
+  const lostEquipment = equipmentValueLostIn(bedroom, hotel, installedByPlan);
+  if (satisfaction.value === 0 || explosionOf(guest, satisfaction, hotel.now)) return repairUpToDestruction(bedroom, hotel.research).plus(lostEquipment);
+  if (guest.family === "pyromaniac") return repairUpToDestruction(bedroom, hotel.research).times(pyromaniacDestructionChance(hotel.research)).plus(lostEquipment);
+  return Money.ZERO;
+}
+
+/** @spec departure.repair-cost */
+function repairCostPerPoint(bedroom: Bedroom, research: ResearchBonuses): Money {
+  const levelCost = Math.ceil(REPAIR_COST_PER_POINT * REPAIR_FACTOR_BY_ROOM_LEVEL[bedroom.level.level]);
+  return Money.of(Math.ceil(levelCost * (1 - REPAIR_TALENT_SAVING * research.ratioOf("repairCost"))));
+}
+
+/** @spec departure.destruction-cost */
+function repairUpToDestruction(bedroom: Bedroom, research: ResearchBonuses): Money {
+  return repairCostPerPoint(bedroom, research).times(Damage.DESTROYED - bedroom.damage.points);
+}
+
+/**
+ * The equipment that was there before the plan: what the plan installs is
+ * already counted as used up.
+ *
+ * @spec departure.destruction-cost
+ */
+function equipmentValueLostIn(bedroom: Bedroom, hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
+  const installed = [...installedByPlan];
+  const lost = bedroom.equipment.filter(equipment => {
+    const index = installed.indexOf(equipment);
+    if (index >= 0) installed.splice(index, 1);
+    return index < 0 && !SINGLE_USE.includes(equipment);
+  });
+  return Money.sum(lost.map(equipment => hotel.valuation.valueOf(equipment)));
+}
+
+/**
+ * Hotels start at level 1, so the beginner's halving (`hotel._level <= 0`)
+ * never applies.
+ *
+ * @spec departure.pyromaniac
+ */
+function pyromaniacDestructionChance(research: ResearchBonuses): number {
+  const chance =
+    BASE_DIRT_CHANCE -
+    DAMAGE_RESISTANCE_SAVING * research.ratioOf("damageResistance") +
+    PYROMANIAC_DIRT_CHANCE -
+    FIRE_MASTERY_SAVING * research.ratioOf("fireMastery");
+  return Math.min(1, (chance + INCLUSIVE_DRAW) / PERCENT);
+}
