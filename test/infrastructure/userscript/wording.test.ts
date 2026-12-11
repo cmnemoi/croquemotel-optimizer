@@ -13,6 +13,7 @@ import {
   placementLabel,
   searchStatusLabel,
   searchTimeLabel,
+  useLabel,
 } from "../../../src/infrastructure/userscript/wording.ts";
 
 /** @spec panel.equip-label */
@@ -136,4 +137,17 @@ test("with equipment, the status says only the placements are proven", () => {
 /** @spec panel.departure-costs */
 test("departure costs are rounded to the C€", () => {
   assert.equal(departureCostsLabel(Money.of(28.8)), "Coûts de départ prévus : 29 C€");
+});
+
+/** @spec panel.use-label */
+test("a gift names the item as the game does, and the guest who receives it", () => {
+  assert.equal(
+    useLabel({ item: "present", roomNumber: 101, guest: { name: "Alice", satisfaction: 5 } }),
+    "Offrir Cadeau de bienvenue en chambre 101 (Alice : satisfaction 5/10)",
+  );
+});
+
+/** @spec panel.use-label */
+test("a repair in an empty bedroom names no guest", () => {
+  assert.equal(useLabel({ item: "repairKit", roomNumber: 102, guest: null }), "Utiliser Vitaclou en chambre 102");
 });

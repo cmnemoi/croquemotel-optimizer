@@ -188,12 +188,12 @@ test("an unknown equipment is refused instead of ignored", async () => {
 });
 
 /** @spec snapshot.inventory */
-test("the inventory keeps the equipment the plan can place, under the domain's names", async () => {
+test("the inventory keeps the items the plan can use, under the domain's names", async () => {
   const hotel = gameHotel({ items: { radiator: 2, hifi_system: 1, stink_bomb: 0, mattress: 3, present: 4, randdeco: 1 } });
 
   const { inventory } = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
 
-  assert.deepEqual(inventory.copies, { hifi: 1, mattress: 3, radiator: 2 });
+  assert.deepEqual(inventory.copies, { hifi: 1, mattress: 3, present: 4, radiator: 2 });
   assert.equal(inventory.itemsInPocket, 11);
 });
 

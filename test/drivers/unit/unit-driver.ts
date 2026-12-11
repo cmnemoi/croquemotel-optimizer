@@ -2,7 +2,7 @@ import { assessHotel } from "../../../src/core/application/assess-hotel.ts";
 import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
-import type { Equipment } from "../../../src/core/domain/equipment.ts";
+import type { Item } from "../../../src/core/domain/item.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import type { Action } from "../../../src/core/domain/plan.ts";
 import { Guest } from "../../../src/core/domain/guest.ts";
@@ -34,7 +34,7 @@ const CHECKOUT_HOUR = 10;
 export class UnitDriver implements HotelDriver {
   readonly #bedrooms = new Map<string, Bedroom>();
   readonly #waitingGuests: Guest[] = [];
-  readonly #stock: Partial<Record<Equipment, number>> = {};
+  readonly #stock: Partial<Record<Item, number>> = {};
   #now = NOON.day * HOURS_PER_DAY + NOON.hour;
   #level = 1;
   #research: ResearchLevels = NO_RESEARCH;
@@ -69,8 +69,8 @@ export class UnitDriver implements HotelDriver {
     }));
   }
 
-  declareStock(equipment: Equipment, count: number): void {
-    this.#stock[equipment] = count;
+  declareStock(item: Item, count: number): void {
+    this.#stock[item] = count;
   }
 
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void {
@@ -176,6 +176,7 @@ function planView(plan: ProposedPlan): PlanView {
 function plannedAction(action: Action): PlannedAction {
   if (action.kind === "collect") return { kind: "collect", room: action.bedroomId };
   if (action.kind === "equip") return { kind: "equip", equipment: action.equipment, room: action.bedroomId };
+  if (action.kind === "use") return { kind: "use", item: action.item, room: action.bedroomId };
   return { kind: "assign", guest: action.guestId, room: action.bedroomId };
 }
 

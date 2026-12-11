@@ -2,8 +2,17 @@ import type { Equipment } from "./equipment.ts";
 import { Money } from "./values/money.ts";
 import { Tokens } from "./values/tokens.ts";
 
+/** Items used at once on a bedroom, without taking a slot. */
+export type UsableItem = "present" | "bigPresent" | "repairKit";
+
 /** What the inventory can hold and the plan can use: equipment to install, or an item used at once. */
-export type Item = Equipment | "present" | "bigPresent" | "repairKit";
+export type Item = Equipment | UsableItem;
+
+export const USABLE_ITEMS: readonly UsableItem[] = ["bigPresent", "present", "repairKit"];
+
+export function isUsable(item: Item): item is UsableItem {
+  return (USABLE_ITEMS as readonly Item[]).includes(item);
+}
 
 /** What a guest may leave behind: the inventory's items, a surprise decoration, or a purse. */
 export type ForgottenItem = Item | "decoration" | "purse";

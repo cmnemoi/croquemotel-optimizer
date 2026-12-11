@@ -4,8 +4,6 @@ move.sets-penalty
 move.staff-follows
 move.cap
 move.worth-for-neighbors
-item.present
-item.repair-kit
 search.fallback
 search.budget
 plan.cycle-buffer

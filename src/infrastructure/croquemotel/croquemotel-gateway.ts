@@ -1,6 +1,7 @@
 import type { HotelGateway, ServerFigures } from "../../core/application/hotel-gateway.ts";
 import { Bedroom } from "../../core/domain/bedroom.ts";
 import type { Equipment } from "../../core/domain/equipment.ts";
+import type { Item, UsableItem } from "../../core/domain/item.ts";
 import { Guest, type GuestFamily } from "../../core/domain/guest.ts";
 import { Hotel } from "../../core/domain/hotel.ts";
 import { Inventory } from "../../core/domain/inventory.ts";
@@ -53,11 +54,15 @@ export const EQUIPMENT: Readonly<Record<string, Equipment>> = {
   laby_cupboard: "cupboard",
 };
 
-/** Items that are not equipment: the inventory may hold them, the plan does not use them yet. */
+/** The game's items used at once on a bedroom, named the domain's way. */
+export const USABLE: Readonly<Record<string, UsableItem>> = {
+  present: "present",
+  present_xl: "bigPresent",
+  repair: "repairKit",
+};
+
+/** Items the plan does not use: the inventory only counts them. */
 const OTHER_ITEMS: ReadonlySet<string> = new Set([
-  "present",
-  "present_xl",
-  "repair",
   "money",
   "randpaint",
   "randbottom",
@@ -70,6 +75,10 @@ const OTHER_ITEMS: ReadonlySet<string> = new Set([
 ]);
 
 export const GAME_EQUIPMENT_NAMES = Object.fromEntries(Object.entries(EQUIPMENT).map(([gameName, equipment]) => [equipment, gameName])) as Record<Equipment, string>;
+export const GAME_ITEM_NAMES = {
+  ...GAME_EQUIPMENT_NAMES,
+  ...Object.fromEntries(Object.entries(USABLE).map(([gameName, item]) => [item, gameName])),
+} as Record<Item, string>;
 
 /** Reads and changes the hotel through the game's own HTTP API, with the player's session. */
 export class CroquemotelGateway implements HotelGateway {
@@ -156,6 +165,7 @@ export class CroquemotelGateway implements HotelGateway {
     if (action.kind === "equip") {
       return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "equip", equipment: GAME_EQUIPMENT_NAMES[action.equipment] });
     }
+    if (action.kind === "use") return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
     return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
   }
 
@@ -242,11 +252,11 @@ function equipmentFrom(equipment: GameEquipment | undefined): Equipment[] {
 
 /** @spec snapshot.inventory @spec read.unknown-data */
 function inventoryFrom(items: Record<string, number>): Inventory {
-  const copies: Partial<Record<Equipment, number>> = {};
+  const copies: Partial<Record<Item, number>> = {};
   let otherItems = 0;
   for (const [name, count] of Object.entries(items)) {
-    const equipment = EQUIPMENT[name];
-    if (equipment) copies[equipment] = count;
+    const item = EQUIPMENT[name] ?? USABLE[name];
+    if (item) copies[item] = count;
     else if (OTHER_ITEMS.has(name)) otherItems += count;
     else throw new Error(`Unknown item: ${name}`);
   }

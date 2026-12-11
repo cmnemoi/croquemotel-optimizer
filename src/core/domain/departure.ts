@@ -95,9 +95,14 @@ function repairCostPerPoint(bedroom: Bedroom, research: ResearchBonuses): Money 
   return Money.of(Math.ceil(levelCost * (1 - REPAIR_TALENT_SAVING * research.ratioOf("repairCost"))));
 }
 
+/** @spec departure.repair-cost */
+export function repairCostOf(bedroom: Bedroom, research: ResearchBonuses, points: number): Money {
+  return repairCostPerPoint(bedroom, research).times(points);
+}
+
 /** @spec departure.destruction-cost */
 function repairUpToDestruction(bedroom: Bedroom, research: ResearchBonuses): Money {
-  return repairCostPerPoint(bedroom, research).times(Damage.DESTROYED - bedroom.damage.points);
+  return repairCostOf(bedroom, research, Damage.DESTROYED - bedroom.damage.points);
 }
 
 /**

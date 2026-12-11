@@ -16,6 +16,7 @@ import {
   placementLabel,
   searchStatusLabel,
   searchTimeLabel,
+  useLabel,
 } from "./wording.ts";
 
 /** What the panel needs from the rest of the userscript. */
@@ -143,6 +144,14 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
       roomNumber: services.roomNumber(action.bedroomId),
       guestName: services.guestName(guestId),
       satisfaction: plan.predictedSatisfactions.get(guestId)!.value,
+    });
+  }
+  if (action.kind === "use") {
+    const guestId = plan.basis.after(plan.actions).bedroom(action.bedroomId).guest?.id;
+    return useLabel({
+      item: action.item,
+      roomNumber: services.roomNumber(action.bedroomId),
+      guest: guestId ? { name: services.guestName(guestId), satisfaction: plan.predictedSatisfactions.get(guestId)!.value } : null,
     });
   }
   return placementLabel({

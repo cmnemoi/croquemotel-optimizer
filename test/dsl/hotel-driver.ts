@@ -1,5 +1,6 @@
 import type { Equipment } from "../../src/core/domain/equipment.ts";
 import type { GuestFamily } from "../../src/core/domain/guest.ts";
+import type { Item, UsableItem } from "../../src/core/domain/item.ts";
 import type { ResearchLevels } from "../../src/core/domain/research.ts";
 import type { Effect } from "../../src/core/domain/values/effects.ts";
 
@@ -34,7 +35,8 @@ export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 export type PlannedAction =
   | { kind: "collect"; room: string }
   | { kind: "assign"; guest: string; room: string }
-  | { kind: "equip"; equipment: Equipment; room: string };
+  | { kind: "equip"; equipment: Equipment; room: string }
+  | { kind: "use"; item: UsableItem; room: string };
 
 /** A proposed plan, in business terms. */
 export type ParcelView = {
@@ -80,7 +82,7 @@ export interface HotelDriver {
   declareHotelLevel(level: number): void;
   declareResearch(research: ResearchLevels): void;
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void;
-  declareStock(equipment: Equipment, count: number): void;
+  declareStock(item: Item, count: number): void;
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void;
   declareWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void;
   satisfactionOf(guestAlias: string): Promise<number>;

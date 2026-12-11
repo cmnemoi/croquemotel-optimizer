@@ -1,4 +1,5 @@
 import type { Equipment } from "../../core/domain/equipment.ts";
+import type { UsableItem } from "../../core/domain/item.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import type { Effect } from "../../core/domain/values/effects.ts";
 import type { Optimality } from "../../core/domain/search.ts";
@@ -78,6 +79,20 @@ export const EQUIPMENT_NAMES: Readonly<Record<Equipment, string>> = {
   diamondBed: "Lit de diamants",
   cupboard: "Armoire labyrinthique",
 };
+
+/** The names the game gives the items used at once. */
+export const USABLE_ITEM_NAMES: Readonly<Record<UsableItem, string>> = {
+  present: "Cadeau de bienvenue",
+  bigPresent: "Super pack de bienvenue",
+  repairKit: "Vitaclou",
+};
+
+/** @spec panel.use-label */
+export function useLabel(use: { item: UsableItem; roomNumber: number; guest: { name: string; satisfaction: number } | null }): string {
+  const verb = use.item === "repairKit" ? "Utiliser" : "Offrir";
+  const guest = use.guest ? ` (${use.guest.name} : satisfaction ${use.guest.satisfaction}/10)` : "";
+  return `${verb} ${USABLE_ITEM_NAMES[use.item]} en chambre ${use.roomNumber}${guest}`;
+}
 
 /** @spec panel.equip-label */
 export function equipLabel(installation: { equipment: Equipment; roomNumber: number; guestName: string; satisfaction: number }): string {

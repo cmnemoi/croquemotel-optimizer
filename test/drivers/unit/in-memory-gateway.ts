@@ -1,5 +1,7 @@
 import type { HotelGateway } from "../../../src/core/application/hotel-gateway.ts";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
+import type { UsableItem } from "../../../src/core/domain/item.ts";
+import { Damage } from "../../../src/core/domain/values/damage.ts";
 import type { Guest } from "../../../src/core/domain/guest.ts";
 import type { Hotel } from "../../../src/core/domain/hotel.ts";
 import type { Action } from "../../../src/core/domain/plan.ts";
@@ -44,6 +46,8 @@ export class InMemoryHotelGateway implements HotelGateway {
       this.#replaceBedroom(bedroom.withoutForgottenItem());
     } else if (action.kind === "equip") {
       this.#equip(bedroom, action.equipment);
+    } else if (action.kind === "use") {
+      this.#use(bedroom, action.item);
     } else {
       const guest = this.#hotel.waitingGuests.find(waiting => waiting.id === action.guestId);
       if (!guest) throw new Error("Client introuvable");
@@ -68,6 +72,21 @@ export class InMemoryHotelGateway implements HotelGateway {
     if (bedroom.equipment.length >= 2) throw new Error("Trop d'équipements dans cette chambre");
     this.#hotel = this.#hotel.withInventory(this.#hotel.inventory.withoutOne(equipment));
     this.#replaceBedroom(bedroom.withEquipment(equipment));
+  }
+
+  /** The server's `useRoomItem`, in its order of refusals. */
+  #use(bedroom: Hotel["bedrooms"][number], item: UsableItem): void {
+    if (bedroom.constructionEnd !== null && bedroom.constructionEnd.hours > this.#hotel.now.hours) throw new Error("Cette chambre est en travaux");
+    if ((this.#hotel.inventory.copies[item] ?? 0) <= 0) throw new Error("Vous n'avez plus cet objet dans votre inventaire");
+    if (item === "repairKit") {
+      if (bedroom.damage.points === 0) throw new Error("RoomNotDirty");
+      this.#replaceBedroom(bedroom.withDamage(Damage.of(0)));
+    } else {
+      if (!bedroom.guest) throw new Error("InvalidRoom");
+      if (bedroom.guest.bonus > 0) throw new Error("PresentForbidden");
+      this.#replaceBedroom(bedroom.withGuest(bedroom.guest.withExtraBonus(item === "bigPresent" ? 2 : 1)));
+    }
+    this.#hotel = this.#hotel.withInventory(this.#hotel.inventory.withoutOne(item));
   }
 
   #replaceBedroom(replacement: Hotel["bedrooms"][number]): void {

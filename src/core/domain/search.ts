@@ -4,7 +4,7 @@ import { paymentOf } from "./gain.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
-import { AssignAction, CollectAction, EquipAction, type Action } from "./plan.ts";
+import { AssignAction, CollectAction, EquipAction, UseAction, type Action } from "./plan.ts";
 import { satisfactionsIn } from "./satisfaction.ts";
 import { Money } from "./values/money.ts";
 import { Satisfaction } from "./values/satisfaction.ts";
@@ -76,13 +76,15 @@ function optimalityOf(explorationFinished: boolean, start: Hotel): Optimality {
 }
 
 /**
- * Installs, one at a time, the equipment and bedroom that raise the net value
- * most, until none does. An installation that cannot matter to the guest of
- * the bedroom is not worth trying.
+ * Installs or uses, one at a time, the item and bedroom that raise the net
+ * value most, until none does. An installation that cannot matter to the
+ * guest of the bedroom is not worth trying.
  *
  * @spec equip.greedy
  * @spec equip.global-effect
  * @spec equip.never-remove
+ * @spec item.present
+ * @spec item.repair-kit
  */
 function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
   // ponytail: re-evaluates the whole hotel per candidate, ignoring the time budget (about 1 s for 140 guests and 28 items); the incremental evaluation of lot 8 removes the ceiling.
@@ -93,6 +95,12 @@ function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
     for (const equipment of current.inventory.equipment()) {
       for (const bedroom of current.occupiedBedrooms().filter(occupied => isWorthTrying(equipment, occupied, current))) {
         const candidate = best.then(new EquipAction({ equipment, bedroom: bedroom.id }));
+        if (candidate.isBetterThan(improved)) improved = candidate;
+      }
+    }
+    for (const item of current.inventory.usableItems()) {
+      for (const bedroom of current.bedrooms.filter(candidate => candidate.acceptsUseOf(item, current.now))) {
+        const candidate = best.then(new UseAction({ item, bedroom: bedroom.id }));
         if (candidate.isBetterThan(improved)) improved = candidate;
       }
     }

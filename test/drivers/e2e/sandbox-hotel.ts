@@ -8,6 +8,8 @@ import { Duration } from "../../../src/core/domain/values/duration.ts";
 import type { Sandbox } from "./sandbox.ts";
 import type { BedroomDeclaration, GuestDeclaration, WaitingGuestDeclaration } from "../../dsl/hotel-driver.ts";
 import { gameEquipment, gameMask, gameType, talentRows } from "./sandbox-rows.ts";
+import type { Item } from "../../../src/core/domain/item.ts";
+import { GAME_ITEM_NAMES } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 
 const HOTEL_ID = 1;
 const HOURS_PER_DAY = 24;
@@ -69,8 +71,8 @@ export class SandboxHotel {
     this.#declared.bedrooms.set(alias, { ...bedroom, id: this.#nextId++ });
   }
 
-  declareStock(equipment: Equipment, count: number): void {
-    this.#stock[gameEquipment(equipment)!] = count;
+  declareStock(item: Item, count: number): void {
+    this.#stock[GAME_ITEM_NAMES[item]] = count;
   }
 
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void {

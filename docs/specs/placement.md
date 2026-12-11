@@ -514,6 +514,10 @@ rapporte à ses voisins.
 - `{#panel.equip-label}` Chaque pose affiche le nom de l'objet dans le jeu,
   la chambre, et le client de la chambre avec sa satisfaction prévue :
   « Poser Radiateur surpuissant en chambre 101 (Alice : satisfaction 5/10) ».
+- `{#panel.use-label}` Chaque objet utilisé affiche son nom dans le jeu, la
+  chambre, et le client de la chambre s'il y en a un, avec sa satisfaction
+  prévue : « Offrir Cadeau de bienvenue en chambre 101 (Alice : satisfaction
+  5/10) », « Utiliser Vitaclou en chambre 102 ».
 
 - `{#panel.settings}` Réglages : taux C€/jeton, budget de temps, plafond de
   déménagements. Ils sont gardés d'une visite à l'autre.

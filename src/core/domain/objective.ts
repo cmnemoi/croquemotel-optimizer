@@ -1,6 +1,6 @@
-import { departureCostOf, wardrobeGainOf } from "./departure.ts";
+import { departureCostOf, repairCostOf, wardrobeGainOf } from "./departure.ts";
 import type { Hotel } from "./hotel.ts";
-import { EquipAction, type Action } from "./plan.ts";
+import { EquipAction, UseAction, type Action } from "./plan.ts";
 import { forecastStays } from "./stays.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
@@ -16,10 +16,12 @@ export class Outcome {
   readonly value: Money;
   readonly guestsAtTen: number;
   readonly satisfactions: ReadonlyMap<string, Satisfaction>;
-  /** The hotel once the actions are done, so that one more action does not replay them all. */
+  /** The hotel before the actions, and once they are done, so that one more action does not replay them all. */
+  readonly #start: Hotel;
   readonly #reached: Hotel;
 
-  private constructor(reached: Hotel, outcome: Pick<Outcome, "actions" | "revenue" | "departureCosts" | "value" | "guestsAtTen" | "satisfactions">) {
+  private constructor(start: Hotel, reached: Hotel, outcome: Pick<Outcome, "actions" | "revenue" | "departureCosts" | "value" | "guestsAtTen" | "satisfactions">) {
+    this.#start = start;
     this.#reached = reached;
     this.actions = outcome.actions;
     this.revenue = outcome.revenue;
@@ -30,16 +32,16 @@ export class Outcome {
   }
 
   static of(hotel: Hotel, actions: readonly Action[]): Outcome {
-    return Outcome.#reachedBy(hotel.after(actions), actions);
+    return Outcome.#reachedBy(hotel, hotel.after(actions), actions);
   }
 
   /** The outcome of the same actions followed by this one. */
   then(action: Action): Outcome {
-    return Outcome.#reachedBy(this.#reached.after([action]), [...this.actions, action]);
+    return Outcome.#reachedBy(this.#start, this.#reached.after([action]), [...this.actions, action]);
   }
 
-  /** @spec objective.net-value @spec equip.cost */
-  static #reachedBy(after: Hotel, actions: readonly Action[]): Outcome {
+  /** @spec objective.net-value @spec equip.cost @spec item.repair-kit */
+  static #reachedBy(start: Hotel, after: Hotel, actions: readonly Action[]): Outcome {
     const { satisfactionsNow: satisfactions, revenue, departures } = forecastStays(after);
     const installs = actions.flatMap(action => (action instanceof EquipAction ? [action] : []));
     const departureCosts = Money.sum(
@@ -48,10 +50,17 @@ export class Outcome {
         return departureCostOf(departure, after, installedHere);
       }),
     );
-    const usedUp = Money.sum(installs.map(install => after.valuation.valueOf(install.equipment)));
+    const uses = actions.flatMap(action => (action instanceof UseAction ? [action] : []));
+    const usedUp = Money.sum([
+      ...installs.map(install => after.valuation.valueOf(install.equipment)),
+      ...uses.map(use => after.valuation.valueOf(use.item)),
+    ]);
+    const repairsAvoided = Money.sum(
+      uses.filter(use => use.item === "repairKit").map(use => repairCostOf(start.bedroom(use.bedroomId), start.research, start.bedroom(use.bedroomId).damage.points)),
+    );
     const expectedItems = Money.sum(departures.map(departure => wardrobeGainOf(departure, after)));
     const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
-    return new Outcome(after, { actions, revenue, departureCosts, value: revenue.minus(departureCosts).plus(expectedItems).minus(usedUp), guestsAtTen, satisfactions });
+    return new Outcome(start, after, { actions, revenue, departureCosts, value: revenue.minus(departureCosts).plus(expectedItems).plus(repairsAvoided).minus(usedUp), guestsAtTen, satisfactions });
   }
 
   /**

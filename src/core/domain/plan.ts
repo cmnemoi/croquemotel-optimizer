@@ -1,5 +1,10 @@
 import type { Equipment } from "./equipment.ts";
 import type { Hotel } from "./hotel.ts";
+import type { UsableItem } from "./item.ts";
+import { Damage } from "./values/damage.ts";
+
+const PRESENT_BONUS = 1;
+const BIG_PRESENT_BONUS = 2;
 
 /** Pick up the item a departed guest left behind, which frees the bedroom. */
 export class CollectAction {
@@ -64,4 +69,30 @@ export class EquipAction {
   }
 }
 
-export type Action = CollectAction | AssignAction | EquipAction;
+/** Use an item at once on a bedroom: a gift for its guest, or a repair. */
+export class UseAction {
+  readonly kind = "use";
+  readonly item: UsableItem;
+  readonly bedroomId: string;
+
+  constructor(use: { item: UsableItem; bedroom: string }) {
+    this.item = use.item;
+    this.bedroomId = use.bedroom;
+  }
+
+  /** @spec plan.ordered @spec item.present @spec item.repair-kit */
+  appliedTo(hotel: Hotel): Hotel {
+    const bedroom = hotel.bedroom(this.bedroomId);
+    const used =
+      this.item === "repairKit"
+        ? bedroom.withDamage(Damage.of(Damage.NONE))
+        : bedroom.withGuest(bedroom.guest!.withExtraBonus(this.item === "bigPresent" ? BIG_PRESENT_BONUS : PRESENT_BONUS));
+    return hotel.withInventory(hotel.inventory.withoutOne(this.item)).withBedroom(used);
+  }
+
+  describe(): string {
+    return `use ${this.item} ${this.bedroomId}`;
+  }
+}
+
+export type Action = CollectAction | AssignAction | EquipAction | UseAction;

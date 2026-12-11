@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { Equipment } from "../../src/core/domain/equipment.ts";
+import type { Item } from "../../src/core/domain/item.ts";
 import type { ResearchLevels } from "../../src/core/domain/research.ts";
 import type { BedroomDeclaration, GuestDeclaration, GuestTraits, HotelDriver, WaitingGuestDeclaration } from "./hotel-driver.ts";
 
@@ -53,8 +53,8 @@ export class HotelDsl {
     });
   }
 
-  hasInStock(equipment: Equipment, count = 1): void {
-    this.#driver.declareStock(equipment, count);
+  hasInStock(item: Item, count = 1): void {
+    this.#driver.declareStock(item, count);
   }
 
   hasLodgedGuest(alias: string, guest: Pick<GuestDeclaration, "room"> & Partial<GuestDeclaration>): void {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { Equipment } from "../../src/core/domain/equipment.ts";
+import type { UsableItem } from "../../src/core/domain/item.ts";
 import type { ApplicationView, HotelDriver, ParcelView, PlannedAction, PlanView } from "./hotel-driver.ts";
 
 /** Business language for asking a plan and checking it. */
@@ -108,6 +109,16 @@ export class OptimizerDsl {
   async thenPlanEquipsNothing(): Promise<void> {
     const equips = this.#proposed().actions.filter(action => action.kind === "equip");
     assert.deepEqual(equips, [], "the plan should place no equipment");
+  }
+
+  async thenPlanUses(item: UsableItem, rooms: string[]): Promise<void> {
+    const used = this.#proposed().actions.flatMap(action => (action.kind === "use" && action.item === item ? [action.room] : []));
+    assert.deepEqual(used, rooms, `bedrooms where the plan uses ${item}`);
+  }
+
+  async thenPlanUsesNothing(): Promise<void> {
+    const uses = this.#proposed().actions.filter(action => action.kind === "use");
+    assert.deepEqual(uses, [], "the plan should use no item");
   }
 
   async thenPlanPlaces(guest: string, room: string): Promise<void> {

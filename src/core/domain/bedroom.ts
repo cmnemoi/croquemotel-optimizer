@@ -4,6 +4,7 @@ import type { Damage } from "./values/damage.ts";
 import type { Effect } from "./values/effects.ts";
 import type { GameHour } from "./values/game-hour.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
+import type { UsableItem } from "./item.ts";
 import { Integer } from "./values/number-sets.ts";
 import type { RoomLevel } from "./values/room-level.ts";
 
@@ -83,6 +84,19 @@ export class Bedroom {
     return this.equipment.length < EQUIPMENT_SLOTS && !this.has(equipment) && !this.#isUnderConstructionAt(now);
   }
 
+  /**
+   * The server's `useRoomItem` checks: a gift goes to a guest who has not
+   * received any attention yet, a repair kit to a damaged bedroom.
+   *
+   * @spec item.present
+   * @spec item.repair-kit
+   */
+  acceptsUseOf(item: UsableItem, now: GameHour): boolean {
+    if (this.#isUnderConstructionAt(now)) return false;
+    if (item === "repairKit") return this.damage.points > 0;
+    return this.guest !== null && this.guest.bonus === 0;
+  }
+
   #isUnderConstructionAt(now: GameHour): boolean {
     return this.constructionEnd !== null && this.constructionEnd.isAfter(now);
   }
@@ -99,6 +113,10 @@ export class Bedroom {
 
   withEquipment(equipment: Equipment): Bedroom {
     return new Bedroom({ ...this, equipment: [...this.equipment, equipment] });
+  }
+
+  withDamage(damage: Damage): Bedroom {
+    return new Bedroom({ ...this, damage });
   }
 
   /** After Fireworks: more damage, and no equipment left. */

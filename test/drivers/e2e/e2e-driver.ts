@@ -1,7 +1,8 @@
 import type { Page } from "playwright-core";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
-import { EQUIPMENT_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
+import { EQUIPMENT_NAMES, USABLE_ITEM_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
+import type { Item, UsableItem } from "../../../src/core/domain/item.ts";
 import type { Effect } from "../../../src/core/domain/values/effects.ts";
 import type {
   ApplicationView,
@@ -23,6 +24,8 @@ const STILL_COMPUTING = "Calcul du meilleur plan";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
+const USE = /^(Offrir|Utiliser) (.+) en chambre \d+(?: \((.+) : satisfaction (\d+)\/10\))?$/;
+const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;
 const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
 const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour(?: en plaçant aussi (.+), avec un autre plan)?/;
 const TASTES: Record<string, Effect> = {
@@ -77,8 +80,8 @@ export class E2eDriver implements HotelDriver {
     this.#server.declareBedroom(alias, bedroom);
   }
 
-  declareStock(equipment: Equipment, count: number): void {
-    this.#server.declareStock(equipment, count);
+  declareStock(item: Item, count: number): void {
+    this.#server.declareStock(item, count);
   }
 
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void {
@@ -239,6 +242,11 @@ export class E2eDriver implements HotelDriver {
     if (installation) {
       predictedSatisfactions.set(installation[2]!, Number(installation[3]));
       return { kind: "equip", equipment: EQUIPMENT_NAMED[installation[1]!]!, room };
+    }
+    const use = USE.exec(step);
+    if (use) {
+      if (use[3]) predictedSatisfactions.set(use[3], Number(use[4]));
+      return { kind: "use", item: USABLE_NAMED[use[2]!]!, room };
     }
     const placement = PLACEMENT.exec(step);
     if (!placement) throw new Error(`Unreadable step: ${step}`);
