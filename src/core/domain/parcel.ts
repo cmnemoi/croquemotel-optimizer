@@ -3,7 +3,7 @@ import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { AssignAction } from "./plan.ts";
 import { satisfactionsIn } from "./satisfaction.ts";
-import { searchBestPlan } from "./search.ts";
+import { DEFAULT_MOVE_CAP, searchBestPlan, type SearchOptions } from "./search.ts";
 import { Stay } from "./stay.ts";
 import { Effects, type Effect } from "./values/effects.ts";
 import { Money } from "./values/money.ts";
@@ -37,9 +37,9 @@ type Tastes = { likes: Effect[]; dislikes: Effect[] };
  *
  * @spec parcel.unlocks-waiting
  */
-export function idealParcel(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean): ParcelAdvice {
+export function idealParcel(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): ParcelAdvice {
   const fittingPlan = bestParcel(hotel.after(proposed.actions));
-  const { suggestion: unlockingQueue, triedEveryEffect } = parcelUnlockingQueue(hotel, proposed, isOutOfTime);
+  const { suggestion: unlockingQueue, triedEveryEffect } = parcelUnlockingQueue(hotel, proposed, isOutOfTime, options);
   const betterOne = !unlockingQueue || (fittingPlan && !unlockingQueue.gain.isGreaterThan(fittingPlan.gain)) ? fittingPlan : unlockingQueue;
   return { suggestion: betterOne, triedEveryEffect };
 }
@@ -75,7 +75,7 @@ function bestParcel(hotel: Hotel): ParcelSuggestion | null {
  * @spec parcel.out-of-time
  * @spec search.budget
  */
-function parcelUnlockingQueue(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean): ParcelAdvice {
+function parcelUnlockingQueue(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean, options: SearchOptions): ParcelAdvice {
   const afterProposed = hotel.after(proposed.actions);
   const leftWaiting = new Set(afterProposed.waitingGuests.map(guest => guest.id));
   if (leftWaiting.size === 0 || parcelsWaitingIn(afterProposed) >= PARCEL_CEILING) return { suggestion: null, triedEveryEffect: true };
@@ -86,7 +86,7 @@ function parcelUnlockingQueue(hotel: Hotel, proposed: Outcome, isOutOfTime: () =
       triedEveryEffect = false;
       break;
     }
-    const rebuilt = searchBestPlan(withParcel(hotel, effect, NO_TASTES), isOutOfTime).best;
+    const rebuilt = searchBestPlan(withParcel(hotel, effect, NO_TASTES), isOutOfTime, options).best;
     const placements = rebuilt.actions.filter(action => action instanceof AssignAction);
     const parcelPlacement = placements.find(placement => placement.guestId === SUGGESTED_PARCEL_ID);
     const unlockedGuestIds = placements.map(placement => placement.guestId).filter(guestId => leftWaiting.has(guestId));

@@ -17,6 +17,8 @@ import {
   placementLabel,
   searchStatusLabel,
   searchTimeLabel,
+  MOVE_CAP_LABEL,
+  SEARCH_BUDGET_LABEL,
   TOKEN_RATE_LABEL,
   useLabel,
 } from "./wording.ts";
@@ -33,6 +35,14 @@ export type PanelServices = {
   tokenRate(): number;
   /** Returns false when the rate is not one. */
   saveTokenRate(rate: number): boolean;
+  /** How long the search may run, in seconds. */
+  searchBudget(): number;
+  /** Returns false when the budget is not one. */
+  saveSearchBudget(seconds: number): boolean;
+  /** The most guests a plan may move. */
+  moveCap(): number;
+  /** Returns false when the cap is not one. */
+  saveMoveCap(moves: number): boolean;
 };
 
 const STYLE = `
@@ -54,6 +64,8 @@ const STYLE = `
   color: #fff; cursor: pointer; font: inherit; }
 #cmo-panel button:disabled { opacity: .5; cursor: wait; }
 #cmo-panel .cmo-settings { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e4dcea; font-size: 12px; color: #6b5a7a; }
+#cmo-panel .cmo-settings label { display: block; }
+#cmo-panel .cmo-settings label + label { margin-top: 4px; }
 #cmo-panel .cmo-settings input { width: 5em; margin: 0 4px; font: inherit; }
 `;
 
@@ -143,21 +155,37 @@ export function mountPanel(page: Document, services: PanelServices): void {
   });
 }
 
-/** @spec panel.token-rate */
+/**
+ * @spec panel.token-rate
+ * @spec panel.settings
+ */
 function settings(page: Document, services: PanelServices, onChange: () => void): Node {
+  const block = page.createElement("div");
+  block.className = "cmo-settings";
+  block.append(
+    numberSetting(page, { id: "cmo-token-rate", label: TOKEN_RATE_LABEL, unit: "C€", min: 0, step: 0.5, read: services.tokenRate, save: services.saveTokenRate }, onChange),
+    numberSetting(page, { id: "cmo-search-budget", label: SEARCH_BUDGET_LABEL, unit: "s", min: 0.5, step: 0.5, read: services.searchBudget, save: services.saveSearchBudget }, onChange),
+    numberSetting(page, { id: "cmo-move-cap", label: MOVE_CAP_LABEL, unit: "", min: 0, step: 1, read: services.moveCap, save: services.saveMoveCap }, onChange),
+  );
+  return block;
+}
+
+type NumberSetting = { id: string; label: string; unit: string; min: number; step: number; read: () => number; save: (value: number) => boolean };
+
+/** A number the player types; a value that is not one puts the saved one back. */
+function numberSetting(page: Document, setting: NumberSetting, onChange: () => void): Node {
   const label = page.createElement("label");
-  label.className = "cmo-settings";
-  const rate = page.createElement("input");
-  rate.id = "cmo-token-rate";
-  rate.type = "number";
-  rate.min = "0";
-  rate.step = "0.5";
-  rate.value = String(services.tokenRate());
-  rate.addEventListener("change", () => {
-    if (services.saveTokenRate(rate.valueAsNumber)) onChange();
-    else rate.value = String(services.tokenRate());
+  const input = page.createElement("input");
+  input.id = setting.id;
+  input.type = "number";
+  input.min = String(setting.min);
+  input.step = String(setting.step);
+  input.value = String(setting.read());
+  input.addEventListener("change", () => {
+    if (setting.save(input.valueAsNumber)) onChange();
+    else input.value = String(setting.read());
   });
-  label.append(TOKEN_RATE_LABEL, rate, "C€");
+  label.append(setting.label, input, setting.unit);
   return label;
 }
 

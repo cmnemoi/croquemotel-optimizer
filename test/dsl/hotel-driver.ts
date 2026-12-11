@@ -101,8 +101,16 @@ export interface HotelDriver {
   applyLastPlanWithDoubleClick(): Promise<ApplicationView>;
   /** What a token is worth to the player, in C€. */
   setTokenRate(rate: number): Promise<void>;
+  /** How long the search may run, in seconds. */
+  setSearchBudget(seconds: number): Promise<void>;
+  /** The most guests a plan may move. */
+  setMoveCap(moves: number): Promise<void>;
+  /** The search settings the panel shows. */
+  shownSearchSettings(): Promise<SearchSettingsView>;
   /** Leaves the game and comes back, like the next day. */
   revisitGame(): Promise<void>;
   /** The token rate the panel shows. */
   shownTokenRate(): Promise<number>;
 }
+
+export type SearchSettingsView = { budgetSeconds: number; moveCap: number };

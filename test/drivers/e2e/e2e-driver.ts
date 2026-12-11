@@ -13,6 +13,7 @@ import type {
   ParcelView,
   PlannedAction,
   PlanView,
+  SearchSettingsView,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
 import { SandboxHotel } from "./sandbox-hotel.ts";
@@ -22,6 +23,8 @@ import { freshPage, userscriptSource } from "./browser.ts";
 const PANEL = "#cmo-panel";
 const STILL_COMPUTING = "Calcul du meilleur plan";
 const TOKEN_RATE = "#cmo-token-rate";
+const SEARCH_BUDGET = "#cmo-search-budget";
+const MOVE_CAP = "#cmo-move-cap";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
@@ -141,11 +144,32 @@ export class E2eDriver implements HotelDriver {
 
   /** @spec panel.token-rate */
   async setTokenRate(rate: number): Promise<void> {
+    await this.#setSetting(TOKEN_RATE, rate);
+  }
+
+  async setSearchBudget(seconds: number): Promise<void> {
+    await this.#setSetting(SEARCH_BUDGET, seconds);
+  }
+
+  async setMoveCap(moves: number): Promise<void> {
+    await this.#setSetting(MOVE_CAP, moves);
+  }
+
+  async shownSearchSettings(): Promise<SearchSettingsView> {
+    const page = this.#opened();
+    if (!(await page.locator(PANEL).isVisible())) await page.click("#cmo-toggle");
+    return { budgetSeconds: Number(await page.locator(SEARCH_BUDGET).inputValue()), moveCap: Number(await page.locator(MOVE_CAP).inputValue()) };
+  }
+
+  /** Types a setting in the panel, as the player would, and waits for the plan it changes. */
+  async #setSetting(selector: string, value: number): Promise<void> {
     await this.#server.writeHotel();
     const page = this.#page ?? await this.#openGame();
     if (!(await page.locator(PANEL).isVisible())) await page.click("#cmo-toggle");
-    await page.locator(TOKEN_RATE).fill(String(rate));
-    await page.locator(TOKEN_RATE).dispatchEvent("change");
+    // Opening the panel starts a plan, which redraws the settings when done: type once it is drawn.
+    await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
+    await page.locator(selector).fill(String(value));
+    await page.locator(selector).dispatchEvent("change");
     await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
   }
 

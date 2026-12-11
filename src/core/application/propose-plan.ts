@@ -2,7 +2,7 @@ import type { Hotel } from "../domain/hotel.ts";
 import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
 import { idealParcel, parcelsWaitingIn, type ParcelSuggestion } from "../domain/parcel.ts";
-import { searchBestPlan, type Optimality } from "../domain/search.ts";
+import { DEFAULT_MOVE_CAP, searchBestPlan, type Optimality, type SearchOptions } from "../domain/search.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
@@ -25,6 +25,8 @@ export type ProposedPlan = {
   parcelSearchFinished: boolean;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
+  /** The most moves the player allowed when the plan was worked out. */
+  moveCap: number;
 };
 
 /**
@@ -36,20 +38,22 @@ const SEARCH_SHARE = 0.85;
 
 /**
  * @spec panel.plan-cache
+ * @spec panel.settings
  * @spec search.budget
  */
 export async function proposePlan(
   gateway: HotelGateway,
   search: TimeBudget,
   previousPlan?: ProposedPlan,
+  options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP },
 ): Promise<ProposedPlan> {
   const hotel = await gateway.snapshot();
-  if (previousPlan && hotel.planningFingerprint() === previousPlan.basis.planningFingerprint()) {
+  if (previousPlan && previousPlan.moveCap === options.moveCap && hotel.planningFingerprint() === previousPlan.basis.planningFingerprint()) {
     return { ...previousPlan, basis: hotel, fromCache: true };
   }
   const isOutOfTime = () => search.hasSpent(SEARCH_SHARE);
-  const { best, optimality } = searchBestPlan(hotel, isOutOfTime);
-  const parcel = idealParcel(hotel, best, isOutOfTime);
+  const { best, optimality } = searchBestPlan(hotel, isOutOfTime, options);
+  const parcel = idealParcel(hotel, best, isOutOfTime, options);
   return {
     basis: hotel,
     fromCache: false,
@@ -62,5 +66,6 @@ export async function proposePlan(
     bestParcel: parcel.suggestion,
     parcelSearchFinished: parcel.triedEveryEffect,
     parcelsWaiting: parcelsWaitingIn(hotel.after(best.actions)),
+    moveCap: options.moveCap,
   };
 }

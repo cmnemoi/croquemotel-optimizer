@@ -87,6 +87,17 @@ scenarioTest("when the server announces another satisfaction, the panel shows th
   await optimizer.thenGapIsShownFor("Alice", { figure: "satisfaction", server: 9, computed: 3 });
 });
 
+/** @spec panel.settings */
+scenarioTest("the search settings the player set are still there on the next visit", ON_SCREEN, async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+
+  await optimizer.setsSearchBudget(5);
+  await optimizer.setsMoveCap(3);
+  await optimizer.revisitsGame();
+
+  await optimizer.thenSearchSettingsShownAre({ budgetSeconds: 5, moveCap: 3 });
+});
+
 /** @spec panel.token-rate */
 scenarioTest("the token rate the player set is still there on the next visit", ON_SCREEN, async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });

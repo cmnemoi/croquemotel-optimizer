@@ -12,6 +12,18 @@ scenarioTest("a lodged guest who would leave at 0 moves to the free bedroom that
   await optimizer.thenPredictedSatisfactionIs("Alice", 3);
 });
 
+/** @spec panel.settings @spec move.cap */
+scenarioTest("when the player allows no move in the settings, the plan moves nobody", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 2, position: 0, equipment: ["radiator"] });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
+
+  await optimizer.setsMoveCap(0);
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanMovesNobody();
+});
+
 /** @spec move.not-last-day */
 scenarioTest("on the day of her departure, a guest is never moved", { onlyOn: ["unit"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
   hotel.isAt({ hour: 8 });

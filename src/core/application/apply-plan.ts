@@ -1,4 +1,5 @@
 import type { Action } from "../domain/plan.ts";
+import type { SearchOptions } from "../domain/search.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
 import { proposePlan, type ProposedPlan } from "./propose-plan.ts";
 import type { TimeBudget } from "./time-budget.ts";
@@ -17,9 +18,10 @@ export async function applyPlan(
   gateway: HotelGateway,
   plan: ProposedPlan,
   search: TimeBudget,
+  options?: SearchOptions,
 ): Promise<ApplyResult> {
   if ((await gateway.snapshot()).fingerprint() !== plan.basis.fingerprint()) {
-    return { kind: "outdated", newPlan: await proposePlan(gateway, search) };
+    return { kind: "outdated", newPlan: await proposePlan(gateway, search, undefined, options) };
   }
   const done: Action[] = [];
   for (const action of plan.actions) {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Equipment } from "../../src/core/domain/equipment.ts";
 import type { UsableItem } from "../../src/core/domain/item.ts";
-import type { ApplicationView, HotelDriver, ParcelView, PlannedAction, PlanView } from "./hotel-driver.ts";
+import type { ApplicationView, HotelDriver, ParcelView, PlannedAction, PlanView, SearchSettingsView } from "./hotel-driver.ts";
 
 /** Business language for asking a plan and checking it. */
 export class OptimizerDsl {
@@ -19,6 +19,18 @@ export class OptimizerDsl {
 
   async setsTokenRate(rate: number): Promise<void> {
     await this.#driver.setTokenRate(rate);
+  }
+
+  async setsSearchBudget(seconds: number): Promise<void> {
+    await this.#driver.setSearchBudget(seconds);
+  }
+
+  async setsMoveCap(moves: number): Promise<void> {
+    await this.#driver.setMoveCap(moves);
+  }
+
+  async thenSearchSettingsShownAre(expected: SearchSettingsView): Promise<void> {
+    assert.deepEqual(await this.#driver.shownSearchSettings(), expected, "search settings shown in the panel");
   }
 
   async revisitsGame(): Promise<void> {

@@ -346,7 +346,10 @@ maximal.
    0,15–0,3 s. L'hôtel maximal répond en ≈ 1,9 s de calcul pour 2 s de
    budget ; le test mesure le temps de calcul du fil, pas l'horloge, pour ne
    pas dépendre de la charge de la machine.
-6. Web Worker dans le userscript ; réglages du budget et du plafond.
+6. Web Worker dans le userscript ; ✅ réglages du budget (0,5 à 60 s, 2 s
+   par défaut) et du plafond de déménagements (10 par défaut), gardés dans
+   le `localStorage` comme le taux du jeton. Changer le plafond fait refaire
+   le plan au lieu de reprendre celui du cache.
 7. ✅ Adaptateur : action `move` (`POST /api/guest/move`), livrée avec
    l'étape 2.
 

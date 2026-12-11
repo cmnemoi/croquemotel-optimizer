@@ -7,6 +7,7 @@ import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import type { Action } from "../../../src/core/domain/plan.ts";
+import { DEFAULT_MOVE_CAP } from "../../../src/core/domain/search.ts";
 import { Guest } from "../../../src/core/domain/guest.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { ResearchBonuses, type ResearchLevels } from "../../../src/core/domain/research.ts";
@@ -25,6 +26,7 @@ import type {
   HotelDriver,
   PlannedAction,
   PlanView,
+  SearchSettingsView,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
 import { InMemoryHotelGateway } from "./in-memory-gateway.ts";
@@ -43,6 +45,7 @@ export class UnitDriver implements HotelDriver {
   #game: InMemoryHotelGateway | null = null;
   #lastPlan: ProposedPlan | null = null;
   #valuation = ItemValuation.DEFAULT;
+  #moveCap = DEFAULT_MOVE_CAP;
   readonly #pendingRefusals = new Map<string, string>();
 
   declareTime(time: { day: number; hour: number }): void {
@@ -125,6 +128,18 @@ export class UnitDriver implements HotelDriver {
     this.#valuation = ItemValuation.atRate(Money.of(rate));
   }
 
+  async setSearchBudget(): Promise<void> {
+    // The unit driver never runs out of time: the budget changes nothing here.
+  }
+
+  async setMoveCap(moves: number): Promise<void> {
+    this.#moveCap = moves;
+  }
+
+  async shownSearchSettings(): Promise<SearchSettingsView> {
+    throw new Error("Only the userscript has a panel to show the settings");
+  }
+
   async revisitGame(): Promise<void> {
     throw new Error("Only the userscript keeps settings between visits");
   }
@@ -134,13 +149,13 @@ export class UnitDriver implements HotelDriver {
   }
 
   async proposePlan(): Promise<PlanView> {
-    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), { hasSpent: () => false });
+    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), { hasSpent: () => false }, undefined, { moveCap: this.#moveCap });
     return planView(this.#lastPlan);
   }
 
   async applyLastPlan(): Promise<ApplicationView> {
     if (!this.#lastPlan) throw new Error("No plan to apply");
-    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, { hasSpent: () => false });
+    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, { hasSpent: () => false }, { moveCap: this.#moveCap });
     if (result.kind === "applied") return result;
     if (result.kind === "outdated") return { kind: "outdated", newPlan: planView(result.newPlan) };
     if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");

@@ -100,3 +100,15 @@ test("with time enough, every parcel is tried", async () => {
 
   assert.equal(plan.parcelSearchFinished, true);
 });
+
+/** @spec panel.plan-cache @spec panel.settings */
+test("once the player changed the move cap, the plan is worked out again", async () => {
+  const hotel = aHotel([aBedroom("A", 0), aBedroom("B", 1)], [aGuest("Bob")]);
+  const gateway = new InMemoryHotelGateway(hotel);
+  const first = await proposePlan(gateway, unlimited, undefined, { moveCap: 10 });
+
+  const second = await proposePlan(gateway, unlimited, first, { moveCap: 0 });
+
+  assert.equal(second.fromCache, false);
+  assert.equal(second.moveCap, 0);
+});

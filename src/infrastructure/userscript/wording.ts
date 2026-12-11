@@ -90,6 +90,12 @@ export const EQUIPMENT_NAMES: Readonly<Record<Equipment, string>> = {
 /** @spec panel.token-rate */
 export const TOKEN_RATE_LABEL = "Valeur d'un jeton :";
 
+/** @spec panel.settings */
+export const SEARCH_BUDGET_LABEL = "Temps de calcul :";
+
+/** @spec panel.settings */
+export const MOVE_CAP_LABEL = "Déménagements au plus :";
+
 export const USABLE_ITEM_NAMES: Readonly<Record<UsableItem, string>> = {
   present: "Cadeau de bienvenue",
   bigPresent: "Super pack de bienvenue",
