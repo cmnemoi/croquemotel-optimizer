@@ -608,6 +608,14 @@ panneau) le dit, et l'autre driver l'ignore en affichant pourquoi.
   dans un seul processus, avec un seul serveur et un seul Chrome : mesuré plus
   rapide que plusieurs fichiers en parallèle, qui se gênent. PostgreSQL embarqué (`embedded-postgres`) et le
   Chrome déjà installé ; rien d'autre à télécharger.
+- `{#ci.e2e-queue}` Quand les commits arrivent plus vite que les e2e, ils ne
+  s'empilent pas. Types et tests unitaires tournent sur chaque commit, en
+  parallèle. Les e2e ont leur file, une par branche : un seul passage à la
+  fois, jamais annulé par un nouveau push. La place suivante revient au commit
+  le plus récent qui a passé les tests rapides ; les commits intermédiaires
+  n'ont pas leur propre passage, le plus récent les contient déjà. Toute
+  version publiée passe donc la suite complète (*Continuous Delivery*, Humble
+  et Farley).
 - `{#cd.release}` À chaque push sur `main`, release-please tient à jour une
   pull request de release : la version suit les commits conventionnels
   (`feat` → mineure, `fix` → correctif, `!` → majeure ; avant 1.0.0, `feat`

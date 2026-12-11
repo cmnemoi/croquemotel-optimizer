@@ -1,4 +1,4 @@
-# @spec ci.main @spec ci.deep-cache
+# @spec ci.main @spec ci.deep-cache @spec ci.e2e-queue
 name: CI
 
 on:
@@ -10,9 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  # Fast checks: on every commit, in parallel, never cancelled.
+  fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +23,25 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
+
+  # The e2e tests have their own queue, one per branch: one run at a time.
+  # The running one goes to the end; GitHub keeps a single pending run and a
+  # newer one replaces it, so the next slot goes to the newest commit that
+  # passed the fast checks. It already contains the commits it skipped.
+  e2e:
+    needs: fast
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - run: echo "REMAKE_DIR=$RUNNER_TEMP/croquemotel" >> "$GITHUB_ENV"
       - id: remake-cache
         uses: actions/cache/restore@v4
