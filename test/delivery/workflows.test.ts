@@ -49,3 +49,15 @@ test("CI runs every driver, with the remake cached by the file that pins its com
   assert.ok(ci.includes("run: npm run test:unit") && ci.includes("run: npm run test:e2e"), "both drivers run in CI");
   assert.ok(ci.includes("uses: actions/cache/save@v4") && ci.includes("if: always()"), "the remake is cached even when tests fail");
 });
+
+/** @spec ci.e2e-queue */
+test("the e2e tests queue per branch behind the fast checks: one run at a time, never cancelled, the newest ready commit next", () => {
+  const ci = read(".github/workflows/ci.yml");
+  const e2eJob = ci.slice(ci.indexOf("\n  e2e:"));
+
+  assert.ok(ci.indexOf("run: npm run test:unit") < ci.indexOf("\n  e2e:"), "the fast checks run in their own job, on every commit");
+  assert.match(e2eJob, /\n    needs: fast\n/, "only a commit that passed the fast checks enters the queue");
+  assert.match(e2eJob, /\n    concurrency:\n      group: e2e-\$\{\{ github\.ref \}\}\n      cancel-in-progress: false\n/, "one queue per branch, the running e2e goes to the end, the newest pending one replaces the older");
+  assert.ok(e2eJob.includes("run: npm run test:e2e"));
+  assert.doesNotMatch(ci.slice(0, ci.indexOf("\njobs:")), /concurrency:/, "no workflow-wide concurrency cancels the fast checks");
+});
