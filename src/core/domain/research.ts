@@ -13,6 +13,8 @@ export type ResearchLevels = {
   fireMastery?: number;
   /** Racket. */
   itemDrop?: number;
+  /** Faculté d'adaptation. */
+  adaptability?: number;
 };
 
 const TALENT_LEVELS = Integer.from(0);
@@ -33,6 +35,7 @@ export class ResearchBonuses {
   readonly damageResistance: number;
   readonly fireMastery: number;
   readonly itemDrop: number;
+  readonly adaptability: number;
 
   constructor(levels: ResearchLevels) {
     this.satisfactionBonus = TALENT_LEVELS.require(levels.satisfactionBonus, "The satisfaction bonus");
@@ -43,6 +46,7 @@ export class ResearchBonuses {
     this.damageResistance = TALENT_LEVELS.require(levels.damageResistance ?? 0, "The damage resistance talent");
     this.fireMastery = TALENT_LEVELS.require(levels.fireMastery ?? 0, "The fire mastery");
     this.itemDrop = TALENT_LEVELS.require(levels.itemDrop ?? 0, "The item drop talent");
+    this.adaptability = TALENT_LEVELS.require(levels.adaptability ?? 0, "The adaptability talent");
   }
 
   /** `talentRatio`: from 0 for a talent never bought to 1 at its highest level. */

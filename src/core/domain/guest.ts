@@ -72,6 +72,16 @@ export class Guest {
     return new Guest({ ...this, bonus: this.bonus + points });
   }
 
+  /** The same guest after a move: the discontent is set, not added. */
+  withMovePenalty(movePenalty: number): Guest {
+    return new Guest({ ...this, movePenalty });
+  }
+
+  /** @spec move.not-last-day */
+  canMoveAt(now: GameHour): boolean {
+    return this.stay.departure !== null && !this.stay.isLastDayAt(now);
+  }
+
   /** Whether this effect, present or absent, changes what the guest feels. */
   caresAbout(effect: Effect): boolean {
     return this.likes.has(effect) || this.dislikes.has(effect);

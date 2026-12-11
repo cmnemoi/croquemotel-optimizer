@@ -192,6 +192,7 @@ function plannedAction(action: Action): PlannedAction {
   if (action.kind === "collect") return { kind: "collect", room: action.bedroomId };
   if (action.kind === "equip") return { kind: "equip", equipment: action.equipment, room: action.bedroomId };
   if (action.kind === "use") return { kind: "use", item: action.item, room: action.bedroomId };
+  if (action.kind === "move") return { kind: "move", guest: action.guestId, room: action.bedroomId };
   return { kind: "assign", guest: action.guestId, room: action.bedroomId };
 }
 

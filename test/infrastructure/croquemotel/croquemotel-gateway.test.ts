@@ -148,7 +148,7 @@ test("research bonuses are read, and a talent never bought counts as 0", async (
 
   assert.deepEqual(
     { ...snapshot.research },
-    { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0, repairCost: 3, damageResistance: 1, fireMastery: 2, itemDrop: 2 },
+    { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0, repairCost: 3, damageResistance: 1, fireMastery: 2, itemDrop: 2, adaptability: 1 },
   );
 });
 

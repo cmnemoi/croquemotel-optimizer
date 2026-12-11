@@ -25,6 +25,7 @@ const TOKEN_RATE = "#cmo-token-rate";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
+const MOVE = /^Déménager (.+) de la chambre \d+ en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const USE = /^(Offrir|Utiliser) (.+) en chambre \d+(?: \((.+) : satisfaction (\d+)\/10\))?$/;
 const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;
 const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
@@ -267,6 +268,11 @@ export class E2eDriver implements HotelDriver {
       predictedSatisfactions.set(installation[2]!, Number(installation[3]));
       return { kind: "equip", equipment: EQUIPMENT_NAMED[installation[1]!]!, room };
     }
+    const move = MOVE.exec(step);
+    if (move) {
+      predictedSatisfactions.set(move[1]!, Number(move[2]));
+      return { kind: "move", guest: move[1]!, room };
+    }
     const use = USE.exec(step);
     if (use) {
       if (use[3]) predictedSatisfactions.set(use[3], Number(use[4]));
@@ -286,6 +292,7 @@ export class E2eDriver implements HotelDriver {
 
 function optimalityFrom(panel: string): PlanView["optimality"] {
   if (panel.includes("Plan optimal garanti")) return "proven";
+  if (panel.includes("déménagements au mieux, sans garantie")) return "moves-unproven";
   if (panel.includes("Placements optimaux garantis")) return "placements-only";
   if (panel.includes("Temps écoulé avant la fin de la recherche")) return "out-of-time";
   throw new Error(`The panel shows no search status: ${panel}`);

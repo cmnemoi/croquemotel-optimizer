@@ -11,6 +11,7 @@ import {
   parcelLabel,
   parcelsWaitingLabel,
   placementLabel,
+  moveLabel,
   searchStatusLabel,
   searchTimeLabel,
   useLabel,
@@ -132,6 +133,19 @@ test("a search cut by the budget says the plan is the best found, not proven", (
 /** @spec panel.search-status */
 test("with equipment, the status says only the placements are proven", () => {
   assert.equal(searchStatusLabel("placements-only"), "Placements optimaux garantis, équipements et objets au mieux sans garantie");
+});
+
+/** @spec panel.search-status */
+test("when the search with moves runs out of time, the status says only the placements without moves are proven", () => {
+  assert.equal(searchStatusLabel("moves-unproven"), "Placements optimaux garantis sans déménager ; déménagements au mieux, sans garantie");
+});
+
+/** @spec panel.move-label */
+test("a move names the guest, the bedroom they leave and the one they go to", () => {
+  assert.equal(
+    moveLabel({ guestName: "Alice", fromRoomNumber: 101, roomNumber: 203, satisfaction: 6 }),
+    "Déménager Alice de la chambre 101 en chambre 203 (satisfaction 6/10)",
+  );
 });
 
 /** @spec panel.departure-costs */

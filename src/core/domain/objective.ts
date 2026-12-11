@@ -41,10 +41,22 @@ export class Outcome {
 
   /** The outcome of the same actions followed by this one. */
   then(action: Action): Outcome {
-    const stays = this.#stays.after(action.appliedTo(this.#stays.hotel));
-    const fromActions = this.#ledger.fromActions + Outcome.#broughtBy(action, this.#start, stays.hotel);
+    return this.#extendedTo(action.appliedTo(this.reached), [...this.actions, action], this.#ledger.fromActions + Outcome.#broughtBy(action, this.#start, this.reached));
+  }
+
+  /**
+   * The same actions, with the hotel changed by hand: for a search that
+   * decides where guests end up before working out the actions that get them
+   * there. Its value is that of the hotel reached, not of any plan yet.
+   */
+  reshapedTo(next: Hotel): Outcome {
+    return this.#extendedTo(next, this.actions, this.#ledger.fromActions);
+  }
+
+  #extendedTo(next: Hotel, actions: readonly Action[], fromActions: number): Outcome {
+    const stays = this.#stays.after(next);
     const keepsLines = stays.reworked !== null && isBeginnerHotel(stays.hotel) === isBeginnerHotel(this.#stays.hotel);
-    return new Outcome(this.#start, stays, [...this.actions, action], Outcome.#ledgerOf(this.#start, stays, keepsLines ? this.#ledger : null, fromActions));
+    return new Outcome(this.#start, stays, actions, Outcome.#ledgerOf(this.#start, stays, keepsLines ? this.#ledger : null, fromActions));
   }
 
   /** What the guests will pay until they leave: what the player expects to cash. */
@@ -74,6 +86,17 @@ export class Outcome {
 
   get satisfactions(): ReadonlyMap<string, Satisfaction> {
     return this.#stays.forecast.satisfactionsNow;
+  }
+
+  /** What this bedroom's guest brings, before what their departure costs: more than their share of the value. */
+  stayValueIn(bedroomId: string): number {
+    const line = this.#ledger.lines.get(bedroomId);
+    return line ? line.revenue + line.expectedItems : 0;
+  }
+
+  /** What the actions themselves bring: repairs avoided, less the items used up. */
+  get actionsValue(): number {
+    return this.#ledger.fromActions;
   }
 
   /** The hotel once the actions are done. */

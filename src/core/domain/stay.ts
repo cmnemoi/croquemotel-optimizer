@@ -39,6 +39,16 @@ export class Stay {
   }
 
   /**
+   * The server's `CantMoveOnLastDay`: on the game day of their departure, a
+   * lodged guest stays where they are.
+   *
+   * @spec move.not-last-day
+   */
+  isLastDayAt(now: GameHour): boolean {
+    return this.departure !== null && now.midnightsUntil(this.departure) === 0;
+  }
+
+  /**
    * One payment per midnight before the departure, plus the departure itself.
    *
    * @spec stay.payments

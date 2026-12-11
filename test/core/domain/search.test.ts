@@ -3,38 +3,58 @@ import assert from "node:assert/strict";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
-import { AssignAction, CollectAction, type Action } from "../../../src/core/domain/plan.ts";
+import { CollectAction } from "../../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
+import { Stay } from "../../../src/core/domain/stay.ts";
+import { Effects } from "../../../src/core/domain/values/effects.ts";
+import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 import { randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
 
 const HOTELS = 200;
 const NEVER_OUT_OF_TIME = () => false;
 
-/** Tries every placement, without any pruning: slow, obviously right. */
+/**
+ * Tries every layout, without any pruning: slow, obviously right. Each
+ * waiting guest ends up in a free bedroom or stays waiting; each lodged guest
+ * who may move ends up in their bedroom or in another one, which sets their
+ * move penalty and takes their staff along. Guests may move only when a
+ * bedroom is free, which also lets any swap go round through it.
+ */
 function bruteForceBest(hotel: Hotel): Outcome {
-  const collects: Action[] = hotel.bedrooms
-    .filter(bedroom => bedroom.forgottenItem)
-    .map(bedroom => new CollectAction(bedroom.id))
-    .sort((first, second) => (first.bedroomId < second.bedroomId ? -1 : 1));
-  const freeIds = hotel.bedrooms
-    .filter(bedroom => bedroom.withoutForgottenItem().acceptsGuestAt(hotel.now))
-    .map(bedroom => bedroom.id);
-  const guestIds = hotel.waitingGuests.map(guest => guest.id).sort();
+  const collected = hotel.after(hotel.bedrooms.filter(bedroom => bedroom.forgottenItem).map(bedroom => new CollectAction(bedroom.id)));
+  const free = collected.bedrooms.filter(bedroom => bedroom.acceptsGuestAt(hotel.now));
+  const movable = free.length === 0 ? [] : collected.occupiedBedrooms().filter(bedroom => bedroom.guest!.canMoveAt(hotel.now));
+  const emptied = movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.withGuest(null).withStaff(false)), collected);
+  const rooms = [...free, ...movable].map(bedroom => bedroom.id);
+  const origins = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
+  const guests = [...collected.waitingGuests, ...movable.map(bedroom => bedroom.guest!)];
+
   let best: Outcome | null = null;
-  const tryAll = (index: number, placements: Action[], used: Set<string>) => {
-    if (index === guestIds.length) {
-      const candidate = Outcome.of(hotel, [...collects, ...placements]);
-      if (!best || candidate.isBetterThan(best)) best = candidate;
+  const tryAll = (index: number, layout: Map<string, string>) => {
+    if (index === guests.length) {
+      let reached = emptied;
+      for (const [guestId, bedroomId] of layout) {
+        const origin = origins.get(guestId);
+        if (origin?.id === bedroomId) {
+          reached = reached.withBedroom(origin);
+        } else if (origin) {
+          reached = reached.withBedroom(reached.bedroom(bedroomId).withGuest(origin.guest!.withMovePenalty(-2)).withStaff(origin.hasStaff));
+        } else {
+          const guest = reached.waitingGuest(guestId);
+          reached = reached.withoutWaitingGuest(guest).withBedroom(reached.bedroom(bedroomId).withGuest(guest));
+        }
+      }
+      const candidate = Outcome.of(reached, []);
+      const isBetter = !best || candidate.value.isGreaterThan(best.value) || (candidate.value.isSameAs(best.value) && candidate.guestsAtTen > best.guestsAtTen);
+      if (isBetter) best = candidate;
       return;
     }
-    tryAll(index + 1, placements, used);
-    for (const bedroomId of freeIds.filter(id => !used.has(id))) {
-      const placement = new AssignAction({ guest: guestIds[index]!, bedroom: bedroomId });
-      tryAll(index + 1, [...placements, placement], new Set([...used, bedroomId]));
-    }
+    const guest = guests[index]!;
+    if (!origins.has(guest.id)) tryAll(index + 1, layout);
+    for (const bedroomId of rooms.filter(id => ![...layout.values()].includes(id))) tryAll(index + 1, new Map([...layout, [guest.id, bedroomId]]));
   };
-  tryAll(0, [], new Set());
+  tryAll(0, new Map());
   return best!;
 }
 
@@ -43,14 +63,15 @@ function eachRandomHotel(check: (hotel: Hotel, label: string) => void): void {
   for (let index = 0; index < HOTELS; index++) check(randomSmallHotel(random), `random hotel #${index}`);
 }
 
-/** @spec search.exact-first */
-test("on 200 small random hotels, the exact search finds the brute-force plan", () => {
+/** @spec search.exact-first @spec move.free-destination @spec move.sets-penalty @spec move.staff-follows @spec plan.cycle-buffer */
+test("on 200 small random hotels, the exact search finds the brute-force plan, moves included", () => {
   eachRandomHotel((hotel, label) => {
     const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
     const expected = bruteForceBest(hotel);
 
     assert.equal(optimality, "proven", label);
-    assert.deepEqual(best.actions, expected.actions, label);
+    assert.ok(best.value.isSameAs(expected.value), `${label}: ${best.value.amount} instead of ${expected.value.amount}`);
+    assert.equal(best.guestsAtTen, expected.guestsAtTen, label);
   });
 });
 
@@ -107,4 +128,21 @@ test("with equipment in stock, a search that runs out of time says so", () => {
   const { optimality } = searchBestPlan(hotel, () => true);
 
   assert.equal(optimality, "out-of-time");
+});
+
+/** @spec move.cap */
+test("the plan moves no more guests than the cap allows", () => {
+  const tomorrow = Stay.lodgedUntil(GameHour.of(5001 * 24 + 10));
+  const cold = (id: string) => aGuest(id, { stay: tomorrow, likes: Effects.of("heat") });
+  const hotel = aHotel([
+    aBedroom("A", 0, cold("Ann")),
+    aBedroom("B", 10, cold("Ben")),
+    aBedroom("C", 20, null, ["radiator"]),
+    aBedroom("D", 30, null, ["radiator"]),
+  ]);
+  const movesWithCap = (moveCap: number) => searchBestPlan(hotel, NEVER_OUT_OF_TIME, { moveCap }).best.actions.filter(action => action.kind === "move").length;
+
+  assert.equal(movesWithCap(10), 2);
+  assert.equal(movesWithCap(1), 1);
+  assert.equal(movesWithCap(0), 0);
 });

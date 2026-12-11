@@ -111,6 +111,10 @@ export class Bedroom {
     return new Bedroom({ ...this, guest });
   }
 
+  withStaff(hasStaff: boolean): Bedroom {
+    return new Bedroom({ ...this, hasStaff });
+  }
+
   withEquipment(equipment: Equipment): Bedroom {
     return new Bedroom({ ...this, equipment: [...this.equipment, equipment] });
   }

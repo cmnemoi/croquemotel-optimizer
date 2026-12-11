@@ -35,6 +35,7 @@ export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 export type PlannedAction =
   | { kind: "collect"; room: string }
   | { kind: "assign"; guest: string; room: string }
+  | { kind: "move"; guest: string; room: string }
   | { kind: "equip"; equipment: Equipment; room: string }
   | { kind: "use"; item: UsableItem; room: string };
 
@@ -54,7 +55,7 @@ export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: 
 export type PlanView = {
   actions: PlannedAction[];
   /** How far the plan is known to be the best, as the panel would tell it. */
-  optimality: "proven" | "out-of-time" | "placements-only";
+  optimality: "proven" | "out-of-time" | "moves-unproven" | "placements-only";
   valueBefore: number;
   valueAfter: number;
   /** Repairs and lost equipment the departures will cost, rounded to the C€. */

@@ -1,9 +1,12 @@
 import type { Equipment } from "./equipment.ts";
+import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import type { UsableItem } from "./item.ts";
 import { Damage } from "./values/damage.ts";
 
 const PRESENT_BONUS = 1;
+const MOVE_PENALTY = -2;
+const ADAPTED_MOVE_PENALTY = -1;
 const BIG_PRESENT_BONUS = 2;
 
 /** Pick up the item a departed guest left behind, which frees the bedroom. */
@@ -95,4 +98,41 @@ export class UseAction {
   }
 }
 
-export type Action = CollectAction | AssignAction | EquipAction | UseAction;
+/** Take a lodged guest to another bedroom, free at that moment. */
+export class MoveAction {
+  readonly kind = "move";
+  readonly guestId: string;
+  readonly bedroomId: string;
+
+  constructor(move: { guest: string; bedroom: string }) {
+    this.guestId = move.guest;
+    this.bedroomId = move.bedroom;
+  }
+
+  /**
+   * The server's `moveGuest`: the guest's staff comes along, so the bedroom
+   * left behind is free; the stay keeps its departure.
+   *
+   * @spec plan.ordered
+   * @spec move.sets-penalty
+   * @spec move.staff-follows
+   */
+  appliedTo(hotel: Hotel): Hotel {
+    const origin = hotel.bedroomOf(this.guestId);
+    const moved = this.movedGuest(origin.guest!, hotel);
+    return hotel
+      .withBedroom(origin.withGuest(null).withStaff(false))
+      .withBedroom(hotel.bedroom(this.bedroomId).withGuest(moved).withStaff(origin.hasStaff));
+  }
+
+  /** The guest once moved: the discontent is set, not added. */
+  movedGuest(guest: Guest, hotel: Hotel): Guest {
+    return guest.withMovePenalty(hotel.research.adaptability >= 1 ? ADAPTED_MOVE_PENALTY : MOVE_PENALTY);
+  }
+
+  describe(): string {
+    return `move ${this.guestId} ${this.bedroomId}`;
+  }
+}
+
+export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction;

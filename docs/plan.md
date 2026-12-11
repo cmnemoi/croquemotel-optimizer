@@ -312,13 +312,28 @@ maximal.
    10 fois plus de nœuds dans son budget. Un test compare, sur 300 hôtels
    aléatoires chargés, l'évaluation gardée d'action en action à la simulation
    complète nuit par nuit (`test/support/reference-stays.ts`).
-2. `move.not-last-day`, `move.free-destination`, `move.sets-penalty`,
-   `move.staff-follows`, `move.cap`, `move.worth-for-neighbors`.
-3. `plan.cycle-buffer` : cycles par une chambre tampon.
+2. ✅ `move.not-last-day`, `move.free-destination`, `move.sets-penalty`,
+   `move.staff-follows`, `move.cap`, `move.worth-for-neighbors`. Après la
+   recherche exacte des placements, une passe gloutonne propose des
+   déménagements (avec, au besoin, un client de la file dans la chambre
+   libérée), puis une recherche exacte sur « où finit chaque client » tente
+   de le prouver avec le reste du budget. Sa borne supérieure plafonne la
+   satisfaction de chaque client d'après ce qui peut encore changer autour
+   de lui ; elle corrige au passage deux trous de la borne des placements
+   (objets de nuit, Armoire). Mesures : un 2×4 est prouvé en ≈ 1,8 s ; dès
+   8 clients déplaçables, la preuve ne finit pas dans les 2 s et le panneau
+   dit « déménagements au mieux » ; sur un 5×10 (≈ 30 logés), la valeur du
+   plan double grâce aux déménagements. Sur l'hôtel maximal, la recherche
+   des placements épuise le budget : pas de déménagement avant la recherche
+   tabou. Le plafond de 10 déménagements est une option de la recherche ;
+   son réglage arrive avec l'étape 6.
+3. ✅ `plan.cycle-buffer` : cycles par une chambre tampon (un déménagement de
+   plus, compté dans le plafond).
 4. Recherche tabou avec perturbations, graine fixe.
 5. `search.budget` : test sur l'hôtel maximal.
 6. Web Worker dans le userscript ; réglages du budget et du plafond.
-7. Adaptateur : action `move`.
+7. ✅ Adaptateur : action `move` (`POST /api/guest/move`), livrée avec
+   l'étape 2.
 
 **Fini quand.** L'hôtel maximal donne un plan dans le budget + 200 ms, et la
 liste « en attente » est vide.

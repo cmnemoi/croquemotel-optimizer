@@ -8,6 +8,7 @@ import {
   applyLabel,
   departureCostsLabel,
   equipLabel,
+  moveLabel,
   NO_PARCEL_LABEL,
   PARCEL_OUT_OF_TIME_LABEL,
   parcelCeilingLabel,
@@ -178,6 +179,15 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
       item: action.item,
       roomNumber: services.roomNumber(action.bedroomId),
       guest: guestId ? { name: services.guestName(guestId), satisfaction: plan.predictedSatisfactions.get(guestId)!.value } : null,
+    });
+  }
+  if (action.kind === "move") {
+    const before = plan.basis.after(plan.actions.slice(0, plan.actions.indexOf(action)));
+    return moveLabel({
+      guestName: services.guestName(action.guestId),
+      fromRoomNumber: services.roomNumber(before.bedroomOf(action.guestId).id),
+      roomNumber: services.roomNumber(action.bedroomId),
+      satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
     });
   }
   return placementLabel({

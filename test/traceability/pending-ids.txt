@@ -1,10 +1,3 @@
-move.not-last-day
-move.free-destination
-move.sets-penalty
-move.staff-follows
-move.cap
-move.worth-for-neighbors
 search.fallback
 search.budget
-plan.cycle-buffer
 panel.settings

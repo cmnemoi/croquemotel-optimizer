@@ -17,6 +17,7 @@ const SEARCH_STATUS: Readonly<Record<Optimality, string>> = {
   proven: "Plan optimal garanti",
   "out-of-time": "Temps écoulé avant la fin de la recherche : meilleur plan trouvé, sans garantie d'optimalité",
   "placements-only": "Placements optimaux garantis, équipements et objets au mieux sans garantie",
+  "moves-unproven": "Placements optimaux garantis sans déménager ; déménagements au mieux, sans garantie",
 };
 
 /** @spec panel.search-status */
@@ -61,6 +62,11 @@ export function placementLabel(placement: {
   satisfaction: number;
 }): string {
   return `Placer ${placement.guestName} en chambre ${placement.roomNumber} (satisfaction ${placement.satisfaction}/10)`;
+}
+
+/** @spec panel.move-label */
+export function moveLabel(move: { guestName: string; fromRoomNumber: number; roomNumber: number; satisfaction: number }): string {
+  return `Déménager ${move.guestName} de la chambre ${move.fromRoomNumber} en chambre ${move.roomNumber} (satisfaction ${move.satisfaction}/10)`;
 }
 
 /** The names the game shows: `ITEM_NAMES` of the remake. */

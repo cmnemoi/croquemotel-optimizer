@@ -415,7 +415,12 @@ rapporte à ses voisins.
 ## Recherche
 
 - `{#search.exact-first}` L'outil lance d'abord une recherche exacte. S'il la
-  termine dans le budget, le plan est marqué « optimal garanti ».
+  termine dans le budget, le plan est marqué « optimal garanti ». Elle cherche
+  d'abord les placements sans déménagement, puis, avec le budget restant, où
+  chaque client finit, déménagements compris : un client déplaçable quitte
+  sa chambre et la recherche le replace, chez lui ou ailleurs. Une
+  disposition devient un plan si des déménagements, chacun vers une chambre
+  libre à ce moment, y mènent.
   - M 🔥 : sur 200 petits hôtels aléatoires, recherche exacte = force brute.
 - `{#search.fallback}` Sinon, il lance une recherche tabou avec perturbations,
   et le plan est marqué « meilleur trouvé en X s ».
@@ -495,9 +500,15 @@ rapporte à ses voisins.
   - budget épuisé avant la fin de la recherche → « Temps écoulé avant la fin
     de la recherche : meilleur plan trouvé, sans garantie d'optimalité » ;
   - recherche exacte finie, avec équipement ou objet → « Placements optimaux garantis,
-    équipements et objets au mieux sans garantie ».
+    équipements et objets au mieux sans garantie » ;
+  - recherche exacte des placements finie, mais pas celle des déménagements
+    → « Placements optimaux garantis sans déménager ; déménagements au mieux,
+    sans garantie ».
   - B 🔥 : un équipement en stock ne fait pas dire « temps écoulé » à une
     recherche qui a fini en quelques millisecondes.
+- `{#panel.move-label}` Un déménagement nomme le client, la chambre qu'il
+  quitte et celle où il va : « Déménager Alice de la chambre 101 en chambre
+  203 (satisfaction 6/10) ».
 - `{#panel.departure-costs}` Le panneau affiche les coûts de départ prévus
   une fois le plan appliqué, arrondis au C€ : « Coûts de départ prévus : 30
   C€ ». Sans coût, il n'affiche rien.

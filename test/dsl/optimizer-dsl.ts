@@ -138,6 +138,20 @@ export class OptimizerDsl {
     assert.deepEqual(placement, { kind: "assign", guest, room }, `${guest} should be placed in ${room}`);
   }
 
+  async thenPlanMoves(guest: string, room: string): Promise<void> {
+    const moves = this.#proposed().actions.filter(action => action.kind === "move" && action.guest === guest);
+    assert.equal(moves.at(-1)?.room, room, `last bedroom the plan moves ${guest} to`);
+  }
+
+  async thenPlanHasMoves(count: number): Promise<void> {
+    assert.equal(this.#proposed().actions.filter(action => action.kind === "move").length, count, "moves in the plan");
+  }
+
+  async thenPlanMovesNobody(): Promise<void> {
+    const moves = this.#proposed().actions.filter(action => action.kind === "move");
+    assert.deepEqual(moves, [], "the plan should move nobody");
+  }
+
   async thenPlanLeavesWaiting(guest: string): Promise<void> {
     const placement = this.#proposed().actions.find(action => action.kind === "assign" && action.guest === guest);
     assert.equal(placement, undefined, `${guest} should stay in the queue`);

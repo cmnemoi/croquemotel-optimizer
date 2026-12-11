@@ -48,6 +48,8 @@ export class InMemoryHotelGateway implements HotelGateway {
       this.#equip(bedroom, action.equipment);
     } else if (action.kind === "use") {
       this.#use(bedroom, action.item);
+    } else if (action.kind === "move") {
+      this.#move(action.guestId, bedroom);
     } else {
       const guest = this.#hotel.waitingGuests.find(waiting => waiting.id === action.guestId);
       if (!guest) throw new Error("Client introuvable");
@@ -72,6 +74,22 @@ export class InMemoryHotelGateway implements HotelGateway {
     if (bedroom.equipment.length >= 2) throw new Error("Trop d'équipements dans cette chambre");
     this.#hotel = this.#hotel.withInventory(this.#hotel.inventory.withoutOne(equipment));
     this.#replaceBedroom(bedroom.withEquipment(equipment));
+  }
+
+  /** The server's `moveGuest`, in its order of refusals; the staff follows its guest. */
+  #move(guestId: string, destination: Hotel["bedrooms"][number]): void {
+    const origin = this.#hotel.bedrooms.find(candidate => candidate.guest?.id === guestId);
+    if (!origin) throw new Error("Ce client n'est dans aucune chambre");
+    if (destination.id === origin.id) throw new Error("Ce client est déjà dans cette chambre");
+    if (destination.guest || destination.hasStaff) throw new Error("RoomNotVacant");
+    if (destination.constructionEnd !== null && destination.constructionEnd.hours > this.#hotel.now.hours) throw new Error("RoomUnderConstruction");
+    if (destination.forgottenItem) throw new Error("ItemToPick");
+    const guest = origin.guest!;
+    const departureDay = Math.floor(guest.stay.departure!.hours / 24);
+    if (departureDay === Math.floor(this.#hotel.now.hours / 24)) throw new Error("CantMoveOnLastDay");
+    const moved = guest.withMovePenalty(this.#hotel.research.adaptability >= 1 ? -1 : -2);
+    this.#replaceBedroom(origin.withGuest(null).withStaff(false));
+    this.#replaceBedroom(destination.withGuest(moved).withStaff(origin.hasStaff));
   }
 
   /** The server's `useRoomItem`, in its order of refusals. */

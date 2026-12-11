@@ -120,6 +120,7 @@ export class CroquemotelGateway implements HotelGateway {
         damageResistance: research.damage_resist ?? 0,
         fireMastery: research.spec_fire ?? 0,
         itemDrop: research.item_drop ?? 0,
+        adaptability: research.adaptability ?? 0,
       }),
       bedrooms,
       waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
@@ -166,6 +167,7 @@ export class CroquemotelGateway implements HotelGateway {
       return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "equip", equipment: GAME_EQUIPMENT_NAMES[action.equipment] });
     }
     if (action.kind === "use") return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
+    if (action.kind === "move") return this.#send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
     return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
   }
 

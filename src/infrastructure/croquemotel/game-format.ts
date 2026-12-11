@@ -43,4 +43,4 @@ export type GameHotel = {
   floors: Array<{ level: number; rooms: GameRoom[] }>;
 };
 
-export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop", number>>;
+export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop" | "adaptability", number>>;
