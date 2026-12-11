@@ -326,7 +326,7 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   plus aucune pose ne la fait monter. Les poses viennent après les placements
   dans le plan. Le plan sait poser : Radiateur, Climatiseur, Chaîne HIFI, DJ,
   Momie, Buffet, Buffet d'il y a un an, Ami, Lit de diamants, Caisson
-  d'isolation.
+  d'isolation, Matelalala, Feux d'artifice.
   - S : une cliente qui aime la chaleur, un Radiateur en stock → le Radiateur
     va dans sa chambre.
   - Z : une chambre vide ne reçoit jamais d'équipement.

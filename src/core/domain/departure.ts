@@ -7,6 +7,7 @@ import { Damage } from "./values/damage.ts";
 import type { GameHour } from "./values/game-hour.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
+import type { Departure } from "./stays.ts";
 
 /** `Const.REPAIR_COST`, raised by half at the second bedroom level and doubled at the third. */
 const REPAIR_COST_PER_POINT = 6;
@@ -23,25 +24,30 @@ const INCLUSIVE_DRAW = 1;
 const PERCENT = 100;
 /** A saturated emotional Bomb explodes this long after. */
 const BOMB_FUSE_HOURS = 3;
-/** They vanish on departure whatever happens: `equip.cost` already counts them as used up. */
-const SINGLE_USE: readonly Equipment[] = ["diamondBed", "isolation"];
+/** They vanish whatever happens: on departure, or at the first midnight for the Fireworks. */
+const SINGLE_USE: readonly Equipment[] = ["diamondBed", "isolation", "fireworks"];
+
+/** @spec departure.bomb */
+export function isSaturatedBomb(guest: Guest, satisfaction: Satisfaction): boolean {
+  return guest.family === "bomb" && (satisfaction.isLowest() || satisfaction.isHighest());
+}
 
 /**
- * When a saturated Bomb blows up, if it does before leaving.
+ * When a Bomb saturated now blows up, if it does before leaving.
  *
  * @spec departure.bomb
  */
 export function explosionOf(guest: Guest, satisfaction: Satisfaction, now: GameHour): GameHour | null {
-  if (guest.family !== "bomb" || !(satisfaction.value === 0 || satisfaction.isHighest())) return null;
+  if (!isSaturatedBomb(guest, satisfaction)) return null;
   const explosion = now.plusHours(BOMB_FUSE_HOURS);
   return guest.stay.departureFrom(now).isAfter(explosion) ? explosion : null;
 }
 
 /**
- * What the departure of the bedroom's guest will cost the hotel. The usual
- * wear (a 50 % chance of a damage point and of broken equipment) is not
- * counted, and the hotel's money is no constraint: the game makes it pay
- * the repairs even with an empty till.
+ * What the departure of a guest will cost the hotel. The usual wear (a
+ * 50 % chance of a damage point and of broken equipment) is not counted,
+ * and the hotel's money is no constraint: the game makes it pay the repairs
+ * even with an empty till.
  *
  * @spec departure.zero-satisfaction
  * @spec departure.bomb
@@ -49,12 +55,14 @@ export function explosionOf(guest: Guest, satisfaction: Satisfaction, now: GameH
  * @spec departure.no-ordinary-wear
  * @spec departure.debt-allowed
  */
-export function departureCostOf(bedroom: Bedroom, satisfaction: Satisfaction, hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
+export function departureCostOf(departure: Departure, hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
+  const { bedroom, satisfaction, explodes, lostAtNight } = departure;
   const guest = bedroom.guest!;
-  const lostEquipment = equipmentValueLostIn(bedroom, hotel, installedByPlan);
-  if (satisfaction.value === 0 || explosionOf(guest, satisfaction, hotel.now)) return repairUpToDestruction(bedroom, hotel.research).plus(lostEquipment);
-  if (guest.family === "pyromaniac") return repairUpToDestruction(bedroom, hotel.research).times(pyromaniacDestructionChance(hotel.research)).plus(lostEquipment);
-  return Money.ZERO;
+  const breaksEverything = satisfaction.isLowest() || explodes || guest.family === "pyromaniac";
+  const lost = equipmentValueLost([...lostAtNight, ...(breaksEverything ? bedroom.equipment : [])], hotel, installedByPlan);
+  if (satisfaction.isLowest() || explodes) return repairUpToDestruction(bedroom, hotel.research).plus(lost);
+  if (guest.family === "pyromaniac") return repairUpToDestruction(bedroom, hotel.research).times(pyromaniacDestructionChance(hotel.research)).plus(lost);
+  return lost;
 }
 
 /** @spec departure.repair-cost */
@@ -69,19 +77,19 @@ function repairUpToDestruction(bedroom: Bedroom, research: ResearchBonuses): Mon
 }
 
 /**
- * The equipment that was there before the plan: what the plan installs is
- * already counted as used up.
+ * Only what was there before the plan: what the plan installs is already
+ * counted as used up, and single-use equipment vanishes anyway.
  *
  * @spec departure.destruction-cost
  */
-function equipmentValueLostIn(bedroom: Bedroom, hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
+function equipmentValueLost(lost: readonly Equipment[], hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
   const installed = [...installedByPlan];
-  const lost = bedroom.equipment.filter(equipment => {
+  const beforeThePlan = lost.filter(equipment => {
     const index = installed.indexOf(equipment);
     if (index >= 0) installed.splice(index, 1);
     return index < 0 && !SINGLE_USE.includes(equipment);
   });
-  return Money.sum(lost.map(equipment => hotel.valuation.valueOf(equipment)));
+  return Money.sum(beforeThePlan.map(equipment => hotel.valuation.valueOf(equipment)));
 }
 
 /**

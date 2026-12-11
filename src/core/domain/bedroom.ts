@@ -101,6 +101,11 @@ export class Bedroom {
     return new Bedroom({ ...this, equipment: [...this.equipment, equipment] });
   }
 
+  /** After Fireworks: more damage, and no equipment left. */
+  withDamageAndNoEquipment(damage: Damage): Bedroom {
+    return new Bedroom({ ...this, damage, equipment: [] });
+  }
+
   withoutForgottenItem(): Bedroom {
     return new Bedroom({ ...this, forgottenItem: null });
   }

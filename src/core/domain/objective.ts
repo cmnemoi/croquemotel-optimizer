@@ -1,8 +1,7 @@
-import { departureCostOf, explosionOf } from "./departure.ts";
-import { paymentOf } from "./gain.ts";
+import { departureCostOf } from "./departure.ts";
 import type { Hotel } from "./hotel.ts";
 import { EquipAction, type Action } from "./plan.ts";
-import { satisfactionsIn } from "./satisfaction.ts";
+import { forecastStays } from "./stays.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
 
@@ -41,21 +40,12 @@ export class Outcome {
 
   /** @spec objective.net-value @spec equip.cost */
   static #reachedBy(after: Hotel, actions: readonly Action[]): Outcome {
-    const satisfactions = satisfactionsIn(after);
-    const revenue = Money.sum(
-      after.occupiedBedrooms().map(bedroom => {
-        const guest = bedroom.guest!;
-        const satisfaction = satisfactions.get(guest.id)!;
-        const payment = paymentOf(guest, bedroom, satisfaction, after.research);
-        const explosion = explosionOf(guest, satisfaction, after.now);
-        return payment.times(explosion ? after.now.midnightsUntil(explosion) : guest.paymentsLeftAt(after.now));
-      }),
-    );
+    const { satisfactionsNow: satisfactions, revenue, departures } = forecastStays(after);
     const installs = actions.flatMap(action => (action instanceof EquipAction ? [action] : []));
     const departureCosts = Money.sum(
-      after.occupiedBedrooms().map(bedroom => {
-        const installedHere = installs.filter(install => install.bedroomId === bedroom.id).map(install => install.equipment);
-        return departureCostOf(bedroom, satisfactions.get(bedroom.guest!.id)!, after, installedHere);
+      departures.map(departure => {
+        const installedHere = installs.filter(install => install.bedroomId === departure.bedroom.id).map(install => install.equipment);
+        return departureCostOf(departure, after, installedHere);
       }),
     );
     const usedUp = Money.sum(installs.map(install => after.valuation.valueOf(install.equipment)));

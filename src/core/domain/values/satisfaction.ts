@@ -18,4 +18,8 @@ export class Satisfaction {
   isHighest(): boolean {
     return this.value === Satisfaction.HIGHEST;
   }
+
+  isLowest(): boolean {
+    return this.value === Satisfaction.LOWEST;
+  }
 }

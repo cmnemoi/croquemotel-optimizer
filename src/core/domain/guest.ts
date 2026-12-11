@@ -67,6 +67,11 @@ export class Guest {
     this.movePenalty = MOVE_PENALTIES.require(traits.movePenalty, "A move penalty");
   }
 
+  /** The same guest after receiving more satisfaction: a gift, a night on a Matelalala. */
+  withExtraBonus(points: number): Guest {
+    return new Guest({ ...this, bonus: this.bonus + points });
+  }
+
   /** Whether this effect, present or absent, changes what the guest feels. */
   caresAbout(effect: Effect): boolean {
     return this.likes.has(effect) || this.dislikes.has(effect);

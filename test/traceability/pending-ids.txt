@@ -1,7 +1,3 @@
-objective.instant-t
-objective.known-consequences
-stay.night-items-before-payment
-stay.departure-payment
 item.expected-drop
 move.not-last-day
 move.free-destination
@@ -10,8 +6,6 @@ move.staff-follows
 move.cap
 move.worth-for-neighbors
 item.present
-item.mattress
-item.fireworks
 item.cupboard
 item.repair-kit
 search.fallback

@@ -193,7 +193,7 @@ test("the inventory keeps the equipment the plan can place, under the domain's n
 
   const { inventory } = await new CroquemotelGateway(serverWith(hotel).http).snapshot();
 
-  assert.deepEqual(inventory.copies, { hifi: 1, radiator: 2 });
+  assert.deepEqual(inventory.copies, { hifi: 1, mattress: 3, radiator: 2 });
 });
 
 /** @spec snapshot.inventory */
