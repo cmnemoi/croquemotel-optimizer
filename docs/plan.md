@@ -307,8 +307,20 @@ liste « en attente » est vide.
 Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
 ZOMBIES, avant tout code.
 
-- **Lot 9 — Machines de service.** Quelles demandes servir, dans quel ordre.
-- **Lot 10 — Petites attentions.** Quel larbin chez quel client, en valeur
+- **Lot 9 — Pose exacte des équipements.** Pour des placements donnés, la
+  meilleure pose des équipements de l'inventaire, prouvée : chaque chambre
+  occupée reçoit rien, un objet ou une paire, dans la limite du stock
+  (branch and bound avec une borne de relaxation linéaire ; glouton actuel si
+  le budget s'épuise). Le Caisson d'isolation (il coupe aussi les voisins) et
+  les Hystériques (leurs cris touchent tout l'hôtel) se traitent en branchant
+  d'abord sur eux. Le panneau dit « optimal pour ces placements », pas
+  « optimal garanti ». Après le lot 8 : il s'appuie sur l'évaluation
+  incrémentale. Mesure sur des hôtels maximaux synthétiques : le glouton
+  laisse jusqu'à 30 % du gain des équipements, faute de voir les paires (un
+  client sous 0 a besoin de deux objets pour remonter) ; la résolution exacte
+  prend de l'ordre de 10 ms.
+- **Lot 10 — Machines de service.** Quelles demandes servir, dans quel ordre.
+- **Lot 11 — Petites attentions.** Quel larbin chez quel client, en valeur
   moyenne.
-- **Lot 11 — Réparations par les larbins.** Quelles chambres réparer avant
+- **Lot 12 — Réparations par les larbins.** Quelles chambres réparer avant
   d'y placer un client.
