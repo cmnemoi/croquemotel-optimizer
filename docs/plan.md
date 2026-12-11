@@ -287,11 +287,13 @@ maximal.
 `panel.settings`.
 
 **Étapes.**
-1. `move.not-last-day`, `move.free-destination`, `move.sets-penalty`,
+1. Évaluation incrémentale : un mouvement ne recalcule que la chambre, ses
+   quatre voisins et les Hystériques. Refactoring livré seul, avant les
+   déménagements : il accélère déjà les placements et la pose des
+   équipements, qui dépassent le budget sur l'hôtel maximal.
+2. `move.not-last-day`, `move.free-destination`, `move.sets-penalty`,
    `move.staff-follows`, `move.cap`, `move.worth-for-neighbors`.
-2. `plan.cycle-buffer` : cycles par une chambre tampon.
-3. Évaluation incrémentale : un mouvement ne recalcule que la chambre, ses
-   quatre voisins et les Hystériques.
+3. `plan.cycle-buffer` : cycles par une chambre tampon.
 4. Recherche tabou avec perturbations, graine fixe.
 5. `search.budget` : test sur l'hôtel maximal.
 6. Web Worker dans le userscript ; réglages du budget et du plafond.
