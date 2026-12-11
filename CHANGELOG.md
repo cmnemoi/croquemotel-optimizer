@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.9.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.8.1...croquemotel-optimizer-v0.9.0) (2026-12-11)
+
+
+### Nouveautés
+
+* chercher le plan dans un Web Worker ([45b1e58](https://github.com/cmnemoi/croquemotel-optimizer/commit/45b1e589f25bc34b619c1c0f329dade677859a30))
+* déménager des clients, cycles compris ([62226f7](https://github.com/cmnemoi/croquemotel-optimizer/commit/62226f7841c64a2e156ae168164c973ce64d54f8))
+* l'hôtel maximal répond dans le budget ([2b6b859](https://github.com/cmnemoi/croquemotel-optimizer/commit/2b6b859d6c293f185849ae42a985e393e2c04476))
+* recherche tabou avant la recherche exacte ([aaba2fd](https://github.com/cmnemoi/croquemotel-optimizer/commit/aaba2fdcbb2cbe071abf29a283f8cda7ed92b324))
+* régler le temps de calcul et le plafond de déménagements ([b87d701](https://github.com/cmnemoi/croquemotel-optimizer/commit/b87d701ae841cf446cec20ff1a49d82cdc1a8fca))
+
+
+### Performances
+
+* garder le gain des poses que le dernier équipement ne touche pas ([2ad367c](https://github.com/cmnemoi/croquemotel-optimizer/commit/2ad367c963cb5bf1be72cd3dfc96f8611641f7ca))
+
 ## [0.8.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.8.0...croquemotel-optimizer-v0.8.1) (2026-12-11)
 
 
