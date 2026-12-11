@@ -420,8 +420,9 @@ rapporte à ses voisins.
 - `{#search.fallback}` Sinon, il lance une recherche tabou avec perturbations,
   et le plan est marqué « meilleur trouvé en X s ».
 - `{#search.equipment-not-guaranteed}` Si l'inventaire contient un
-  équipement que le plan sait poser, le plan n'est jamais marqué « optimal
-  garanti » : la pose des équipements n'est pas une recherche exacte. Si la
+  équipement que le plan sait poser ou un objet qu'il sait utiliser, le plan
+  n'est jamais marqué « optimal garanti » : la pose des équipements et
+  l'usage des objets ne sont pas une recherche exacte. Si la
   recherche exacte des placements a fini dans le budget, seuls les placements
   sont marqués optimaux.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
@@ -493,8 +494,8 @@ rapporte à ses voisins.
   - recherche exacte finie, sans équipement → « Plan optimal garanti » ;
   - budget épuisé avant la fin de la recherche → « Temps écoulé avant la fin
     de la recherche : meilleur plan trouvé, sans garantie d'optimalité » ;
-  - recherche exacte finie, avec équipement → « Placements optimaux garantis,
-    équipements posés au mieux sans garantie ».
+  - recherche exacte finie, avec équipement ou objet → « Placements optimaux garantis,
+    équipements et objets au mieux sans garantie ».
   - B 🔥 : un équipement en stock ne fait pas dire « temps écoulé » à une
     recherche qui a fini en quelques millisecondes.
 - `{#panel.departure-costs}` Le panneau affiche les coûts de départ prévus

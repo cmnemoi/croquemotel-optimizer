@@ -131,7 +131,7 @@ test("a search cut by the budget says the plan is the best found, not proven", (
 
 /** @spec panel.search-status */
 test("with equipment, the status says only the placements are proven", () => {
-  assert.equal(searchStatusLabel("placements-only"), "Placements optimaux garantis, équipements posés au mieux sans garantie");
+  assert.equal(searchStatusLabel("placements-only"), "Placements optimaux garantis, équipements et objets au mieux sans garantie");
 });
 
 /** @spec panel.departure-costs */

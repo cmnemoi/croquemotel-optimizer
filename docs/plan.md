@@ -237,40 +237,56 @@ verts sur les mêmes scénarios.
 
 ---
 
-## Lot 7 — Séjour complet, départs, équipements, objets
+## Lot 7 — Séjour complet, départs, équipements, objets ✅
+
+**Bilan.** Le plan voit tout le séjour, nuit par nuit : à chaque minuit les
+objets de nuit agissent (Matelalala, Feux d'artifice), puis le client paie ; le
+départ paie avec la dernière satisfaction. La valeur du plan retire les coûts
+de départ (réparations, destruction, Bombe, Pyromane) et ajoute ce que les
+objets rapportent ou évitent : objet oublié moyen de l'Armoire labyrinthique,
+réparations évitées par le Vitaclou. Tous les objets valent leur prix du
+Supermarché, au taux C€/jeton que le joueur règle dans le panneau. Une passe
+gloutonne, après la recherche exacte des placements, pose les équipements et
+utilise Cadeaux et Vitaclous.
 
 **But.** Le plan pose les équipements et utilise les objets, et il compte les
 coûts de départ.
 
 **IDs.** `stay.night-items-before-payment`, `stay.departure-payment`,
-`departure.*`, `item.*`, `equip.*`.
+`departure.*`, `item.*`, `equip.*`, `objective.instant-t`,
+`objective.known-consequences`, `panel.departure-costs`, `panel.use-label`,
+`panel.token-rate`.
 
 **Étapes.**
-1. Séjour nuit par nuit : chaque minuit applique les objets de nuit, puis
+1. ✅ Séjour nuit par nuit : chaque minuit applique les objets de nuit, puis
    paie ; le départ paie avec l'état de la dernière minuit.
-2. `departure.repair-cost`, `departure.destruction-cost`,
+2. ✅ `departure.repair-cost`, `departure.destruction-cost`,
    `departure.zero-satisfaction`, `departure.bomb`, `departure.pyromaniac`.
-3. `item.value`, `item.expected-drop`.
-4. `equip.*` dans l'ordre de la spec, avec le cas 🔥 de l'Hystérique calmée.
-5. `item.present`, `item.mattress`, `item.fireworks`, `item.wallet`,
+3. ✅ `item.value`, `item.expected-drop`.
+4. ✅ `equip.*` dans l'ordre de la spec, avec le cas 🔥 de l'Hystérique calmée.
+5. ✅ `item.present`, `item.mattress`, `item.fireworks`, `item.wallet`,
    `item.cupboard`, `item.repair-kit`, `item.isolation`.
-6. Adaptateur : actions `equip` et `use`.
-7. Panneau : coûts de départ prévus ; réglage du taux C€/jeton
-   (`panel.settings`, partiel).
+6. ✅ Adaptateur : actions `equip` et `use`.
+7. ✅ Panneau : coûts de départ prévus ; réglage « Valeur d'un jeton »
+   (`panel.token-rate`, gardé d'une visite à l'autre). Le budget de temps et
+   le plafond de déménagements (`panel.settings`) passent au lot 8.
 
-**Fini quand.** Tous les cas ZOMBIES de ces IDs sont verts sur les trois
+**Fini quand.** Tous les cas ZOMBIES de ces IDs sont verts sur les deux
 drivers.
 
-**Fait.** Les 8 équipements à effet (`equip.greedy`, `equip.cost`,
-`snapshot.inventory`, `search.equipment-not-guaranteed`,
-`panel.equip-label`), puis Lit de diamants et Caisson d'isolation
-(`item.wallet`, `item.isolation`) : une passe gloutonne après les
-placements. Elle essaie les objets à effet seulement chez les clients
-sensibles à leurs effets (340 ms pour 140 clients et 20 objets à effet ;
-1,1 s avec 8 Lits de diamants et Caissons en plus). Elle ignore le budget :
-l'évaluation incrémentale du lot 8 lève ce plafond. Reste : les équipements
-qui demandent le séjour nuit par nuit ; un objet
-ramassé n'entre pas encore dans l'inventaire du plan (`collect.always` 🔥).
+**Limites connues.**
+- La passe gloutonne n'est pas une recherche exacte : avec un équipement ou un
+  objet en stock, seuls les placements sont garantis optimaux. Le lot 9 rend
+  la pose exacte.
+- Elle ignore le budget de temps : l'évaluation incrémentale du lot 8 lève ce
+  plafond (5,5 s sur l'hôtel maximal).
+- Pendant le séjour simulé, l'hôtel est figé : pas de nouvel arrivant, et un
+  client parti reste compté comme voisin.
+- Le Pyromane compte un incendie probable (espérance), pas un tirage.
+- Un objet ramassé n'entre pas encore dans l'inventaire du plan
+  (`collect.always` 🔥).
+- La valeur d'un objet dépend du taux C€/jeton choisi par le joueur : c'est une
+  estimation, pas un prix du jeu.
 
 **Risque.** La recherche exacte ralentit avec les objets : elle bascule sur la
 recherche approchée du lot 8 ; d'ici là, le budget arrête la recherche et le
