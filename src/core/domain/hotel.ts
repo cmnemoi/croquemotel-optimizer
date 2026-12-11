@@ -1,6 +1,7 @@
 import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
 import type { Inventory } from "./inventory.ts";
+import { ItemValuation } from "./item.ts";
 import type { ResearchBonuses } from "./research.ts";
 import { GameHour } from "./values/game-hour.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
@@ -13,6 +14,8 @@ export type HotelState = {
   bedrooms: readonly Bedroom[];
   waitingGuests: readonly Guest[];
   inventory: Inventory;
+  /** The player's rate for a token: what the items are worth. */
+  valuation?: ItemValuation;
 };
 
 /** The hotel at one instant: the aggregate every rule reads. Changing it gives a new hotel. */
@@ -23,6 +26,7 @@ export class Hotel {
   readonly bedrooms: readonly Bedroom[];
   readonly waitingGuests: readonly Guest[];
   readonly inventory: Inventory;
+  readonly valuation: ItemValuation;
   /** Built on first use: a hotel derived by an action rebuilds its own. */
   #bedroomsById: ReadonlyMap<string, Bedroom> | null = null;
   #bedroomsByPlace: ReadonlyMap<string, Bedroom> | null = null;
@@ -35,6 +39,7 @@ export class Hotel {
     this.bedrooms = state.bedrooms;
     this.waitingGuests = state.waitingGuests;
     this.inventory = state.inventory;
+    this.valuation = state.valuation ?? ItemValuation.DEFAULT;
   }
 
   bedroom(bedroomId: string): Bedroom {

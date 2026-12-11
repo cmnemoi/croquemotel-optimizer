@@ -1,4 +1,3 @@
-import { valueOf } from "./equipment.ts";
 import { paymentOf } from "./gain.ts";
 import type { Hotel } from "./hotel.ts";
 import { EquipAction, type Action } from "./plan.ts";
@@ -46,7 +45,7 @@ export class Outcome {
         return payment.times(guest.paymentsLeftAt(after.now));
       }),
     );
-    const usedUp = Money.sum(actions.flatMap(action => (action instanceof EquipAction ? [valueOf(action.equipment)] : [])));
+    const usedUp = Money.sum(actions.flatMap(action => (action instanceof EquipAction ? [after.valuation.valueOf(action.equipment)] : [])));
     const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
     return new Outcome(after, { actions, revenue, value: revenue.minus(usedUp), guestsAtTen, satisfactions });
   }

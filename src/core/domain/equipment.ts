@@ -1,7 +1,5 @@
 import type { Guest } from "./guest.ts";
 import { Effects } from "./values/effects.ts";
-import { Money } from "./values/money.ts";
-import { Tokens } from "./values/tokens.ts";
 
 export type Equipment =
   | "radiator"
@@ -68,29 +66,4 @@ const ACTS_BEYOND_ITS_EFFECTS: readonly Equipment[] = ["diamondBed", "isolation"
 /** Whether installing it in this guest's bedroom can change any satisfaction or payment. */
 export function canChangeAnythingWith(equipment: Equipment, guest: Guest): boolean {
   return ACTS_BEYOND_ITS_EFFECTS.includes(equipment) || effectsEmittedBy(equipment).list().some(effect => guest.caresAbout(effect));
-}
-
-/** Supermarket prices: `item.value`. */
-const PRICES: Readonly<Record<Equipment, Tokens>> = {
-  radiator: Tokens.of(4),
-  humidifier: Tokens.of(4),
-  hifi: Tokens.of(4),
-  dj: Tokens.of(4),
-  mummy: Tokens.of(4),
-  buffet: Tokens.of(4),
-  oldBuffet: Tokens.of(4),
-  friend: Tokens.of(4),
-  isolation: Tokens.of(5),
-  mattress: Tokens.of(5),
-  fireworks: Tokens.of(5),
-  diamondBed: Tokens.of(5),
-  cupboard: Tokens.of(5),
-};
-
-/** ponytail: fixed rate, `panel.settings` makes it a player's setting. */
-const MONEY_PER_TOKEN = Money.of(3);
-
-/** @spec equip.cost */
-export function valueOf(equipment: Equipment): Money {
-  return PRICES[equipment].valuedAt(MONEY_PER_TOKEN);
 }
