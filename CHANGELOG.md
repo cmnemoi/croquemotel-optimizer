@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.8.0...croquemotel-optimizer-v0.8.1) (2026-12-11)
+
+
+### Performances
+
+* évaluer le plan de façon incrémentale ([ea6581e](https://github.com/cmnemoi/croquemotel-optimizer/commit/ea6581e1bb8cd53eca08042a59292f1ba19e0dce))
+
 ## [0.8.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.7.1...croquemotel-optimizer-v0.8.0) (2026-12-11)
 
 
