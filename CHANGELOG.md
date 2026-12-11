@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.6.2...croquemotel-optimizer-v0.7.0) (2026-12-09)
+
+
+### Nouveautés
+
+* poser aussi le Lit de diamants et le Caisson d'isolation ([9e1e615](https://github.com/cmnemoi/croquemotel-optimizer/commit/9e1e615fd6c28c8e29d45b57d46f99a23d5822f6))
+* poser les équipements à effet de l'inventaire dans le plan ([c2dc9a9](https://github.com/cmnemoi/croquemotel-optimizer/commit/c2dc9a9e84017d97b5f41c7f3be4b56adb25c9ce))
+
+
+### Corrections
+
+* arrêter la recherche du colis idéal à la fin du budget ([3a42c62](https://github.com/cmnemoi/croquemotel-optimizer/commit/3a42c6295d27e5363e163ed1729bd993a8062a85))
+
+
+### Performances
+
+* trouver les voisins et les chambres par index, sans rejouer le plan ([7762036](https://github.com/cmnemoi/croquemotel-optimizer/commit/7762036790fe94b0f4ea2285348af59a1bf5c5f3))
+
 ## [0.6.2](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.6.1...croquemotel-optimizer-v0.6.2) (2026-12-06)
 
 
