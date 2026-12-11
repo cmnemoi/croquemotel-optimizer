@@ -1,66 +1,135 @@
-import { departureCostOf, repairCostOf, wardrobeGainOf } from "./departure.ts";
+import { departureCostOf, isBeginnerHotel, repairCostOf, wardrobeGainOf } from "./departure.ts";
 import type { Hotel } from "./hotel.ts";
 import { EquipAction, UseAction, type Action } from "./plan.ts";
-import { forecastStays } from "./stays.ts";
+import { StaysEvaluation } from "./stays.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
+
+/** What one lodged guest adds to the outcome, in plain numbers so that totals are cheap to update. */
+type Line = { revenue: number; departureCost: number; expectedItems: number; atTen: boolean };
+
+type Ledger = {
+  lines: ReadonlyMap<string, Line>;
+  revenue: number;
+  departureCosts: number;
+  expectedItems: number;
+  guestsAtTen: number;
+  /** What the actions themselves bring: repairs a kit avoids, less the items they use up. */
+  fromActions: number;
+};
 
 /** What a list of actions leads to, and everything needed to rank it. */
 export class Outcome {
   readonly actions: readonly Action[];
-  /** What the guests will pay until they leave: what the player expects to cash. */
-  readonly revenue: Money;
-  /** Repairs and lost equipment the departures will cost. */
-  readonly departureCosts: Money;
-  /** The revenue, less the items the plan uses up: what ranks plans. */
-  readonly value: Money;
-  readonly guestsAtTen: number;
-  readonly satisfactions: ReadonlyMap<string, Satisfaction>;
-  /** The hotel before the actions, and once they are done, so that one more action does not replay them all. */
+  /** The hotel before the actions, and the stays once they are done, so that one more action does not replay them all. */
   readonly #start: Hotel;
-  readonly #reached: Hotel;
+  readonly #stays: StaysEvaluation;
+  readonly #ledger: Ledger;
 
-  private constructor(start: Hotel, reached: Hotel, outcome: Pick<Outcome, "actions" | "revenue" | "departureCosts" | "value" | "guestsAtTen" | "satisfactions">) {
+  private constructor(start: Hotel, stays: StaysEvaluation, actions: readonly Action[], ledger: Ledger) {
     this.#start = start;
-    this.#reached = reached;
-    this.actions = outcome.actions;
-    this.revenue = outcome.revenue;
-    this.departureCosts = outcome.departureCosts;
-    this.value = outcome.value;
-    this.guestsAtTen = outcome.guestsAtTen;
-    this.satisfactions = outcome.satisfactions;
+    this.#stays = stays;
+    this.actions = actions;
+    this.#ledger = ledger;
   }
 
   static of(hotel: Hotel, actions: readonly Action[]): Outcome {
-    return Outcome.#reachedBy(hotel, hotel.after(actions), actions);
+    const stays = StaysEvaluation.of(hotel.after(actions));
+    const fromActions = actions.reduce((total, action) => total + Outcome.#broughtBy(action, hotel, stays.hotel), 0);
+    return new Outcome(hotel, stays, actions, Outcome.#ledgerOf(hotel, stays, null, fromActions));
   }
 
   /** The outcome of the same actions followed by this one. */
   then(action: Action): Outcome {
-    return Outcome.#reachedBy(this.#start, this.#reached.after([action]), [...this.actions, action]);
+    const stays = this.#stays.after(action.appliedTo(this.#stays.hotel));
+    const fromActions = this.#ledger.fromActions + Outcome.#broughtBy(action, this.#start, stays.hotel);
+    const keepsLines = stays.reworked !== null && isBeginnerHotel(stays.hotel) === isBeginnerHotel(this.#stays.hotel);
+    return new Outcome(this.#start, stays, [...this.actions, action], Outcome.#ledgerOf(this.#start, stays, keepsLines ? this.#ledger : null, fromActions));
   }
 
-  /** @spec objective.net-value @spec equip.cost @spec item.repair-kit */
-  static #reachedBy(start: Hotel, after: Hotel, actions: readonly Action[]): Outcome {
-    const { satisfactionsNow: satisfactions, revenue, departures } = forecastStays(after);
-    const installs = actions.flatMap(action => (action instanceof EquipAction ? [action] : []));
-    const departureCosts = Money.sum(
-      departures.map(departure => {
-        const installedHere = installs.filter(install => install.bedroomId === departure.bedroom.id).map(install => install.equipment);
-        return departureCostOf(departure, after, installedHere);
-      }),
-    );
-    const uses = actions.flatMap(action => (action instanceof UseAction ? [action] : []));
-    const usedUp = Money.sum([
-      ...installs.map(install => after.valuation.valueOf(install.equipment)),
-      ...uses.map(use => after.valuation.valueOf(use.item)),
-    ]);
-    const repairsAvoided = Money.sum(
-      uses.filter(use => use.item === "repairKit").map(use => repairCostOf(start.bedroom(use.bedroomId), start.research, start.bedroom(use.bedroomId).damage.points)),
-    );
-    const expectedItems = Money.sum(departures.map(departure => wardrobeGainOf(departure, after)));
-    const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
-    return new Outcome(start, after, { actions, revenue, departureCosts, value: revenue.minus(departureCosts).plus(expectedItems).plus(repairsAvoided).minus(usedUp), guestsAtTen, satisfactions });
+  /** What the guests will pay until they leave: what the player expects to cash. */
+  get revenue(): Money {
+    return Money.of(this.#ledger.revenue);
+  }
+
+  /** Repairs and lost equipment the departures will cost. */
+  get departureCosts(): Money {
+    return Money.of(this.#ledger.departureCosts);
+  }
+
+  /**
+   * The revenue, less the departure costs and the items the plan uses up,
+   * plus what the items are expected to bring: what ranks plans.
+   *
+   * @spec objective.net-value
+   */
+  get value(): Money {
+    const { revenue, departureCosts, expectedItems, fromActions } = this.#ledger;
+    return Money.of(revenue - departureCosts + expectedItems + fromActions);
+  }
+
+  get guestsAtTen(): number {
+    return this.#ledger.guestsAtTen;
+  }
+
+  get satisfactions(): ReadonlyMap<string, Satisfaction> {
+    return this.#stays.forecast.satisfactionsNow;
+  }
+
+  /** The hotel once the actions are done. */
+  get reached(): Hotel {
+    return this.#stays.hotel;
+  }
+
+  /** @spec equip.cost @spec item.repair-kit */
+  static #broughtBy(action: Action, start: Hotel, after: Hotel): number {
+    if (action instanceof EquipAction) return -after.valuation.valueOf(action.equipment).amount;
+    if (!(action instanceof UseAction)) return 0;
+    const usedUp = after.valuation.valueOf(action.item).amount;
+    if (action.item !== "repairKit") return -usedUp;
+    const bedroom = start.bedroom(action.bedroomId);
+    return repairCostOf(bedroom, start.research, bedroom.damage.points).amount - usedUp;
+  }
+
+  /** The lines of the bedrooms the stays worked out again; the others' are kept from `previous`. */
+  static #ledgerOf(start: Hotel, stays: StaysEvaluation, previous: Ledger | null, fromActions: number): Ledger {
+    const after = stays.hotel;
+    const lines = new Map(previous?.lines);
+    const totals = previous
+      ? { revenue: previous.revenue, departureCosts: previous.departureCosts, expectedItems: previous.expectedItems, guestsAtTen: previous.guestsAtTen }
+      : { revenue: 0, departureCosts: 0, expectedItems: 0, guestsAtTen: 0 };
+    const reworked = previous ? stays.reworked! : after.bedrooms.map(bedroom => bedroom.id);
+    for (const bedroomId of reworked) {
+      const old = lines.get(bedroomId);
+      if (old) {
+        totals.revenue -= old.revenue;
+        totals.departureCosts -= old.departureCost;
+        totals.expectedItems -= old.expectedItems;
+        totals.guestsAtTen -= old.atTen ? 1 : 0;
+        lines.delete(bedroomId);
+      }
+      if (!after.bedroom(bedroomId).guest) continue;
+      const line = Outcome.#lineOf(bedroomId, start, stays);
+      lines.set(bedroomId, line);
+      totals.revenue += line.revenue;
+      totals.departureCosts += line.departureCost;
+      totals.expectedItems += line.expectedItems;
+      totals.guestsAtTen += line.atTen ? 1 : 0;
+    }
+    return { lines, ...totals, fromActions };
+  }
+
+  static #lineOf(bedroomId: string, start: Hotel, stays: StaysEvaluation): Line {
+    const after = stays.hotel;
+    const { revenue, satisfactionNow, departure } = stays.stayIn(bedroomId);
+    const before = start.bedroom(bedroomId).equipment;
+    const installedByPlan = after.bedroom(bedroomId).equipment.filter(equipment => !before.includes(equipment));
+    return {
+      revenue: revenue.amount,
+      departureCost: departureCostOf(departure, after, installedByPlan).amount,
+      expectedItems: wardrobeGainOf(departure, after).amount,
+      atTen: satisfactionNow.isHighest(),
+    };
   }
 
   /**
@@ -70,7 +139,9 @@ export class Outcome {
    * @spec objective.ranking
    */
   isBetterThan(other: Outcome): boolean {
-    if (!this.value.isSameAs(other.value)) return this.value.isGreaterThan(other.value);
+    const value = this.value;
+    const otherValue = other.value;
+    if (!value.isSameAs(otherValue)) return value.isGreaterThan(otherValue);
     if (this.guestsAtTen !== other.guestsAtTen) return this.guestsAtTen > other.guestsAtTen;
     if (this.actions.length !== other.actions.length) return this.actions.length < other.actions.length;
     return this.#description() < other.#description();

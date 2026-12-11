@@ -27,9 +27,8 @@ export class Hotel {
   readonly waitingGuests: readonly Guest[];
   readonly inventory: Inventory;
   readonly valuation: ItemValuation;
-  /** Built on first use: a hotel derived by an action rebuilds its own. */
-  #bedroomsById: ReadonlyMap<string, Bedroom> | null = null;
-  #bedroomsByPlace: ReadonlyMap<string, Bedroom> | null = null;
+  /** Built on first use, and shared with the hotels derived from this one that keep every bedroom in its place. */
+  #layout: Layout | null = null;
   #occupiedBedrooms: readonly Bedroom[] | null = null;
 
   constructor(state: HotelState) {
@@ -43,10 +42,18 @@ export class Hotel {
   }
 
   bedroom(bedroomId: string): Bedroom {
-    this.#bedroomsById ??= new Map(this.bedrooms.map(bedroom => [bedroom.id, bedroom]));
-    const bedroom = this.#bedroomsById.get(bedroomId);
-    if (!bedroom) throw new Error(`No bedroom ${bedroomId}`);
-    return bedroom;
+    const index = this.#placed().indexOf(bedroomId);
+    if (index === undefined) throw new Error(`No bedroom ${bedroomId}`);
+    return this.bedrooms[index]!;
+  }
+
+  /**
+   * The bedrooms that differ from those of `before`, when this hotel was
+   * derived from it bedroom by bedroom; null when it was built otherwise.
+   */
+  bedroomsChangedSince(before: Hotel): Bedroom[] | null {
+    if (this.#layout === null || this.#layout !== before.#layout) return null;
+    return this.bedrooms.filter((bedroom, index) => bedroom !== before.bedrooms[index]);
   }
 
   bedroomOf(guestId: string): Bedroom {
@@ -67,11 +74,7 @@ export class Hotel {
    * @spec satisfaction.neighbor-effects
    */
   neighboursOf(bedroom: Bedroom): Bedroom[] {
-    this.#bedroomsByPlace ??= new Map(this.bedrooms.map(other => [placeOf(other.floor, other.position), other]));
-    const { floor, position } = bedroom;
-    return [placeOf(floor, position - 1), placeOf(floor, position + 1), placeOf(floor - 1, position), placeOf(floor + 1, position)].flatMap(
-      place => this.#bedroomsByPlace!.get(place) ?? [],
-    );
+    return this.#placed().neighbourIndexes(bedroom).map(index => this.bedrooms[index]!);
   }
 
   occupiedBedrooms(): readonly Bedroom[] {
@@ -88,7 +91,17 @@ export class Hotel {
   }
 
   withBedroom(replacement: Bedroom): Hotel {
-    return this.#with({ bedrooms: this.bedrooms.map(bedroom => (bedroom.id === replacement.id ? replacement : bedroom)) });
+    const layout = this.#placed();
+    const index = layout.indexOf(replacement.id);
+    const current = index === undefined ? undefined : this.bedrooms[index]!;
+    if (!current || current.floor !== replacement.floor || current.position !== replacement.position) {
+      return this.#with({ bedrooms: this.bedrooms.map(bedroom => (bedroom.id === replacement.id ? replacement : bedroom)) });
+    }
+    const bedrooms = [...this.bedrooms];
+    bedrooms[index!] = replacement;
+    const replaced = this.#with({ bedrooms });
+    replaced.#layout = layout;
+    return replaced;
   }
 
   withWaitingGuest(guest: Guest): Hotel {
@@ -143,7 +156,43 @@ export class Hotel {
   }
 
   #with(changes: Partial<HotelState>): Hotel {
-    return new Hotel({ ...this, ...changes });
+    const changed = new Hotel({ ...this, ...changes });
+    if (!changes.bedrooms) changed.#layout = this.#layout;
+    return changed;
+  }
+
+  #placed(): Layout {
+    this.#layout ??= new Layout(this.bedrooms);
+    return this.#layout;
+  }
+}
+
+/** Where each bedroom stands, in the list and in the building. */
+class Layout {
+  readonly #indexById: ReadonlyMap<string, number>;
+  readonly #indexByPlace: ReadonlyMap<string, number>;
+  readonly #neighbourIndexes = new Map<string, readonly number[]>();
+
+  constructor(bedrooms: readonly Bedroom[]) {
+    this.#indexById = new Map(bedrooms.map((bedroom, index) => [bedroom.id, index]));
+    this.#indexByPlace = new Map(bedrooms.map((bedroom, index) => [placeOf(bedroom.floor, bedroom.position), index]));
+  }
+
+  indexOf(bedroomId: string): number | undefined {
+    return this.#indexById.get(bedroomId);
+  }
+
+  /** Left, right, above and below. */
+  neighbourIndexes({ floor, position }: { floor: number; position: number }): readonly number[] {
+    const place = placeOf(floor, position);
+    let indexes = this.#neighbourIndexes.get(place);
+    if (!indexes) {
+      indexes = [placeOf(floor, position - 1), placeOf(floor, position + 1), placeOf(floor - 1, position), placeOf(floor + 1, position)].flatMap(
+        neighbour => this.#indexByPlace.get(neighbour) ?? [],
+      );
+      this.#neighbourIndexes.set(place, indexes);
+    }
+    return indexes;
   }
 }
 

@@ -278,8 +278,8 @@ drivers.
 - La passe gloutonne n'est pas une recherche exacte : avec un équipement ou un
   objet en stock, seuls les placements sont garantis optimaux. Le lot 9 rend
   la pose exacte.
-- Elle ignore le budget de temps : l'évaluation incrémentale du lot 8 lève ce
-  plafond (5,5 s sur l'hôtel maximal).
+- Elle ignore le budget de temps : 0,5 à 1 s sur l'hôtel maximal depuis
+  l'évaluation incrémentale du lot 8 (5,5 s avant).
 - Pendant le séjour simulé, l'hôtel est figé : pas de nouvel arrivant, et un
   client parti reste compté comme voisin.
 - Le Pyromane compte un incendie probable (espérance), pas un tirage.
@@ -303,10 +303,15 @@ maximal.
 `panel.settings`.
 
 **Étapes.**
-1. Évaluation incrémentale : un mouvement ne recalcule que la chambre, ses
+1. ✅ Évaluation incrémentale : un mouvement ne recalcule que la chambre, ses
    quatre voisins et les Hystériques. Refactoring livré seul, avant les
    déménagements : il accélère déjà les placements et la pose des
-   équipements, qui dépassent le budget sur l'hôtel maximal.
+   équipements, qui dépassent le budget sur l'hôtel maximal. Sur trois
+   hôtels maximaux synthétiques (≈ 140 logés, 15 en file, 25 objets), la pose
+   gloutonne passe de 3–5,5 s à 0,5–1 s, et la recherche exacte explore 8 à
+   10 fois plus de nœuds dans son budget. Un test compare, sur 300 hôtels
+   aléatoires chargés, l'évaluation gardée d'action en action à la simulation
+   complète nuit par nuit (`test/support/reference-stays.ts`).
 2. `move.not-last-day`, `move.free-destination`, `move.sets-penalty`,
    `move.staff-follows`, `move.cap`, `move.worth-for-neighbors`.
 3. `plan.cycle-buffer` : cycles par une chambre tampon.

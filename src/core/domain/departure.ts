@@ -82,11 +82,16 @@ export function departureCostOf(departure: Departure, hotel: Hotel, installedByP
  */
 export function wardrobeGainOf(departure: Departure, hotel: Hotel): Money {
   if (departure.explodes || !departure.bedroom.has("cupboard")) return Money.ZERO;
-  if (hotel.level.isAtMost(BEGINNER_HOTEL_LEVEL) && hotel.inventory.itemsInPocket <= BEGINNER_ITEM_FLOOR) return Money.ZERO;
+  if (isBeginnerHotel(hotel)) return Money.ZERO;
   const capitalist = departure.bedroom.guest!.family === "capitalist" ? CAPITALIST_DROP_BONUS : 0;
   const chance = BASE_DROP_CHANCE + ITEM_DROP_BONUS * hotel.research.ratioOf("itemDrop") + capitalist;
   const added = Math.min(PERCENT, chance + CUPBOARD_DROP_BONUS) - Math.min(PERCENT, chance);
   return hotel.valuation.expectedForgottenItem().times(added / PERCENT);
+}
+
+/** A beginner's guests forget nothing: a small hotel with almost empty pockets. */
+export function isBeginnerHotel(hotel: Hotel): boolean {
+  return hotel.level.isAtMost(BEGINNER_HOTEL_LEVEL) && hotel.inventory.itemsInPocket <= BEGINNER_ITEM_FLOOR;
 }
 
 /** @spec departure.repair-cost */

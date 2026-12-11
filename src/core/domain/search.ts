@@ -5,7 +5,6 @@ import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { AssignAction, CollectAction, EquipAction, UseAction, type Action } from "./plan.ts";
-import { satisfactionsIn } from "./satisfaction.ts";
 import { Money } from "./values/money.ts";
 import { Satisfaction } from "./values/satisfaction.ts";
 
@@ -38,34 +37,35 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean): Search
   const guests = [...start.waitingGuests];
   const freeBedrooms = start.freeBedrooms();
 
-  let best = Outcome.of(hotel, collects);
-  const consider = (placements: Action[]) => {
-    const candidate = Outcome.of(hotel, [...collects, ...placements]);
+  const collected = Outcome.of(hotel, collects);
+  let best = collected;
+  const consider = (candidate: Outcome) => {
     if (candidate.isBetterThan(best)) best = candidate;
   };
-  consider(greedyPlacements(start, guests, freeBedrooms));
+  consider(greedyPlacements(start, guests, freeBedrooms).reduce((outcome, placement) => outcome.then(placement), collected));
 
   let explorationFinished = true;
-  const explore = (guestIndex: number, placements: Action[], used: ReadonlySet<string>, partial: Hotel): void => {
+  /** Each branch extends the outcome of its parent: only the bedrooms around the new guest are worked out again. */
+  const explore = (guestIndex: number, partial: Outcome, used: ReadonlySet<string>): void => {
     if (!explorationFinished) return;
     if (isOutOfTime()) {
       explorationFinished = false;
       return;
     }
     if (guestIndex === guests.length) {
-      consider(placements);
+      consider(partial);
       return;
     }
     const remainingBedrooms = freeBedrooms.filter(bedroom => !used.has(bedroom.id));
     if (best.value.isGreaterThan(upperBound(partial, guests.slice(guestIndex), remainingBedrooms))) return;
     const guest = guests[guestIndex]!;
-    explore(guestIndex + 1, placements, used, partial);
+    explore(guestIndex + 1, partial, used);
     for (const bedroom of remainingBedrooms) {
       const placement = new AssignAction({ guest: guest.id, bedroom: bedroom.id });
-      explore(guestIndex + 1, [...placements, placement], new Set([...used, bedroom.id]), placement.appliedTo(partial));
+      explore(guestIndex + 1, partial.then(placement), new Set([...used, bedroom.id]));
     }
   };
-  explore(0, [], new Set(), start);
+  explore(0, collected, new Set());
 
   return { best: withEquipmentInstalled(hotel, best), optimality: optimalityOf(explorationFinished, start) };
 }
@@ -87,7 +87,7 @@ function optimalityOf(explorationFinished: boolean, start: Hotel): Optimality {
  * @spec item.repair-kit
  */
 function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
-  // ponytail: re-evaluates the whole hotel per candidate, ignoring the time budget (about 1 s for 140 guests and 28 items); the incremental evaluation of lot 8 removes the ceiling.
+  // ponytail: ignores the time budget (0.5 to 1 s for 140 guests and 25 items, each candidate worked out incrementally); lot 9 replaces the greedy pass.
   let best = placed;
   for (;;) {
     const current = hotel.after(best.actions);
@@ -141,13 +141,14 @@ function greedyPlacements(start: Hotel, guests: Guest[], freeBedrooms: Bedroom[]
  * No plan from here can be worth more: a guest whose surroundings may still
  * change is counted at 10, the others at their current value.
  */
-function upperBound(partial: Hotel, remainingGuests: Guest[], remainingBedrooms: Bedroom[]): Money {
+function upperBound(outcome: Outcome, remainingGuests: Guest[], remainingBedrooms: Bedroom[]): Money {
+  const partial = outcome.reached;
   const remainingIds = new Set(remainingBedrooms.map(free => free.id));
   const mayStillChange = (bedroom: Bedroom) => partial.neighboursOf(bedroom).some(neighbour => remainingIds.has(neighbour.id));
   const screamsMayChange =
     remainingGuests.some(guest => guest.isHysteric()) ||
     partial.occupiedBedrooms().some(bedroom => bedroom.guest!.isHysteric() && mayStillChange(bedroom));
-  const satisfactions = satisfactionsIn(partial);
+  const satisfactions = outcome.satisfactions;
 
   const lodgedAtBest = partial.occupiedBedrooms().map(bedroom => {
     const guest = bedroom.guest!;

@@ -20,25 +20,33 @@ const TASTES: readonly Effect[] = ["neighborhood", "humidity", "heat", "noise", 
 
 /** What every lodged guest feels, screams of the hysterics included. */
 export function satisfactionsIn(hotel: Hotel): Map<string, Satisfaction> {
-  const screamers = screamingHysterics(hotel);
+  const screamers = screamingHysterics(
+    hotel
+      .occupiedBedrooms()
+      .filter(bedroom => bedroom.guest!.isHysteric())
+      .map(bedroom => ({ id: bedroom.guest!.id, satisfaction: satisfactionAmong(bedroom, hotel.neighboursOf(bedroom), hotel, 0) })),
+  );
   return new Map(
     hotel.occupiedBedrooms().map(bedroom => {
       const guest = bedroom.guest!;
-      const screamsHeard = screamers.size - (screamers.has(guest.id) ? 1 : 0);
-      return [guest.id, satisfactionIn(bedroom, guest, hotel, screamsHeard)];
+      return [guest.id, satisfactionAmong(bedroom, hotel.neighboursOf(bedroom), hotel, screamsHeardBy(guest.id, screamers))];
     }),
   );
 }
 
+/** Every screaming Hysteric but herself. */
+export function screamsHeardBy(guestId: string, screamers: ReadonlySet<string>): number {
+  return screamers.size - (screamers.has(guestId) ? 1 : 0);
+}
+
 /**
+ * Who screams, from what each Hysteric would feel with nobody screaming.
+ *
  * @spec hysteria.scream-threshold
  * @spec hysteria.cascade
  */
-function screamingHysterics(hotel: Hotel): Set<string> {
-  const calmSatisfactions = hotel
-    .occupiedBedrooms()
-    .filter(bedroom => bedroom.guest!.isHysteric())
-    .map(bedroom => ({ id: bedroom.guest!.id, satisfaction: satisfactionIn(bedroom, bedroom.guest!, hotel, 0).value }));
+export function screamingHysterics(calm: readonly { id: string; satisfaction: Satisfaction }[]): Set<string> {
+  const calmSatisfactions = calm.map(hysteric => ({ id: hysteric.id, satisfaction: hysteric.satisfaction.value }));
   const screamers = new Set<string>();
   let someoneStartedScreaming = true;
   while (someoneStartedScreaming) {
@@ -54,9 +62,14 @@ function screamingHysterics(hotel: Hotel): Set<string> {
   return screamers;
 }
 
-/** @spec satisfaction.clamp */
-function satisfactionIn(bedroom: Bedroom, guest: Guest, hotel: Hotel, screamsHeard: number): Satisfaction {
-  const neighbours = neighbouringGuests(bedroom, hotel);
+/**
+ * What the guest of this bedroom feels among these neighbouring bedrooms.
+ *
+ * @spec satisfaction.clamp
+ */
+export function satisfactionAmong(bedroom: Bedroom, neighbourBedrooms: readonly Bedroom[], hotel: Pick<Hotel, "level" | "research">, screamsHeard: number): Satisfaction {
+  const guest = bedroom.guest!;
+  const neighbours = neighbouringGuests(bedroom, neighbourBedrooms);
   const terms = [
     baseOf(guest),
     guest.masteryBonus,
@@ -85,10 +98,9 @@ function baseOf(guest: Guest): number {
  * @spec isolation.blocks-incoming
  * @spec isolation.blocks-outgoing
  */
-function neighbouringGuests(bedroom: Bedroom, hotel: Hotel): Guest[] {
+function neighbouringGuests(bedroom: Bedroom, neighbourBedrooms: readonly Bedroom[]): Guest[] {
   if (bedroom.isIsolated()) return [];
-  return hotel
-    .neighboursOf(bedroom)
+  return neighbourBedrooms
     .filter(other => !other.isIsolated())
     .flatMap(other => (other.guest ? [other.guest] : []));
 }
@@ -128,7 +140,7 @@ function zombieJoy(neighbours: Guest[]): number {
 }
 
 /** @spec satisfaction.vip-luxury */
-function luxuryScore(guest: Guest, bedroom: Bedroom, hotel: Hotel): number {
+function luxuryScore(guest: Guest, bedroom: Bedroom, hotel: Pick<Hotel, "level">): number {
   if (!guest.isVip) return 0;
   return bedroom.isLuxuryFor(hotel.level) ? LIKED_PRESENT : LIKED_ABSENT;
 }

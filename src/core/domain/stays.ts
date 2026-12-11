@@ -3,7 +3,7 @@ import { explosionOf, isSaturatedBomb } from "./departure.ts";
 import type { Equipment } from "./equipment.ts";
 import { paymentOf } from "./gain.ts";
 import type { Hotel } from "./hotel.ts";
-import { satisfactionsIn } from "./satisfaction.ts";
+import { satisfactionAmong, screamingHysterics, screamsHeardBy } from "./satisfaction.ts";
 import { Damage } from "./values/damage.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
@@ -29,16 +29,21 @@ export type StaysForecast = {
   departures: readonly Departure[];
 };
 
-type Stay = {
+/** One lodged guest, from now to their departure. */
+type GuestStay = {
   guestId: string;
-  bedroomId: string;
-  /** Midnights the guest still pays, the departure aside. */
-  midnights: number;
+  satisfactionNow: Satisfaction;
+  /** Midnights the guest is expected to pay at, read from now: an explosion cuts them short. */
+  plannedMidnights: number;
   revenue: Money;
-  satisfaction: Satisfaction;
-  explodes: boolean;
-  lostAtNight: Equipment[];
+  departure: Departure;
 };
+
+/** A Hysteric, and what she would feel with nobody screaming, at each midnight from now. */
+type CalmHysteric = { guestId: string; satisfactions: readonly Satisfaction[] };
+
+/** Who screams at each midnight, now first; past the last one, nothing changes any more. */
+type Screams = readonly ReadonlySet<string>[];
 
 /**
  * Every stay, night by night, until the last guest leaves. The hotel is
@@ -46,45 +51,219 @@ type Stay = {
  * bedroom: each midnight, they act, then every guest still there pays.
  * The departure pays with the satisfaction of the last midnight.
  *
+ * A guest's stay only reads their bedroom, its neighbours and the screams of
+ * the Hysterics, so the evaluation keeps each stay and, after a change,
+ * works out again only the bedrooms the change can reach.
+ *
  * @spec stay.payments
  * @spec stay.night-items-before-payment
  * @spec stay.departure-payment
  * @spec objective.known-consequences
  * @spec objective.instant-t
  */
+export class StaysEvaluation {
+  readonly hotel: Hotel;
+  /**
+   * The bedrooms worked out again since the evaluation this one was derived
+   * from, or null when everything was: their stays may have changed, the
+   * others' have not.
+   */
+  readonly reworked: ReadonlySet<string> | null;
+  /** By bedroom id: what each Hysteric would feel with nobody screaming, at each midnight. */
+  readonly #calm: ReadonlyMap<string, CalmHysteric>;
+  readonly #screams: Screams;
+  /** By bedroom id. */
+  readonly #stays: ReadonlyMap<string, GuestStay>;
+  #forecast: StaysForecast | null = null;
+
+  private constructor(hotel: Hotel, reworked: ReadonlySet<string> | null, calm: ReadonlyMap<string, CalmHysteric>, screams: Screams, stays: ReadonlyMap<string, GuestStay>) {
+    this.hotel = hotel;
+    this.reworked = reworked;
+    this.#calm = calm;
+    this.#screams = screams;
+    this.#stays = stays;
+  }
+
+  static of(hotel: Hotel): StaysEvaluation {
+    return StaysEvaluation.#evaluated(hotel, new Set(hotel.bedrooms.map(bedroom => bedroom.id)), null);
+  }
+
+  /** The same evaluation for a hotel that differs from this one by a few bedrooms. */
+  after(next: Hotel): StaysEvaluation {
+    const changed = this.#changedBedrooms(next);
+    if (changed === null) return StaysEvaluation.of(next);
+    if (changed.length === 0) return new StaysEvaluation(next, new Set(), this.#calm, this.#screams, this.#stays);
+    return StaysEvaluation.#evaluated(next, reachedBy(changed, next), this);
+  }
+
+  /** The stay of the guest lodged in this bedroom. */
+  stayIn(bedroomId: string): { revenue: Money; satisfactionNow: Satisfaction; departure: Departure } {
+    const stay = this.#stays.get(bedroomId);
+    if (!stay) throw new Error(`Nobody stays in ${bedroomId}`);
+    return stay;
+  }
+
+  get forecast(): StaysForecast {
+    this.#forecast ??= this.#forecastOfStays();
+    return this.#forecast;
+  }
+
+  #forecastOfStays(): StaysForecast {
+    const stays = this.hotel.occupiedBedrooms().map(bedroom => this.#stays.get(bedroom.id)!);
+    return {
+      satisfactionsNow: new Map(stays.map(stay => [stay.guestId, stay.satisfactionNow])),
+      revenue: Money.sum(stays.map(stay => stay.revenue)),
+      departures: stays.map(stay => stay.departure),
+    };
+  }
+
+  /** Null when the change reaches the whole hotel: another clock, research or layout. */
+  #changedBedrooms(next: Hotel): Bedroom[] | null {
+    const before = this.hotel;
+    if (next.now !== before.now || next.research !== before.research || next.level !== before.level) return null;
+    return next.bedroomsChangedSince(before);
+  }
+
+  /**
+   * Works out again the bedrooms in `dirty`, and keeps the rest from
+   * `previous`; everything when the screams change, since everybody hears
+   * them.
+   */
+  static #evaluated(hotel: Hotel, dirty: ReadonlySet<string>, previous: StaysEvaluation | null): StaysEvaluation {
+    const occupiedDirty = [...dirty].map(id => hotel.bedroom(id)).filter(bedroom => bedroom.guest !== null);
+    const hystericsDirty = occupiedDirty.filter(bedroom => bedroom.guest!.isHysteric());
+
+    const calm = new Map(previous ? previous.#calm : []);
+    for (const id of dirty) calm.delete(id);
+    const calmNow = new Map([...calm].map(([id, hysteric]) => [id, { id: hysteric.guestId, satisfaction: hysteric.satisfactions[0]! }]));
+    for (const bedroom of hystericsDirty) {
+      calmNow.set(bedroom.id, { id: bedroom.guest!.id, satisfaction: satisfactionAmong(bedroom, hotel.neighboursOf(bedroom), hotel, 0) });
+    }
+    const screamsNow = screamingHysterics([...calmNow.values()]);
+    if (previous && !sameScreamers(screamsNow, previous.#screams[0]!)) return StaysEvaluation.of(hotel);
+
+    const plannedDirty = new Map(
+      occupiedDirty.map(bedroom => {
+        const guest = bedroom.guest!;
+        const satisfaction = satisfactionAmong(bedroom, hotel.neighboursOf(bedroom), hotel, screamsHeardBy(guest.id, screamsNow));
+        const explosion = explosionOf(guest, satisfaction, hotel.now);
+        return [bedroom.id, explosion ? hotel.now.midnightsUntil(explosion) : guest.paymentsLeftAt(hotel.now) - 1];
+      }),
+    );
+    const night = new NightNeighbourhood(hotel, id => plannedDirty.get(id) ?? previous!.#stays.get(id)!.plannedMidnights);
+
+    for (const bedroom of hystericsDirty) {
+      calm.set(bedroom.id, { guestId: bedroom.guest!.id, satisfactions: night.calmSatisfactions(bedroom, plannedDirty.get(bedroom.id)!) });
+    }
+    const screams = screamsByMidnight([...calm.values()]);
+    if (previous && !sameScreams(screams, previous.#screams)) return StaysEvaluation.of(hotel);
+
+    const stays = new Map(previous ? previous.#stays : []);
+    for (const id of dirty) stays.delete(id);
+    for (const bedroom of occupiedDirty) stays.set(bedroom.id, night.stayOf(bedroom, screams));
+    return new StaysEvaluation(hotel, previous ? dirty : null, calm, screams, stays);
+  }
+}
+
+/** The whole-hotel forecast, without keeping anything for a next change. */
 export function forecastStays(hotel: Hotel): StaysForecast {
-  let night = hotel;
-  let satisfactions = satisfactionsIn(night);
-  const satisfactionsNow = satisfactions;
-  const stays: Stay[] = hotel.occupiedBedrooms().map(bedroom => {
+  return StaysEvaluation.of(hotel).forecast;
+}
+
+/**
+ * The bedrooms whose stay a change can alter: the changed ones and their
+ * neighbours. Fireworks reach no further: they matter to the neighbours only
+ * by taking an isolation away, and an isolated bedroom hears no neighbour
+ * that could decide whether its guest is still there to light them.
+ */
+function reachedBy(changed: readonly Bedroom[], hotel: Hotel): Set<string> {
+  const reached = new Set<string>();
+  for (const bedroom of changed) {
+    reached.add(bedroom.id);
+    for (const neighbour of hotel.neighboursOf(bedroom)) reached.add(neighbour.id);
+  }
+  return reached;
+}
+
+/** What the bedrooms look like at each midnight, as far as their neighbours are concerned. */
+class NightNeighbourhood {
+  readonly #hotel: Hotel;
+  readonly #planned: (bedroomId: string) => number;
+
+  constructor(hotel: Hotel, planned: (bedroomId: string) => number) {
+    this.#hotel = hotel;
+    this.#planned = planned;
+  }
+
+  /** What a Hysteric feels with nobody screaming, from now to the midnight after which nothing around her changes. */
+  calmSatisfactions(bedroom: Bedroom, plannedMidnights: number): Satisfaction[] {
+    const calm: Satisfaction[] = [];
+    let own = bedroom;
+    for (let midnight = 0; midnight <= Math.max(1, plannedMidnights); midnight++) {
+      if (midnight >= 1 && midnight <= plannedMidnights) own = withNightItemsPlayed(own).bedroom;
+      calm.push(satisfactionAmong(own, this.#neighboursAt(bedroom, midnight), this.#hotel, 0));
+    }
+    return calm;
+  }
+
+  stayOf(bedroom: Bedroom, screams: Screams): GuestStay {
     const guest = bedroom.guest!;
-    const satisfaction = satisfactions.get(guest.id)!;
-    const explosion = explosionOf(guest, satisfaction, hotel.now);
-    const midnights = explosion ? hotel.now.midnightsUntil(explosion) : guest.paymentsLeftAt(hotel.now) - 1;
-    return { guestId: guest.id, bedroomId: bedroom.id, midnights, revenue: Money.ZERO, satisfaction, explodes: explosion !== null, lostAtNight: [] };
-  });
-  const lastMidnight = Math.max(0, ...stays.map(stay => stay.midnights));
-  for (let midnight = 1; midnight <= lastMidnight; midnight++) {
-    const present = stays.filter(stay => midnight <= stay.midnights);
-    const { hotel: afterItems, acted } = withNightItemsPlayed(night, present);
-    night = afterItems;
-    if (acted) satisfactions = satisfactionsIn(night);
-    for (const stay of present) {
-      const bedroom = night.bedroom(stay.bedroomId);
-      stay.satisfaction = satisfactions.get(stay.guestId)!;
-      stay.revenue = stay.revenue.plus(paymentOf(bedroom.guest!, bedroom, stay.satisfaction, night.research));
-      if (!stay.explodes && isSaturatedBomb(bedroom.guest!, stay.satisfaction)) {
-        stay.explodes = true;
-        stay.midnights = midnight;
+    const research = this.#hotel.research;
+    const heardAt = (midnight: number) => screamsHeardBy(guest.id, screams[Math.min(midnight, screams.length - 1)]!);
+    const satisfactionNow = satisfactionAmong(bedroom, this.#hotel.neighboursOf(bedroom), this.#hotel, heardAt(0));
+    const explosion = explosionOf(guest, satisfactionNow, this.#hotel.now);
+    const plannedMidnights = this.#planned(bedroom.id);
+    let explodes = explosion !== null;
+    let own = bedroom;
+    let satisfaction = satisfactionNow;
+    let revenue = Money.ZERO;
+    const lostAtNight: Equipment[] = [];
+    for (let midnight = 1; midnight <= plannedMidnights; midnight++) {
+      const played = withNightItemsPlayed(own);
+      own = played.bedroom;
+      lostAtNight.push(...played.lost);
+      satisfaction = satisfactionAmong(own, this.#neighboursAt(bedroom, midnight), this.#hotel, heardAt(midnight));
+      revenue = revenue.plus(paymentOf(own.guest!, own, satisfaction, research));
+      if (!explodes && isSaturatedBomb(own.guest!, satisfaction)) {
+        explodes = true;
+        break;
       }
     }
+    if (!explodes) revenue = revenue.plus(paymentOf(own.guest!, own, satisfaction, research));
+    return { guestId: guest.id, satisfactionNow, plannedMidnights, revenue, departure: { bedroom: own, satisfaction, explodes, lostAtNight } };
   }
-  const departures = stays.map(stay => {
-    const bedroom = night.bedroom(stay.bedroomId);
-    if (!stay.explodes) stay.revenue = stay.revenue.plus(paymentOf(bedroom.guest!, bedroom, stay.satisfaction, night.research));
-    return { bedroom, satisfaction: stay.satisfaction, explodes: stay.explodes, lostAtNight: stay.lostAtNight };
-  });
-  return { satisfactionsNow, revenue: Money.sum(stays.map(stay => stay.revenue)), departures };
+
+  /**
+   * Only Fireworks change a bedroom for its neighbours, by taking its
+   * isolation away at the first midnight its guest is still there.
+   */
+  #neighboursAt(bedroom: Bedroom, midnight: number): Bedroom[] {
+    return this.#hotel.neighboursOf(bedroom).map(neighbour => {
+      const firedAway = midnight >= 1 && neighbour.has("fireworks") && neighbour.guest !== null && this.#planned(neighbour.id) >= 1;
+      return firedAway ? withNightItemsPlayed(neighbour).bedroom : neighbour;
+    });
+  }
+}
+
+function screamsByMidnight(hysterics: readonly CalmHysteric[]): Screams {
+  const lastMidnight = Math.max(0, ...hysterics.map(hysteric => hysteric.satisfactions.length - 1));
+  return Array.from({ length: lastMidnight + 1 }, (_, midnight) =>
+    screamingHysterics(
+      hysterics.map(({ guestId, satisfactions }) => ({ id: guestId, satisfaction: satisfactions[Math.min(midnight, satisfactions.length - 1)]! })),
+    ),
+  );
+}
+
+function sameScreams(some: Screams, others: Screams): boolean {
+  const length = Math.max(some.length, others.length);
+  for (let midnight = 0; midnight < length; midnight++) {
+    if (!sameScreamers(some[Math.min(midnight, some.length - 1)]!, others[Math.min(midnight, others.length - 1)]!)) return false;
+  }
+  return true;
+}
+
+function sameScreamers(some: ReadonlySet<string>, others: ReadonlySet<string>): boolean {
+  return some.size === others.size && [...some].every(id => others.has(id));
 }
 
 /**
@@ -95,21 +274,15 @@ export function forecastStays(hotel: Hotel): StaysForecast {
  * @spec item.mattress
  * @spec item.fireworks
  */
-function withNightItemsPlayed(hotel: Hotel, present: readonly Stay[]): { hotel: Hotel; acted: boolean } {
-  let night = hotel;
-  let acted = false;
-  for (const stay of present) {
-    let bedroom = night.bedroom(stay.bedroomId);
-    if (!bedroom.has("mattress") && !bedroom.has("fireworks")) continue;
-    acted = true;
-    if (bedroom.has("mattress")) bedroom = bedroom.withGuest(bedroom.guest!.withExtraBonus(MATTRESS_BONUS));
-    if (bedroom.has("fireworks")) {
-      stay.lostAtNight.push(...bedroom.equipment.filter(equipment => equipment !== "fireworks"));
-      bedroom = bedroom
-        .withGuest(bedroom.guest!.withExtraBonus(FIREWORKS_BONUS))
-        .withDamageAndNoEquipment(Damage.boundedFrom(bedroom.damage.points + FIREWORKS_DAMAGE));
-    }
-    night = night.withBedroom(bedroom);
+function withNightItemsPlayed(bedroom: Bedroom): { bedroom: Bedroom; lost: readonly Equipment[] } {
+  let played = bedroom;
+  let lost: readonly Equipment[] = [];
+  if (played.has("mattress")) played = played.withGuest(played.guest!.withExtraBonus(MATTRESS_BONUS));
+  if (played.has("fireworks")) {
+    lost = played.equipment.filter(equipment => equipment !== "fireworks");
+    played = played
+      .withGuest(played.guest!.withExtraBonus(FIREWORKS_BONUS))
+      .withDamageAndNoEquipment(Damage.boundedFrom(played.damage.points + FIREWORKS_DAMAGE));
   }
-  return { hotel: night, acted };
+  return { bedroom: played, lost };
 }
