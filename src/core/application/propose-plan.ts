@@ -36,14 +36,41 @@ export type ProposedPlan = {
  */
 const SEARCH_SHARE = 0.85;
 
+/** What the search found: everything else in a proposed plan follows from it. */
+export type FoundPlan = {
+  actions: readonly Action[];
+  optimality: Optimality;
+  bestParcel: ParcelSuggestion | null;
+  parcelSearchFinished: boolean;
+};
+
+/** Runs the search, here or elsewhere: in the userscript, a Web Worker keeps the game running meanwhile. */
+export type PlanSearcher = (hotel: Hotel, options: SearchOptions) => Promise<FoundPlan>;
+
+/**
+ * The plan and the parcel, within the budget.
+ *
+ * @spec search.budget
+ */
+export function searchPlan(hotel: Hotel, search: TimeBudget, options: SearchOptions): FoundPlan {
+  const isOutOfTime = () => search.hasSpent(SEARCH_SHARE);
+  const { best, optimality } = searchBestPlan(hotel, isOutOfTime, options);
+  const parcel = idealParcel(hotel, best, isOutOfTime, options);
+  return { actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
+}
+
+/** A searcher that runs the search right here, within this budget. */
+export function searchingWithin(search: TimeBudget): PlanSearcher {
+  return async (hotel, options) => searchPlan(hotel, search, options);
+}
+
 /**
  * @spec panel.plan-cache
  * @spec panel.settings
- * @spec search.budget
  */
 export async function proposePlan(
   gateway: HotelGateway,
-  search: TimeBudget,
+  searcher: PlanSearcher,
   previousPlan?: ProposedPlan,
   options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP },
 ): Promise<ProposedPlan> {
@@ -51,21 +78,20 @@ export async function proposePlan(
   if (previousPlan && previousPlan.moveCap === options.moveCap && hotel.planningFingerprint() === previousPlan.basis.planningFingerprint()) {
     return { ...previousPlan, basis: hotel, fromCache: true };
   }
-  const isOutOfTime = () => search.hasSpent(SEARCH_SHARE);
-  const { best, optimality } = searchBestPlan(hotel, isOutOfTime, options);
-  const parcel = idealParcel(hotel, best, isOutOfTime, options);
+  const found = await searcher(hotel, options);
+  const best = Outcome.of(hotel, found.actions);
   return {
     basis: hotel,
     fromCache: false,
-    actions: best.actions,
-    optimality,
+    actions: found.actions,
+    optimality: found.optimality,
     revenueBefore: Outcome.of(hotel, []).revenue,
     revenueAfter: best.revenue,
     departureCosts: best.departureCosts,
     predictedSatisfactions: best.satisfactions,
-    bestParcel: parcel.suggestion,
-    parcelSearchFinished: parcel.triedEveryEffect,
-    parcelsWaiting: parcelsWaitingIn(hotel.after(best.actions)),
+    bestParcel: found.bestParcel,
+    parcelSearchFinished: found.parcelSearchFinished,
+    parcelsWaiting: parcelsWaitingIn(hotel.after(found.actions)),
     moveCap: options.moveCap,
   };
 }

@@ -1,7 +1,7 @@
 import { applyPlan } from "../../core/application/apply-plan.ts";
 import { compareWithServer } from "../../core/application/compare-with-server.ts";
 import type { HotelGateway } from "../../core/application/hotel-gateway.ts";
-import { proposePlan } from "../../core/application/propose-plan.ts";
+import { proposePlan, searchingWithin } from "../../core/application/propose-plan.ts";
 import { valuedAt } from "../../core/application/valued-gateway.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { browserHttp } from "./browser-http.ts";
@@ -49,8 +49,8 @@ const tokenRate = new TokenRateSetting(localStorage);
 /** Read again at each use: the player may change the rate between two plans. */
 const valued = (): HotelGateway => valuedAt(game, tokenRate.valuation());
 mountPanel(document, {
-  proposePlan: previousPlan => proposePlan(valued(), withinBudget(), previousPlan, searchOptions()),
-  applyPlan: plan => applyPlan(valued(), plan, withinBudget(), searchOptions()),
+  proposePlan: previousPlan => proposePlan(valued(), searchingWithin(withinBudget()), previousPlan, searchOptions()),
+  applyPlan: plan => applyPlan(valued(), plan, searchingWithin(withinBudget()), searchOptions()),
   compareWithServer: () => compareWithServer(game),
   guestName: guestId => game.guestName(guestId),
   roomNumber: bedroomId => game.roomNumber(bedroomId),

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { proposePlan } from "../../../src/core/application/propose-plan.ts";
+import { proposePlan, searchingWithin } from "../../../src/core/application/propose-plan.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { SearchBudget } from "../../../src/infrastructure/userscript/search-budget.ts";
 import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
@@ -67,7 +67,7 @@ test("the biggest hotel gets its plan within the budget and 200 ms", async () =>
   const budget = new SearchBudget(Duration.ofSeconds(2), threadClock);
   const startedAt = threadClock();
 
-  await proposePlan(new InMemoryHotelGateway(maxHotel(1)), budget);
+  await proposePlan(new InMemoryHotelGateway(maxHotel(1)), searchingWithin(budget));
 
   const spent = threadClock() - startedAt;
   assert.ok(spent <= 2_200, `${Math.round(spent)} ms`);

@@ -1,6 +1,6 @@
 import { assessHotel } from "../../../src/core/application/assess-hotel.ts";
 import { applyPlan } from "../../../src/core/application/apply-plan.ts";
-import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
+import { proposePlan, searchingWithin, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
 import { ItemValuation, type Item } from "../../../src/core/domain/item.ts";
 import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
@@ -30,6 +30,8 @@ import type {
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
 import { InMemoryHotelGateway } from "./in-memory-gateway.ts";
+
+const NEVER_OUT_OF_TIME = searchingWithin({ hasSpent: () => false });
 
 const HOURS_PER_DAY = 24;
 const CHECKOUT_HOUR = 10;
@@ -149,13 +151,13 @@ export class UnitDriver implements HotelDriver {
   }
 
   async proposePlan(): Promise<PlanView> {
-    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), { hasSpent: () => false }, undefined, { moveCap: this.#moveCap });
+    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), NEVER_OUT_OF_TIME, undefined, { moveCap: this.#moveCap });
     return planView(this.#lastPlan);
   }
 
   async applyLastPlan(): Promise<ApplicationView> {
     if (!this.#lastPlan) throw new Error("No plan to apply");
-    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, { hasSpent: () => false }, { moveCap: this.#moveCap });
+    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, NEVER_OUT_OF_TIME, { moveCap: this.#moveCap });
     if (result.kind === "applied") return result;
     if (result.kind === "outdated") return { kind: "outdated", newPlan: planView(result.newPlan) };
     if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");
