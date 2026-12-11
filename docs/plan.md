@@ -329,7 +329,15 @@ maximal.
    son réglage arrive avec l'étape 6.
 3. ✅ `plan.cycle-buffer` : cycles par une chambre tampon (un déménagement de
    plus, compté dans le plafond).
-4. Recherche tabou avec perturbations, graine fixe.
+4. ✅ Recherche tabou avec perturbations, graine fixe (`search.fallback`).
+   Elle tourne avant la recherche exacte, qui part de son plan pour tenter
+   la preuve : un bon plan de départ coupe plus de branches, et les petits
+   hôtels restent prouvés. Elle remplace la passe gloutonne des
+   déménagements. Sur 200 petits hôtels, elle seule trouve l'optimum 197
+   fois (le glouton : 125). Sur les trois hôtels maximaux, la valeur du plan
+   gagne 30 % (9 000 à 10 300 contre 6 300 à 7 700), dix déménagements
+   compris ; sur un 3×7, ≈ 45 % ; sur un 5×10, autant que l'ancienne passe
+   gloutonne suivie de la recherche exacte.
 5. `search.budget` : test sur l'hôtel maximal.
 6. Web Worker dans le userscript ; réglages du budget et du plafond.
 7. ✅ Adaptateur : action `move` (`POST /api/guest/move`), livrée avec

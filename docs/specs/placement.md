@@ -414,16 +414,29 @@ rapporte à ses voisins.
 
 ## Recherche
 
-- `{#search.exact-first}` L'outil lance d'abord une recherche exacte. S'il la
-  termine dans le budget, le plan est marqué « optimal garanti ». Elle cherche
-  d'abord les placements sans déménagement, puis, avec le budget restant, où
-  chaque client finit, déménagements compris : un client déplaçable quitte
-  sa chambre et la recherche le replace, chez lui ou ailleurs. Une
-  disposition devient un plan si des déménagements, chacun vers une chambre
-  libre à ce moment, y mènent.
+- `{#search.exact-first}` L'outil tente ensuite de prouver le plan par une
+  recherche exacte, qui part du meilleur plan de la recherche tabou
+  (`search.fallback`). S'il la termine dans le budget, le plan est marqué
+  « optimal garanti ». Elle cherche d'abord les placements sans
+  déménagement, puis, avec le budget restant, où chaque client finit,
+  déménagements compris : un client déplaçable quitte sa chambre et la
+  recherche le replace, chez lui ou ailleurs. Une disposition devient un
+  plan si des déménagements, chacun vers une chambre libre à ce moment, y
+  mènent.
   - M 🔥 : sur 200 petits hôtels aléatoires, recherche exacte = force brute.
-- `{#search.fallback}` Sinon, il lance une recherche tabou avec perturbations,
-  et le plan est marqué « meilleur trouvé en X s ».
+- `{#search.fallback}` Avant la recherche exacte, une recherche tabou avec
+  perturbations part du plan glouton et cherche où chaque client finit,
+  déménagements compris. À chaque pas, elle essaie quelques clients tirés
+  au hasard dans chaque chambre, garde le meilleur changement même s'il
+  fait perdre, et laisse un temps en paix les clients qu'elle vient de
+  bouger. Quand elle ne trouve plus mieux, elle repart du meilleur plan
+  après quelques changements au hasard ; elle s'arrête après plusieurs
+  relances sans progrès, ou quand le budget est épuisé. Si la recherche
+  exacte ne finit pas, c'est son meilleur plan qui est proposé, marqué
+  « meilleur trouvé en X s ».
+  - M : sur 200 petits hôtels aléatoires, la recherche tabou seule trouve le
+    plan de la force brute au moins 95 fois.
+  - B : les mêmes tirages d'une fois à l'autre → le même plan.
 - `{#search.equipment-not-guaranteed}` Si l'inventaire contient un
   équipement que le plan sait poser ou un objet qu'il sait utiliser, le plan
   n'est jamais marqué « optimal garanti » : la pose des équipements et

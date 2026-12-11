@@ -4,7 +4,7 @@ import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
 import { CollectAction } from "../../../src/core/domain/plan.ts";
-import { searchBestPlan } from "../../../src/core/domain/search.ts";
+import { DEFAULT_MOVE_CAP, searchBestPlan } from "../../../src/core/domain/search.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
 import { Effects } from "../../../src/core/domain/values/effects.ts";
 import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
@@ -89,6 +89,38 @@ test("on 200 small random hotels, the plan is never worth less than collecting o
 test("the same hotel always gives the same plan", () => {
   eachRandomHotel((hotel, label) => {
     assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions, label);
+  });
+});
+
+/** The exact searches give up at once: only the local search is left. */
+const LOCAL_ONLY = { moveCap: DEFAULT_MOVE_CAP, exactNodes: 0 };
+
+/** @spec search.fallback */
+test("when the exact search gives up, the tabu search finds the brute-force plan on nearly every small hotel", () => {
+  let matches = 0;
+  eachRandomHotel((hotel, label) => {
+    const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY);
+    const expected = bruteForceBest(hotel);
+
+    assert.ok(!best.value.isGreaterThan(expected.value), label);
+    if (best.value.isSameAs(expected.value)) matches++;
+    if (hotel.waitingGuests.length > 0) assert.equal(optimality, "out-of-time", label);
+  });
+  assert.ok(matches >= HOTELS * 0.95, `${matches} plans out of ${HOTELS} as good as the brute force`);
+});
+
+/** @spec search.fallback @spec search.deterministic */
+test("the tabu search always gives the same plan", () => {
+  eachRandomHotel((hotel, label) => {
+    assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions, label);
+  });
+});
+
+/** @spec search.fallback @spec move.cap */
+test("the tabu search keeps to the move cap", () => {
+  eachRandomHotel((hotel, label) => {
+    const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 1, exactNodes: 0 });
+    assert.ok(best.actions.filter(action => action.kind === "move").length <= 1, label);
   });
 });
 

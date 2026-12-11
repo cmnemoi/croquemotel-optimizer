@@ -6,7 +6,9 @@ import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { AssignAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "./plan.ts";
+import { actionsReaching, type Settlement } from "./reaching.ts";
 import { satisfactionCeiling } from "./satisfaction.ts";
+import { tabuSearch } from "./tabu-search.ts";
 import { Money } from "./values/money.ts";
 import { Satisfaction } from "./values/satisfaction.ts";
 
@@ -23,13 +25,23 @@ export type Optimality = "proven" | "out-of-time" | "moves-unproven" | "placemen
 
 export type SearchResult = { best: Outcome; optimality: Optimality };
 
-export type SearchOptions = { moveCap: number };
+/**
+ * `moveCap`: the most moves in one plan. `exactNodes`: how many branches each
+ * exact search may explore before it gives up, so that the tabu search can
+ * be judged on its own.
+ */
+export type SearchOptions = { moveCap: number; exactNodes?: number };
+
+/** No limit by default: the exact searches stop only when the budget runs out. */
+export const DEFAULT_EXACT_NODES = Number.POSITIVE_INFINITY;
 
 /**
- * Branch and bound over every way to place the waiting guests, seeded with a
- * greedy plan so that running out of time still leaves a sensible answer.
+ * A greedy plan, bettered by a tabu search, then branch and bound over every
+ * way to place the waiting guests, and over where every guest ends up, to
+ * prove it or find better: running out of time still leaves a good answer.
  *
  * @spec search.exact-first
+ * @spec search.fallback
  * @spec search.deterministic
  * @spec objective.never-worse
  * @spec collect.always
@@ -38,6 +50,9 @@ export type SearchOptions = { moveCap: number };
  * @spec search.equipment-not-guaranteed
  */
 export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
+  const exactNodes = options.exactNodes ?? DEFAULT_EXACT_NODES;
+  let nodes = 0;
+  const exactGivesUp = () => nodes++ >= exactNodes || isOutOfTime();
   const collects: Action[] = hotel.bedroomsWithForgottenItems().map(bedroom => new CollectAction(bedroom.id));
   const start = hotel.after(collects);
   const guests = [...start.waitingGuests];
@@ -49,12 +64,14 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean, options
     if (candidate.isBetterThan(best)) best = candidate;
   };
   consider(greedyPlacements(start, guests, freeBedrooms).reduce((outcome, placement) => outcome.then(placement), collected));
+  const movable = options.moveCap === 0 || freeBedrooms.length === 0 ? [] : start.occupiedBedrooms().filter(bedroom => bedroom.guest!.canMoveAt(start.now));
+  best = tabuSearch({ hotel, collected, freeBedrooms, movable, moveCap: options.moveCap, seed: best }, isOutOfTime);
 
   let explorationFinished = true;
   /** Each branch extends the outcome of its parent: only the bedrooms around the new guest are worked out again. */
   const explore = (guestIndex: number, partial: Outcome, used: ReadonlySet<string>): void => {
     if (!explorationFinished) return;
-    if (isOutOfTime()) {
+    if (exactGivesUp()) {
       explorationFinished = false;
       return;
     }
@@ -75,7 +92,8 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean, options
 
   let movesFinished = true;
   if (explorationFinished) {
-    const withMoves = searchWithMoves({ hotel, collected, freeBedrooms, best, moveCap: options.moveCap }, isOutOfTime);
+    nodes = 0;
+    const withMoves = searchWithMoves({ hotel, collected, freeBedrooms, movable, best, moveCap: options.moveCap }, exactGivesUp);
     best = withMoves.best;
     movesFinished = withMoves.finished;
   }
@@ -87,36 +105,6 @@ function optimalityOf(explorationFinished: boolean, movesFinished: boolean, star
   if (!movesFinished) return "moves-unproven";
   return start.inventory.isEmpty() ? "proven" : "placements-only";
 }
-
-/**
- * One move at a time, the one that raises the value most, perhaps with a
- * waiting guest taking the bedroom it frees; until none does, the cap is
- * reached or time runs out. A quick plan for the exact search to beat.
- */
-function greedyMoves(placed: Outcome, moveCap: number, isOutOfTime: () => boolean): Outcome {
-  let best = placed;
-  for (let moves = 0; moves < moveCap && !isOutOfTime(); moves++) {
-    const current = best.reached;
-    const free = current.freeBedrooms();
-    let improved = best;
-    for (const origin of current.occupiedBedrooms().filter(bedroom => bedroom.guest!.canMoveAt(current.now))) {
-      for (const destination of free) {
-        const moved = best.then(new MoveAction({ guest: origin.guest!.id, bedroom: destination.id }));
-        if (moved.isBetterThan(improved)) improved = moved;
-        for (const waiting of moved.reached.waitingGuests) {
-          const refilled = moved.then(new AssignAction({ guest: waiting.id, bedroom: origin.id }));
-          if (refilled.isBetterThan(improved)) improved = refilled;
-        }
-      }
-    }
-    if (improved === best) break;
-    best = improved;
-  }
-  return best;
-}
-
-/** Where a guest ends up: a waiting guest in a bedroom, or a lodged guest in their own or another one. */
-type Settlement = { guest: Guest; origin: Bedroom | null; bedroomId: string };
 
 /**
  * Branch and bound over where every guest ends up, the lodged guests who may
@@ -131,13 +119,12 @@ type Settlement = { guest: Guest; origin: Bedroom | null; bedroomId: string };
  * @spec move.cap
  */
 function searchWithMoves(
-  search: { hotel: Hotel; collected: Outcome; freeBedrooms: readonly Bedroom[]; best: Outcome; moveCap: number },
+  search: { hotel: Hotel; collected: Outcome; freeBedrooms: readonly Bedroom[]; movable: readonly Bedroom[]; best: Outcome; moveCap: number },
   isOutOfTime: () => boolean,
 ): { best: Outcome; finished: boolean } {
-  const { hotel, collected, freeBedrooms, moveCap } = search;
+  const { hotel, collected, freeBedrooms, movable, moveCap } = search;
   const start = collected.reached;
-  const movable = start.occupiedBedrooms().filter(bedroom => bedroom.guest!.canMoveAt(start.now));
-  if (moveCap === 0 || movable.length === 0 || freeBedrooms.length === 0) return { best: search.best, finished: true };
+  if (movable.length === 0) return { best: search.best, finished: true };
 
   const emptied = movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.withGuest(null).withStaff(false)), start);
   const origins = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
@@ -145,8 +132,8 @@ function searchWithMoves(
   const bedrooms = [...freeBedrooms, ...movable].map(bedroom => emptied.bedroom(bedroom.id));
   const collects = collected.actions;
 
-  let best = greedyMoves(search.best, moveCap, isOutOfTime);
-  let finished = !isOutOfTime();
+  let best = search.best;
+  let finished = true;
   const settle = (partial: Outcome, settlement: Settlement): Outcome => {
     const { guest, origin, bedroomId } = settlement;
     const reached = partial.reached;
@@ -184,48 +171,6 @@ function searchWithMoves(
   };
   explore(0, collected.reshapedTo(emptied), [], new Set(), 0);
   return { best, finished };
-}
-
-/**
- * The moves and placements that lead to this layout: a guest moves once
- * the bedroom they go to is free, which frees theirs; the waiting guests
- * come in last. Guests who swap bedrooms go round through a free bedroom,
- * one more move; there is always one, since the search only lets guests
- * move when a bedroom is free. Null when that takes more moves than allowed.
- *
- * @spec plan.ordered
- * @spec plan.cycle-buffer
- * @spec move.free-destination
- * @spec move.cap
- */
-function actionsReaching(settled: readonly Settlement[], freeBedrooms: readonly Bedroom[], moveCap: number): Action[] | null {
-  const free = new Set(freeBedrooms.map(bedroom => bedroom.id));
-  let pending = settled.flatMap(settlement =>
-    settlement.origin !== null && settlement.origin.id !== settlement.bedroomId ? [{ guestId: settlement.guest.id, from: settlement.origin.id, to: settlement.bedroomId }] : [],
-  );
-  const actions: Action[] = [];
-  const move = (guestId: string, from: string, to: string) => {
-    actions.push(new MoveAction({ guest: guestId, bedroom: to }));
-    free.delete(to);
-    free.add(from);
-  };
-  while (pending.length > 0) {
-    const ready = pending.find(step => free.has(step.to));
-    if (ready) {
-      move(ready.guestId, ready.from, ready.to);
-      pending = pending.filter(step => step !== ready);
-      continue;
-    }
-    const [untied, ...rest] = pending;
-    const buffer = [...free].sort()[0]!;
-    move(untied!.guestId, untied!.from, buffer);
-    pending = [{ ...untied!, from: buffer }, ...rest];
-  }
-  if (actions.length > moveCap) return null;
-  for (const settlement of settled) {
-    if (settlement.origin === null) actions.push(new AssignAction({ guest: settlement.guest.id, bedroom: settlement.bedroomId }));
-  }
-  return actions;
 }
 
 /**
