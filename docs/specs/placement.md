@@ -416,7 +416,9 @@ rapporte à ses voisins.
   et le plan est marqué « meilleur trouvé en X s ».
 - `{#search.equipment-not-guaranteed}` Si l'inventaire contient un
   équipement que le plan sait poser, le plan n'est jamais marqué « optimal
-  garanti » : la pose des équipements n'est pas une recherche exacte.
+  garanti » : la pose des équipements n'est pas une recherche exacte. Si la
+  recherche exacte des placements a fini dans le budget, seuls les placements
+  sont marqués optimaux.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
 - `{#search.budget-starts-with-search}` Le budget de temps part du début de
@@ -481,6 +483,15 @@ rapporte à ses voisins.
   première colonne est la plus petite position de toutes les pièces de
   l'hôtel, plafonnée à 0 (`_Room.getNumber`).
   - B : une pièce en position −1 → la position 2 de l'étage 1 est la 104.
+- `{#panel.search-status}` Le statut de la recherche dit pourquoi le plan
+  est, ou n'est pas, garanti optimal :
+  - recherche exacte finie, sans équipement → « Plan optimal garanti » ;
+  - budget épuisé avant la fin de la recherche → « Temps écoulé avant la fin
+    de la recherche : meilleur plan trouvé, sans garantie d'optimalité » ;
+  - recherche exacte finie, avec équipement → « Placements optimaux garantis,
+    équipements posés au mieux sans garantie ».
+  - B 🔥 : un équipement en stock ne fait pas dire « temps écoulé » à une
+    recherche qui a fini en quelques millisecondes.
 - `{#panel.search-time}` Le panneau dit en combien de temps le plan a été
   calculé : en millisecondes sous une seconde, en secondes au-delà.
 - `{#panel.plan-cache}` À la réouverture du panneau sur la même page, le

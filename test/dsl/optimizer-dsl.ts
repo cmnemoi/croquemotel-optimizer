@@ -89,15 +89,15 @@ export class OptimizerDsl {
   }
 
   async thenPlanIsGuaranteedOptimal(): Promise<void> {
-    assert.equal(this.#proposed().guaranteedOptimal, true, "the plan should be guaranteed optimal");
+    assert.equal(this.#proposed().optimality, "proven", "the plan should be guaranteed optimal");
   }
 
   async thenPlanIs(actions: PlannedAction[]): Promise<void> {
     assert.deepEqual(this.#proposed().actions, actions, "the plan's actions, in order");
   }
 
-  async thenPlanIsNotGuaranteedOptimal(): Promise<void> {
-    assert.equal(this.#proposed().guaranteedOptimal, false, "the plan should not claim to be guaranteed optimal");
+  async thenOnlyPlacementsAreGuaranteedOptimal(): Promise<void> {
+    assert.equal(this.#proposed().optimality, "placements-only", "only the placements should be guaranteed optimal, not the equipment");
   }
 
   async thenPlanEquips(room: string, equipment: Equipment[]): Promise<void> {

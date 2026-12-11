@@ -13,6 +13,7 @@ import {
   parcelLabel,
   parcelsWaitingLabel,
   placementLabel,
+  searchStatusLabel,
   searchTimeLabel,
 } from "./wording.ts";
 
@@ -85,11 +86,7 @@ export function mountPanel(page: Document, services: PanelServices): void {
     const searchLabel = plan.fromCache ? "retrouvé dans le cache ⚡" : searchTimeLabel(searchTime);
     const content: Node[] = [
       text(page, `Recettes restantes estimées : ${plan.revenueBefore.amount} C€ → ${plan.revenueAfter.amount} C€`, "cmo-total"),
-      text(
-        page,
-        `${plan.guaranteedOptimal ? "Plan optimal garanti" : "Meilleur plan trouvé dans le temps imparti"}, ${searchLabel}.`,
-        "cmo-status",
-      ),
+      text(page, `${searchStatusLabel(plan.optimality)}, ${searchLabel}.`, "cmo-status"),
     ];
     if (gaps.length > 0) content.push(gapsList(page, gaps, services));
     const parcel = text(page, parcelAdvice(plan, services), "cmo-status");

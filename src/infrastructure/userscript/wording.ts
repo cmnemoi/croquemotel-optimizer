@@ -1,6 +1,7 @@
 import type { Equipment } from "../../core/domain/equipment.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import type { Effect } from "../../core/domain/values/effects.ts";
+import type { Optimality } from "../../core/domain/search.ts";
 import type { Money } from "../../core/domain/values/money.ts";
 
 const ONE_MILLISECOND = Duration.ofMilliseconds(1);
@@ -9,6 +10,17 @@ const ONE_SECOND = Duration.ofSeconds(1);
 /** @spec panel.apply-label */
 export function applyLabel(actionCount: number): string {
   return actionCount === 1 ? "Appliquer cette action" : `Appliquer ces ${actionCount} actions`;
+}
+
+const SEARCH_STATUS: Readonly<Record<Optimality, string>> = {
+  proven: "Plan optimal garanti",
+  "out-of-time": "Temps écoulé avant la fin de la recherche : meilleur plan trouvé, sans garantie d'optimalité",
+  "placements-only": "Placements optimaux garantis, équipements posés au mieux sans garantie",
+};
+
+/** @spec panel.search-status */
+export function searchStatusLabel(optimality: Optimality): string {
+  return SEARCH_STATUS[optimality];
 }
 
 /** @spec panel.search-time */

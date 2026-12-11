@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
 import { AssignAction, CollectAction, type Action } from "../../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
@@ -45,10 +46,10 @@ function eachRandomHotel(check: (hotel: Hotel, label: string) => void): void {
 /** @spec search.exact-first */
 test("on 200 small random hotels, the exact search finds the brute-force plan", () => {
   eachRandomHotel((hotel, label) => {
-    const { best, guaranteedOptimal } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
+    const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
     const expected = bruteForceBest(hotel);
 
-    assert.equal(guaranteedOptimal, true, label);
+    assert.equal(optimality, "proven", label);
     assert.deepEqual(best.actions, expected.actions, label);
   });
 });
@@ -75,17 +76,35 @@ test("a search that runs out of time keeps a plan but does not claim it is optim
   const hotel = randomSmallHotel(seededRandom(7));
   const withGuests = hotel.withWaitingGuest(randomSmallHotel(seededRandom(11)).waitingGuests[0]!);
 
-  const { guaranteedOptimal } = searchBestPlan(withGuests, () => true);
+  const { optimality } = searchBestPlan(withGuests, () => true);
 
-  assert.equal(guaranteedOptimal, false);
+  assert.equal(optimality, "out-of-time");
 });
 
 /** @spec search.exact-first */
 test("a search that runs out of time at once still places an obvious guest", () => {
   const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")]);
 
-  const { best, guaranteedOptimal } = searchBestPlan(hotel, () => true);
+  const { best, optimality } = searchBestPlan(hotel, () => true);
 
-  assert.equal(guaranteedOptimal, false);
+  assert.equal(optimality, "out-of-time");
   assert.deepEqual(best.actions.map(action => action.describe()), ["assign Bob A"]);
+});
+
+/** @spec search.equipment-not-guaranteed */
+test("with equipment in stock and time to spare, only the placements are proven optimal", () => {
+  const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")], Inventory.of({ radiator: 1 }));
+
+  const { optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
+
+  assert.equal(optimality, "placements-only");
+});
+
+/** @spec search.exact-first @spec search.equipment-not-guaranteed */
+test("with equipment in stock, a search that runs out of time says so", () => {
+  const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")], Inventory.of({ radiator: 1 }));
+
+  const { optimality } = searchBestPlan(hotel, () => true);
+
+  assert.equal(optimality, "out-of-time");
 });

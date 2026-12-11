@@ -11,7 +11,14 @@ import { Satisfaction } from "./values/satisfaction.ts";
 
 const DELIGHTED = Satisfaction.of(Satisfaction.HIGHEST);
 
-export type SearchResult = { best: Outcome; guaranteedOptimal: boolean };
+/**
+ * How far the plan is known to be the best: proven, cut short by the time
+ * budget, or proven for the placements only, the equipment being installed
+ * greedily on top of them.
+ */
+export type Optimality = "proven" | "out-of-time" | "placements-only";
+
+export type SearchResult = { best: Outcome; optimality: Optimality };
 
 /**
  * Branch and bound over every way to place the waiting guests, seeded with a
@@ -60,7 +67,12 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean): Search
   };
   explore(0, [], new Set(), start);
 
-  return { best: withEquipmentInstalled(hotel, best), guaranteedOptimal: explorationFinished && start.inventory.isEmpty() };
+  return { best: withEquipmentInstalled(hotel, best), optimality: optimalityOf(explorationFinished, start) };
+}
+
+function optimalityOf(explorationFinished: boolean, start: Hotel): Optimality {
+  if (!explorationFinished) return "out-of-time";
+  return start.inventory.isEmpty() ? "proven" : "placements-only";
 }
 
 /**

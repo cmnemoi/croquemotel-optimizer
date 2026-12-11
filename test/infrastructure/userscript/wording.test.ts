@@ -10,6 +10,7 @@ import {
   parcelLabel,
   parcelsWaitingLabel,
   placementLabel,
+  searchStatusLabel,
   searchTimeLabel,
 } from "../../../src/infrastructure/userscript/wording.ts";
 
@@ -114,4 +115,19 @@ test("at the ceiling, the panel says the game accepts no other parcel", () => {
 test("waiting parcels are counted in the singular and the plural", () => {
   assert.equal(parcelsWaitingLabel(1), "Tu as déjà 1 colis en attente.");
   assert.equal(parcelsWaitingLabel(2), "Tu as déjà 2 colis en attente.");
+});
+
+/** @spec panel.search-status */
+test("a finished exact search says the plan is guaranteed optimal", () => {
+  assert.equal(searchStatusLabel("proven"), "Plan optimal garanti");
+});
+
+/** @spec panel.search-status */
+test("a search cut by the budget says the plan is the best found, not proven", () => {
+  assert.equal(searchStatusLabel("out-of-time"), "Temps écoulé avant la fin de la recherche : meilleur plan trouvé, sans garantie d'optimalité");
+});
+
+/** @spec panel.search-status */
+test("with equipment, the status says only the placements are proven", () => {
+  assert.equal(searchStatusLabel("placements-only"), "Placements optimaux garantis, équipements posés au mieux sans garantie");
 });

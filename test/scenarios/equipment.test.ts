@@ -120,14 +120,14 @@ scenarioTest("the radiator calms a hysteric rather than pleasing a guest who wou
 });
 
 /** @spec search.equipment-not-guaranteed */
-scenarioTest("with equipment in stock, the plan is never guaranteed optimal", async ({ hotel, optimizer }) => {
+scenarioTest("with equipment in stock, only the placements are guaranteed optimal", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
   hotel.hasInStock("radiator");
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlanIsNotGuaranteedOptimal();
+  await optimizer.thenOnlyPlacementsAreGuaranteedOptimal();
 });
 
 /** @spec equip.greedy @spec apply.sequential */
