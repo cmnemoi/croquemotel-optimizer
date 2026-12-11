@@ -2,7 +2,7 @@ import type { Hotel } from "../domain/hotel.ts";
 import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
 import { idealParcel, parcelsWaitingIn, type ParcelSuggestion } from "../domain/parcel.ts";
-import { searchBestPlan } from "../domain/search.ts";
+import { searchBestPlan, type Optimality } from "../domain/search.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
@@ -12,7 +12,7 @@ export type ProposedPlan = {
   basis: Hotel;
   fromCache: boolean;
   actions: readonly Action[];
-  guaranteedOptimal: boolean;
+  optimality: Optimality;
   revenueBefore: Money;
   revenueAfter: Money;
   predictedSatisfactions: ReadonlyMap<string, Satisfaction>;
@@ -34,13 +34,13 @@ export async function proposePlan(
   if (previousPlan && hotel.planningFingerprint() === previousPlan.basis.planningFingerprint()) {
     return { ...previousPlan, basis: hotel, fromCache: true };
   }
-  const { best, guaranteedOptimal } = searchBestPlan(hotel, search.isOutOfTime);
+  const { best, optimality } = searchBestPlan(hotel, search.isOutOfTime);
   const parcel = idealParcel(hotel, best, search.isOutOfTime);
   return {
     basis: hotel,
     fromCache: false,
     actions: best.actions,
-    guaranteedOptimal,
+    optimality,
     revenueBefore: Outcome.of(hotel, []).revenue,
     revenueAfter: best.revenue,
     predictedSatisfactions: best.satisfactions,

@@ -201,7 +201,7 @@ export class E2eDriver implements HotelDriver {
     const actions = steps.map(step => this.#plannedAction(step, predictedSatisfactions));
     return {
       actions,
-      guaranteedOptimal: text.includes("Plan optimal garanti"),
+      optimality: optimalityFrom(text),
       valueBefore: Number(values[1]),
       valueAfter: Number(values[2]),
       gaps: gapLines.map(gapFrom),
@@ -249,6 +249,13 @@ export class E2eDriver implements HotelDriver {
     if (!this.#page) throw new Error("Open the panel first");
     return this.#page;
   }
+}
+
+function optimalityFrom(panel: string): PlanView["optimality"] {
+  if (panel.includes("Plan optimal garanti")) return "proven";
+  if (panel.includes("Placements optimaux garantis")) return "placements-only";
+  if (panel.includes("Temps écoulé avant la fin de la recherche")) return "out-of-time";
+  throw new Error(`The panel shows no search status: ${panel}`);
 }
 
 function amountOf(shown: string): number {

@@ -155,7 +155,7 @@ export class UnitDriver implements HotelDriver {
 function planView(plan: ProposedPlan): PlanView {
     return {
       actions: plan.actions.map(plannedAction),
-      guaranteedOptimal: plan.guaranteedOptimal,
+      optimality: plan.optimality,
       valueBefore: plan.revenueBefore.amount,
       valueAfter: plan.revenueAfter.amount,
       gaps: [],

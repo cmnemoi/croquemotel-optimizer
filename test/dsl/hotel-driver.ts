@@ -51,7 +51,8 @@ export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: 
 
 export type PlanView = {
   actions: PlannedAction[];
-  guaranteedOptimal: boolean;
+  /** How far the plan is known to be the best, as the panel would tell it. */
+  optimality: "proven" | "out-of-time" | "placements-only";
   valueBefore: number;
   valueAfter: number;
   /** Disagreements with the server, as the player sees them; empty when the driver cannot show any. */
