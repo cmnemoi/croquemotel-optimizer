@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.7.1...croquemotel-optimizer-v0.8.0) (2026-12-11)
+
+
+### Nouveautés
+
+* compter l'objet oublié moyen que l'Armoire labyrinthique fait tomber ([4c267fe](https://github.com/cmnemoi/croquemotel-optimizer/commit/4c267fe2238fd597b9c68c7d09d5e59b44bf3894))
+* compter les coûts de départ dans la valeur du plan ([e94f01f](https://github.com/cmnemoi/croquemotel-optimizer/commit/e94f01fc48d7ce174d9c4335c304a4089cc6c351))
+* lire les talents de réparation, de solidité, des Pyromanes et du Racket ([bc698fc](https://github.com/cmnemoi/croquemotel-optimizer/commit/bc698fc5e1b63d6495b72f52312851fccdf4ad15))
+* offrir les cadeaux et utiliser le kit de réparation ([1aa1aa2](https://github.com/cmnemoi/croquemotel-optimizer/commit/1aa1aa23c46c4692a14805ec4f64d09c91865084))
+* **panneau:** régler la valeur d'un jeton ([ffc4538](https://github.com/cmnemoi/croquemotel-optimizer/commit/ffc4538b75f2130d41797991ad9ff1be8e8265cc))
+* simuler le séjour nuit par nuit et poser Matelalala et Feux d'artifice ([263ad7b](https://github.com/cmnemoi/croquemotel-optimizer/commit/263ad7b0128b09eac23466d40ffc24dfa6b22ab0))
+* valoriser tous les objets au prix du Supermarché ([619996c](https://github.com/cmnemoi/croquemotel-optimizer/commit/619996cfd2171020f0beff36a18d458a5093d2b9))
+
 ## [0.7.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.7.0...croquemotel-optimizer-v0.7.1) (2026-12-11)
 
 
