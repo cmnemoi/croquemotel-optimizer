@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
+import { HotelLevel } from "../../../src/core/domain/values/hotel-level.ts";
 import { AssignAction } from "../../../src/core/domain/plan.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 
@@ -32,4 +35,22 @@ test("an outcome is never better than itself", () => {
   const outcome = Outcome.of(hotel, [new AssignAction({ guest: "Bob", bedroom: "A" })]);
 
   assert.equal(outcome.isBetterThan(outcome), false);
+});
+
+/** @spec item.cupboard @spec item.expected-drop */
+test("a Labyrinthine Wardrobe adds 30 points of chance of a forgotten item, at the average value of an item", () => {
+  const withWardrobe = new Hotel({ ...aHotel([aBedroom("A", 0, aGuest("Ann"), ["cupboard"])]), level: HotelLevel.of(2) });
+  const without = new Hotel({ ...aHotel([aBedroom("A", 0, aGuest("Ann"))]), level: HotelLevel.of(2) });
+
+  const gain = Outcome.of(withWardrobe, []).value.minus(Outcome.of(without, []).value);
+
+  assert.ok(gain.isSameAs(withWardrobe.valuation.expectedForgottenItem().times(0.3)));
+});
+
+/** @spec item.cupboard */
+test("a beginner with at most 4 items always gets one on departure: the Wardrobe adds nothing", () => {
+  const beginner = aHotel([aBedroom("A", 0, aGuest("Ann"), ["cupboard"])], [], Inventory.of({ radiator: 1 }, 3));
+  const without = aHotel([aBedroom("A", 0, aGuest("Ann"))], [], Inventory.of({ radiator: 1 }, 3));
+
+  assert.ok(Outcome.of(beginner, []).value.isSameAs(Outcome.of(without, []).value));
 });

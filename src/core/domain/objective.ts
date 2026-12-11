@@ -1,4 +1,4 @@
-import { departureCostOf } from "./departure.ts";
+import { departureCostOf, wardrobeGainOf } from "./departure.ts";
 import type { Hotel } from "./hotel.ts";
 import { EquipAction, type Action } from "./plan.ts";
 import { forecastStays } from "./stays.ts";
@@ -49,8 +49,9 @@ export class Outcome {
       }),
     );
     const usedUp = Money.sum(installs.map(install => after.valuation.valueOf(install.equipment)));
+    const expectedItems = Money.sum(departures.map(departure => wardrobeGainOf(departure, after)));
     const guestsAtTen = [...satisfactions.values()].filter(satisfaction => satisfaction.isHighest()).length;
-    return new Outcome(after, { actions, revenue, departureCosts, value: revenue.minus(departureCosts).minus(usedUp), guestsAtTen, satisfactions });
+    return new Outcome(after, { actions, revenue, departureCosts, value: revenue.minus(departureCosts).plus(expectedItems).minus(usedUp), guestsAtTen, satisfactions });
   }
 
   /**

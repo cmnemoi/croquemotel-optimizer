@@ -24,6 +24,15 @@ const INCLUSIVE_DRAW = 1;
 const PERCENT = 100;
 /** A saturated emotional Bomb explodes this long after. */
 const BOMB_FUSE_HOURS = 3;
+/** `BASE_DROP_CHANCE` and what raises it, in points out of 100. */
+const BASE_DROP_CHANCE = 20;
+const ITEM_DROP_BONUS = 20;
+const CAPITALIST_DROP_BONUS = 30;
+const CUPBOARD_DROP_BONUS = 30;
+/** Up to this many items in the pocket, a beginner gets one on every departure. */
+const BEGINNER_ITEM_FLOOR = 4;
+const BEGINNER_HOTEL_LEVEL = 1;
+
 /** They vanish whatever happens: on departure, or at the first midnight for the Fireworks. */
 const SINGLE_USE: readonly Equipment[] = ["diamondBed", "isolation", "fireworks"];
 
@@ -63,6 +72,21 @@ export function departureCostOf(departure: Departure, hotel: Hotel, installedByP
   if (satisfaction.isLowest() || explodes) return repairUpToDestruction(bedroom, hotel.research).plus(lost);
   if (guest.family === "pyromaniac") return repairUpToDestruction(bedroom, hotel.research).times(pyromaniacDestructionChance(hotel.research)).plus(lost);
   return lost;
+}
+
+/**
+ * What a Labyrinthine Wardrobe adds to the departure: more chance of a
+ * forgotten item, worth an average item. A Bomb that blows up leaves nothing.
+ *
+ * @spec item.cupboard
+ */
+export function wardrobeGainOf(departure: Departure, hotel: Hotel): Money {
+  if (departure.explodes || !departure.bedroom.has("cupboard")) return Money.ZERO;
+  if (hotel.level.isAtMost(BEGINNER_HOTEL_LEVEL) && hotel.inventory.itemsInPocket <= BEGINNER_ITEM_FLOOR) return Money.ZERO;
+  const capitalist = departure.bedroom.guest!.family === "capitalist" ? CAPITALIST_DROP_BONUS : 0;
+  const chance = BASE_DROP_CHANCE + ITEM_DROP_BONUS * hotel.research.ratioOf("itemDrop") + capitalist;
+  const added = Math.min(PERCENT, chance + CUPBOARD_DROP_BONUS) - Math.min(PERCENT, chance);
+  return hotel.valuation.expectedForgottenItem().times(added / PERCENT);
 }
 
 /** @spec departure.repair-cost */

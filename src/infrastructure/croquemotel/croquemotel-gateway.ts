@@ -243,12 +243,14 @@ function equipmentFrom(equipment: GameEquipment | undefined): Equipment[] {
 /** @spec snapshot.inventory @spec read.unknown-data */
 function inventoryFrom(items: Record<string, number>): Inventory {
   const copies: Partial<Record<Equipment, number>> = {};
+  let otherItems = 0;
   for (const [name, count] of Object.entries(items)) {
     const equipment = EQUIPMENT[name];
     if (equipment) copies[equipment] = count;
-    else if (!OTHER_ITEMS.has(name)) throw new Error(`Unknown item: ${name}`);
+    else if (OTHER_ITEMS.has(name)) otherItems += count;
+    else throw new Error(`Unknown item: ${name}`);
   }
-  return Inventory.of(copies);
+  return Inventory.of(copies, otherItems);
 }
 
 async function reasonOf(response: HttpResponse): Promise<string> {

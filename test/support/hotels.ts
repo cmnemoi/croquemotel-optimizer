@@ -1,3 +1,4 @@
+import type { Equipment } from "../../src/core/domain/equipment.ts";
 import { Bedroom } from "../../src/core/domain/bedroom.ts";
 import { Guest, type GuestTraits } from "../../src/core/domain/guest.ts";
 import { Hotel } from "../../src/core/domain/hotel.ts";
@@ -28,14 +29,14 @@ export function aGuest(id: string, traits: Partial<GuestTraits> = {}): Guest {
   });
 }
 
-export function aBedroom(id: string, position: number, guest: Guest | null = null): Bedroom {
+export function aBedroom(id: string, position: number, guest: Guest | null = null, equipment: Equipment[] = []): Bedroom {
   return new Bedroom({
     id,
     floor: 1,
     position,
     level: RoomLevel.of(1),
     damage: Damage.of(0),
-    equipment: [],
+    equipment,
     guest,
     constructionEnd: null,
     forgottenItem: null,

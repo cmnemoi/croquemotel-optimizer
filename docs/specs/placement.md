@@ -260,7 +260,7 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   vaut 25 C€. Prix : 2 jetons pour le cadeau ; 4 pour Radiateur, Climatiseur,
   Momie, Buffet, Chaîne HIFI, Ami, DJ, Buffet d'il y a un an ; 5 pour Gros
   cadeau, Caisson, Lit de diamants, Matelalala, Feux d'artifice, Armoire,
-  kit de réparation.
+  kit de réparation, Décoration surprise.
 - `{#item.expected-drop}` La valeur moyenne d'un objet oublié est la moyenne
   des valeurs pondérée par les poids de tirage du serveur.
 
@@ -326,7 +326,7 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   plus aucune pose ne la fait monter. Les poses viennent après les placements
   dans le plan. Le plan sait poser : Radiateur, Climatiseur, Chaîne HIFI, DJ,
   Momie, Buffet, Buffet d'il y a un an, Ami, Lit de diamants, Caisson
-  d'isolation, Matelalala, Feux d'artifice.
+  d'isolation, Matelalala, Feux d'artifice, Armoire labyrinthique.
   - S : une cliente qui aime la chaleur, un Radiateur en stock → le Radiateur
     va dans sa chambre.
   - Z : une chambre vide ne reçoit jamais d'équipement.
@@ -351,7 +351,12 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   - S : client à 10 sur deux paiements → +25 C€ > 15 C€ → posé.
   - B : client à 3 sur deux paiements → +4 C€ → pas posé.
 - `{#item.cupboard}` Armoire labyrinthique (équipement) : +30 points de chance
-  d'objet oublié au départ, compté à la valeur moyenne d'un objet.
+  d'objet oublié au départ, compté à la valeur moyenne d'un objet. La chance
+  de base vaut 20 points, +20 × r(item_drop), +30 pour un Capitaliste, et ne
+  dépasse pas 100.
+  - B : hôtel de niveau 1 avec au plus 4 objets en poche → un objet tombe à
+    chaque départ : l'Armoire n'ajoute rien.
+  - 🔥 : une Bombe qui explose ne laisse rien.
 - `{#item.repair-kit}` Kit de réparation : remet les dégâts à 0. Refusé si la
   chambre est propre. Il évite la réparation des points effacés.
   - B : chambre propre → jamais utilisé.

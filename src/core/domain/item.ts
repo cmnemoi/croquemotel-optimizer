@@ -5,6 +5,9 @@ import { Tokens } from "./values/tokens.ts";
 /** What the inventory can hold and the plan can use: equipment to install, or an item used at once. */
 export type Item = Equipment | "present" | "bigPresent" | "repairKit";
 
+/** What a guest may leave behind: the inventory's items, a surprise decoration, or a purse. */
+export type ForgottenItem = Item | "decoration" | "purse";
+
 /** Supermarket prices. */
 const PRICES: Readonly<Record<Item, Tokens>> = {
   present: Tokens.of(2),
@@ -23,6 +26,27 @@ const PRICES: Readonly<Record<Item, Tokens>> = {
   diamondBed: Tokens.of(5),
   cupboard: Tokens.of(5),
   repairKit: Tokens.of(5),
+};
+
+const DECORATION_PRICE = Tokens.of(5);
+
+/** `ITEM_DROP_WEIGHTS`: how often a guest draws each item at birth; the others are never drawn. */
+const DROP_WEIGHTS: Readonly<Partial<Record<ForgottenItem, number>>> = {
+  buffet: 10,
+  radiator: 10,
+  mummy: 10,
+  humidifier: 10,
+  hifi: 10,
+  present: 20,
+  cupboard: 4,
+  mattress: 4,
+  fireworks: 4,
+  diamondBed: 4,
+  friend: 10,
+  repairKit: 2,
+  purse: 5,
+  isolation: 4,
+  decoration: 2,
 };
 
 const DEFAULT_MONEY_PER_TOKEN = Money.of(3);
@@ -50,5 +74,18 @@ export class ItemValuation {
 
   valueOf(item: Item): Money {
     return PRICES[item].valuedAt(this.moneyPerToken);
+  }
+
+  /** @spec item.expected-drop */
+  expectedForgottenItem(): Money {
+    const draws = Object.entries(DROP_WEIGHTS) as Array<[ForgottenItem, number]>;
+    const totalWeight = draws.reduce((total, [, weight]) => total + weight, 0);
+    return Money.sum(draws.map(([item, weight]) => this.#forgottenValueOf(item).times(weight / totalWeight)));
+  }
+
+  #forgottenValueOf(item: ForgottenItem): Money {
+    if (item === "purse") return this.purse;
+    if (item === "decoration") return DECORATION_PRICE.valuedAt(this.moneyPerToken);
+    return this.valueOf(item);
   }
 }

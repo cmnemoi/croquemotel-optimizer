@@ -47,9 +47,11 @@ export function effectsEmittedBy(equipment: Equipment): Effects {
  * @spec item.isolation
  * @spec item.mattress
  * @spec item.fireworks
+ * @spec item.cupboard
  */
 export const PLACEABLE_EQUIPMENT: readonly Equipment[] = [
   "buffet",
+  "cupboard",
   "diamondBed",
   "dj",
   "fireworks",
@@ -66,9 +68,9 @@ export const PLACEABLE_EQUIPMENT: readonly Equipment[] = [
 /**
  * The Diamond Bed raises what the guest pays; the isolation box cuts the
  * bedroom off from its neighbours; the Matelalala and the Fireworks act at
- * midnight.
+ * midnight; the Wardrobe acts on departure.
  */
-const ACTS_BEYOND_ITS_EFFECTS: readonly Equipment[] = ["diamondBed", "isolation", "mattress", "fireworks"];
+const ACTS_BEYOND_ITS_EFFECTS: readonly Equipment[] = ["diamondBed", "isolation", "mattress", "fireworks", "cupboard"];
 
 /** Whether installing it in this guest's bedroom can change any satisfaction or payment. */
 export function canChangeAnythingWith(equipment: Equipment, guest: Guest): boolean {
