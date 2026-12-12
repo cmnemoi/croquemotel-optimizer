@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.9.0...croquemotel-optimizer-v0.10.0) (2026-12-12)
+
+
+### Nouveautés
+
+* équipements dans la recherche locale ([66129b9](https://github.com/cmnemoi/croquemotel-optimizer/commit/66129b9b6b8e72968decaa4f0bc39e652a9e8d74))
+* petites attentions des larbins ([2d462da](https://github.com/cmnemoi/croquemotel-optimizer/commit/2d462da361525add6a5ff7fb97214608861ece10))
+* réparations par les larbins, application en deux temps ([5dfb5ef](https://github.com/cmnemoi/croquemotel-optimizer/commit/5dfb5efacd58d338f9d074a78e5a000f7eb1d859))
+
 ## [0.9.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.8.1...croquemotel-optimizer-v0.9.0) (2026-12-11)
 
 
