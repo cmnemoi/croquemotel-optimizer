@@ -1,4 +1,4 @@
-import { searchPlan } from "../../core/application/propose-plan.ts";
+import { searchPlan } from "../../core/application/search-plan.ts";
 import { valuedAt } from "../../core/application/valued-gateway.ts";
 import { ItemValuation } from "../../core/domain/item.ts";
 import { Duration } from "../../core/domain/values/duration.ts";

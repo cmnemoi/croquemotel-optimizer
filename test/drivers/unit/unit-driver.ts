@@ -1,7 +1,8 @@
 import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { assessHotel } from "../../../src/core/application/assess-hotel.ts";
 import { applyPlan } from "../../../src/core/application/apply-plan.ts";
-import { proposePlan, searchingWithin, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
+import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
+import { searchingWithin } from "../../../src/core/application/search-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
 import { ItemValuation, type Item } from "../../../src/core/domain/item.ts";
 import { valuedAt } from "../../../src/core/application/valued-gateway.ts";

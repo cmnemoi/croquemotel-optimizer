@@ -1,7 +1,8 @@
 import { applyPlan } from "../../core/application/apply-plan.ts";
 import { compareWithServer } from "../../core/application/compare-with-server.ts";
 import type { HotelGateway } from "../../core/application/hotel-gateway.ts";
-import { proposePlan, searchingWithin, type PlanSearcher } from "../../core/application/propose-plan.ts";
+import { proposePlan } from "../../core/application/propose-plan.ts";
+import { searchingWithin, type PlanSearcher } from "../../core/application/search-plan.ts";
 import { valuedAt } from "../../core/application/valued-gateway.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { browserHttp } from "./browser-http.ts";

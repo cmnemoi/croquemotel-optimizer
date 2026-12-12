@@ -3,7 +3,8 @@ import { deferredPlacementsOf, type Action } from "../domain/plan.ts";
 import type { SearchOptions } from "../domain/search-options.ts";
 import { messageOf } from "./failure-message.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
-import { proposePlan, type PlanSearcher, type ProposedPlan } from "./propose-plan.ts";
+import { proposePlan, type ProposedPlan } from "./propose-plan.ts";
+import type { PlanSearcher } from "./search-plan.ts";
 
 export type ApplyResult =
   | { kind: "applied" }

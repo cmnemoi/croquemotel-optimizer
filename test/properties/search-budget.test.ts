@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { proposePlan, searchingWithin } from "../../src/core/application/propose-plan.ts";
+import { proposePlan } from "../../src/core/application/propose-plan.ts";
+import { searchingWithin } from "../../src/core/application/search-plan.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
 import { Duration } from "../../src/core/domain/values/duration.ts";
 import { searchTimeWithin } from "../../src/infrastructure/userscript/search-budget.ts";

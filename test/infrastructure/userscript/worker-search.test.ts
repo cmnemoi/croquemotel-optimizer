@@ -2,7 +2,7 @@ import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { searchingWithin, searchPlan } from "../../../src/core/application/propose-plan.ts";
+import { searchingWithin, searchPlan } from "../../../src/core/application/search-plan.ts";
 import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
 import { ItemValuation } from "../../../src/core/domain/item.ts";
 import { AssignAction, AttendAction, CollectAction, RepairAction, EquipAction, MoveAction, UseAction } from "../../../src/core/domain/plan.ts";

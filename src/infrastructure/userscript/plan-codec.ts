@@ -1,7 +1,7 @@
-import type { FoundPlan } from "../../core/application/propose-plan.ts";
+import type { FoundPlan } from "../../core/application/search-plan.ts";
 import type { Equipment } from "../../core/domain/equipment.ts";
 import type { UsableItem } from "../../core/domain/item.ts";
-import type { ParcelSuggestion } from "../../core/domain/parcel.ts";
+import type { ParcelSuggestion } from "../../core/domain/parcel-advice.ts";
 import { AssignAction, AttendAction, RepairAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "../../core/domain/plan.ts";
 import type { Optimality } from "../../core/domain/search.ts";
 import { Money } from "../../core/domain/values/money.ts";

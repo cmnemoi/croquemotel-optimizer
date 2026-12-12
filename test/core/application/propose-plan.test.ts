@@ -1,7 +1,8 @@
 import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { proposePlan, searchingWithin } from "../../../src/core/application/propose-plan.ts";
+import { proposePlan } from "../../../src/core/application/propose-plan.ts";
+import { searchingWithin } from "../../../src/core/application/search-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";

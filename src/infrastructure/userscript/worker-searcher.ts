@@ -1,4 +1,4 @@
-import type { FoundPlan, PlanSearcher } from "../../core/application/propose-plan.ts";
+import type { FoundPlan, PlanSearcher } from "../../core/application/search-plan.ts";
 import type { Hotel } from "../../core/domain/hotel.ts";
 import type { SearchOptions } from "../../core/domain/search-options.ts";
 import type { Duration } from "../../core/domain/values/duration.ts";
