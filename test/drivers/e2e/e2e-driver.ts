@@ -30,6 +30,8 @@ const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
 const MOVE = /^Déménager (.+) de la chambre \d+ en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const USE = /^(Offrir|Utiliser) (.+) en chambre \d+(?: \((.+) : satisfaction (\d+)\/10\))?$/;
+const REPAIR = /^Réparer la chambre (\d+) \(\d+ points?, \d+ C€\)$/;
+const AFTER_REPAIR = /^(.+) après la réparation, vers \d+ h \d{2} : relance alors$/;
 const ATTENTION = /^Petites attentions pour .+, chambre (\d+) \(\+\d+ C€ en moyenne\)$/;
 const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;
 const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
@@ -92,6 +94,10 @@ export class E2eDriver implements HotelDriver {
 
   attendedRooms(): Promise<string[]> {
     return this.#server.attendedRooms();
+  }
+
+  repairedRooms(): Promise<string[]> {
+    return this.#server.repairedRooms();
   }
 
   declareStock(item: Item, count: number): void {
@@ -303,6 +309,10 @@ export class E2eDriver implements HotelDriver {
   #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
     const attention = ATTENTION.exec(step);
     if (attention) return { kind: "attend", room: this.#server.bedroomAliasNumbered(Number(attention[1])) };
+    const repair = REPAIR.exec(step);
+    if (repair) return { kind: "repair", room: this.#server.bedroomAliasNumbered(Number(repair[1])) };
+    const deferred = AFTER_REPAIR.exec(step);
+    if (deferred) return { ...this.#plannedAction(deferred[1]!, predictedSatisfactions), afterRepair: true } as PlannedAction;
     const number = ROOM.exec(step);
     if (!number) throw new Error(`Unreadable step: ${step}`);
     const room = this.#server.bedroomAliasNumbered(Number(number[1]));

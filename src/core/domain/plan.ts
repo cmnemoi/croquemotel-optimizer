@@ -1,4 +1,5 @@
 import { attentionEndFor } from "./attention.ts";
+import { repairEndFor } from "./repair.ts";
 import type { Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
@@ -163,4 +164,51 @@ export class AttendAction {
   }
 }
 
-export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction;
+/** Send a staff member from the hall to repair an empty bedroom. */
+export class RepairAction {
+  readonly kind = "repair";
+  readonly bedroomId: string;
+  /** The damage points repaired, each paid. */
+  readonly points: number;
+
+  constructor(repair: { bedroom: string; points: number }) {
+    this.bedroomId = repair.bedroom;
+    this.points = repair.points;
+  }
+
+  /**
+   * The server's `assign` to an empty damaged bedroom: the staff member
+   * stays until it is clean, and no guest may come in before.
+   *
+   * @spec plan.ordered
+   * @spec repair.value
+   */
+  appliedTo(hotel: Hotel): Hotel {
+    const bedroom = hotel.bedroom(this.bedroomId);
+    return hotel.withIdleStaff(hotel.idleStaff - 1).withBedroom(bedroom.withRepairUntil(repairEndFor(bedroom, hotel)));
+  }
+
+  describe(): string {
+    return `repair ${this.bedroomId}`;
+  }
+}
+
+export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction | RepairAction;
+
+/**
+ * The placements that wait for the end of a repair: the server refuses a
+ * guest on a working staff member. They count in the plan, but the next
+ * plan sends them.
+ *
+ * @spec repair.deferred-placement
+ * @spec apply.deferred
+ */
+export function deferredPlacementsOf(hotel: Hotel, actions: readonly Action[]): Set<Action> {
+  const deferred = new Set<Action>();
+  let reached = hotel;
+  for (const action of actions) {
+    if (action instanceof AssignAction && reached.bedroom(action.bedroomId).isUnderRepair()) deferred.add(action);
+    reached = action.appliedTo(reached);
+  }
+  return deferred;
+}

@@ -1,3 +1,4 @@
+import { repairEndFor } from "../../../src/core/domain/repair.ts";
 import { attentionEndFor } from "../../../src/core/domain/attention.ts";
 import type { HotelGateway } from "../../../src/core/application/hotel-gateway.ts";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
@@ -53,6 +54,8 @@ export class InMemoryHotelGateway implements HotelGateway {
       this.#move(action.guestId, bedroom);
     } else if (action.kind === "attend") {
       this.#attend(bedroom);
+    } else if (action.kind === "repair") {
+      this.#repair(bedroom);
     } else {
       const guest = this.#hotel.waitingGuests.find(waiting => waiting.id === action.guestId);
       if (!guest) throw new Error("Client introuvable");
@@ -104,6 +107,16 @@ export class InMemoryHotelGateway implements HotelGateway {
     if (bedroom.guest.stay.departure && !bedroom.guest.stay.departure.isAfter(end)) throw new Error("TooLateToAttend");
     this.#hotel = this.#hotel.withIdleStaff(this.#hotel.idleStaff - 1);
     this.#replaceBedroom(bedroom.withGuest(bedroom.guest.withAttentionUntil(end)).withStaff(true));
+  }
+
+  /** The server's staff `assign` to an empty bedroom, in its order of refusals: it is clean once every point is repaired. */
+  #repair(bedroom: Hotel["bedrooms"][number]): void {
+    if (this.#hotel.idleStaff === 0) throw new Error("Larbin introuvable");
+    if (bedroom.hasStaff) throw new Error("OnlyOneStaff");
+    if (bedroom.guest) throw new Error("Ce n'est pas une réparation");
+    if (bedroom.damage.points === 0) throw new Error("UselessCleaning");
+    this.#hotel = this.#hotel.withIdleStaff(this.#hotel.idleStaff - 1);
+    this.#replaceBedroom(bedroom.withRepairUntil(repairEndFor(bedroom, this.#hotel)));
   }
 
   /** The server's `useRoomItem`, in its order of refusals. */

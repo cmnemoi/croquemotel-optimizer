@@ -6,7 +6,8 @@ import { ItemValuation, type Item } from "../../../src/core/domain/item.ts";
 import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
-import type { Action } from "../../../src/core/domain/plan.ts";
+import { deferredPlacementsOf, type Action } from "../../../src/core/domain/plan.ts";
+import { REPAIR_HOURS_PER_POINT } from "../../../src/core/domain/repair.ts";
 import { DEFAULT_MOVE_CAP } from "../../../src/core/domain/search.ts";
 import { Guest } from "../../../src/core/domain/guest.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
@@ -64,7 +65,7 @@ export class UnitDriver implements HotelDriver {
   }
 
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void {
-    this.#bedrooms.set(alias, new Bedroom({
+    const declared = new Bedroom({
       id: alias,
       floor: bedroom.floor,
       position: bedroom.position,
@@ -75,7 +76,9 @@ export class UnitDriver implements HotelDriver {
       constructionEnd: bedroom.constructionEndsInHours === null ? null : GameHour.of(this.#now + bedroom.constructionEndsInHours),
       forgottenItem: bedroom.forgottenItem,
       hasStaff: bedroom.staffInside,
-    }));
+    });
+    const repairEnd = GameHour.of(this.#now + bedroom.damages * REPAIR_HOURS_PER_POINT);
+    this.#bedrooms.set(alias, bedroom.repairing ? declared.withRepairUntil(repairEnd) : declared);
   }
 
   declareIdleStaff(count: number): void {
@@ -117,6 +120,11 @@ export class UnitDriver implements HotelDriver {
   async roomOf(guestAlias: string): Promise<string | null> {
     const hotel = await this.#gateway().snapshot();
     return hotel.bedrooms.find(bedroom => bedroom.guest?.id === guestAlias)?.id ?? null;
+  }
+
+  async repairedRooms(): Promise<string[]> {
+    const hotel = await this.#gateway().snapshot();
+    return hotel.bedrooms.filter(bedroom => bedroom.isUnderRepair()).map(bedroom => bedroom.id);
   }
 
   async attendedRooms(): Promise<string[]> {
@@ -201,7 +209,7 @@ export class UnitDriver implements HotelDriver {
 
 function planView(plan: ProposedPlan): PlanView {
     return {
-      actions: plan.actions.map(plannedAction),
+      actions: plannedActions(plan),
       optimality: plan.optimality,
       valueBefore: plan.revenueBefore.amount,
       valueAfter: plan.revenueAfter.amount,
@@ -220,12 +228,21 @@ function planView(plan: ProposedPlan): PlanView {
     };
 }
 
+function plannedActions(plan: ProposedPlan): PlannedAction[] {
+  const deferred = deferredPlacementsOf(plan.basis, plan.actions);
+  return plan.actions.map(action => {
+    const planned = plannedAction(action);
+    return deferred.has(action) ? { ...planned, afterRepair: true } as PlannedAction : planned;
+  });
+}
+
 function plannedAction(action: Action): PlannedAction {
   if (action.kind === "collect") return { kind: "collect", room: action.bedroomId };
   if (action.kind === "equip") return { kind: "equip", equipment: action.equipment, room: action.bedroomId };
   if (action.kind === "use") return { kind: "use", item: action.item, room: action.bedroomId };
   if (action.kind === "move") return { kind: "move", guest: action.guestId, room: action.bedroomId };
   if (action.kind === "attend") return { kind: "attend", room: action.bedroomId };
+  if (action.kind === "repair") return { kind: "repair", room: action.bedroomId };
   return { kind: "assign", guest: action.guestId, room: action.bedroomId };
 }
 

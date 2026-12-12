@@ -1,6 +1,6 @@
 import { effectsEmittedBy, type Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
-import type { Damage } from "./values/damage.ts";
+import { Damage } from "./values/damage.ts";
 import type { Effect } from "./values/effects.ts";
 import type { GameHour } from "./values/game-hour.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
@@ -19,6 +19,8 @@ export type BedroomState = {
   constructionEnd: GameHour | null;
   forgottenItem: string | null;
   hasStaff: boolean;
+  /** When the staff member repairing it is done; the damage is already the one left then. */
+  repairEnd?: GameHour | null;
 };
 
 const LAST_HOTEL_LEVEL_WHERE_LEVEL_2_IS_LUXURY = 3;
@@ -35,6 +37,7 @@ export class Bedroom {
   readonly constructionEnd: GameHour | null;
   readonly forgottenItem: string | null;
   readonly hasStaff: boolean;
+  readonly repairEnd: GameHour | null;
 
   /** @spec snapshot.whole-counts */
   constructor(state: BedroomState) {
@@ -48,6 +51,7 @@ export class Bedroom {
     this.constructionEnd = state.constructionEnd;
     this.forgottenItem = state.forgottenItem;
     this.hasStaff = state.hasStaff;
+    this.repairEnd = state.repairEnd ?? null;
   }
 
   has(equipment: Equipment): boolean {
@@ -81,7 +85,7 @@ export class Bedroom {
    * @spec equip.not-under-construction
    */
   acceptsEquipmentAt(equipment: Equipment, now: GameHour): boolean {
-    return this.equipment.length < EQUIPMENT_SLOTS && !this.has(equipment) && !this.#isUnderConstructionAt(now);
+    return this.equipment.length < EQUIPMENT_SLOTS && !this.has(equipment) && !this.#isUnderConstructionAt(now) && !this.isUnderRepair();
   }
 
   /**
@@ -92,9 +96,29 @@ export class Bedroom {
    * @spec item.repair-kit
    */
   acceptsUseOf(item: UsableItem, now: GameHour): boolean {
-    if (this.#isUnderConstructionAt(now)) return false;
+    if (this.#isUnderConstructionAt(now) || this.isUnderRepair()) return false;
     if (item === "repairKit") return this.damage.points > 0;
     return this.guest !== null && this.guest.bonus === 0;
+  }
+
+  /**
+   * A staff member is repairing it: nothing but a guest from the queue,
+   * placed once the repair is over, is planned there.
+   *
+   * @spec repair.deferred-placement
+   */
+  isUnderRepair(): boolean {
+    return this.repairEnd !== null;
+  }
+
+  /**
+   * Empty, under repair, and so free for a guest of the queue once the
+   * repair ends.
+   *
+   * @spec repair.deferred-placement
+   */
+  awaitsGuestAfterRepair(): boolean {
+    return this.isUnderRepair() && this.guest === null;
   }
 
   #isUnderConstructionAt(now: GameHour): boolean {
@@ -113,6 +137,11 @@ export class Bedroom {
 
   withStaff(hasStaff: boolean): Bedroom {
     return new Bedroom({ ...this, hasStaff });
+  }
+
+  /** A staff member repairs it until `end`: it is then clean. */
+  withRepairUntil(end: GameHour): Bedroom {
+    return new Bedroom({ ...this, damage: Damage.of(Damage.NONE), hasStaff: true, repairEnd: end });
   }
 
   withEquipment(equipment: Equipment): Bedroom {

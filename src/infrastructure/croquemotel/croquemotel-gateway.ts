@@ -1,5 +1,6 @@
 import type { HotelGateway, ServerFigures } from "../../core/application/hotel-gateway.ts";
 import { Bedroom } from "../../core/domain/bedroom.ts";
+import { REPAIR_HOURS_PER_POINT } from "../../core/domain/repair.ts";
 import type { Equipment } from "../../core/domain/equipment.ts";
 import type { Item, UsableItem } from "../../core/domain/item.ts";
 import { Guest, type GuestFamily } from "../../core/domain/guest.ts";
@@ -101,6 +102,7 @@ export class CroquemotelGateway implements HotelGateway {
    * @spec snapshot.server-time
    * @spec snapshot.research-bonuses
    * @spec snapshot.staff
+   * @spec snapshot.repairs
    * @spec read.fail-loudly
    */
   async snapshotWithServerFigures(): Promise<{ hotel: Hotel; figures: ServerFigures[] }> {
@@ -113,8 +115,11 @@ export class CroquemotelGateway implements HotelGateway {
     const attentions = new Map(
       (game.staffs ?? []).flatMap(staff => (staff.room && staff.job === "attend" && typeof staff.jobEndHours === "number" ? [[staff.room.id, GameHour.of(staff.jobEndHours)] as const] : [])),
     );
+    const repairs = new Map(
+      (game.staffs ?? []).flatMap(staff => (staff.room && staff.job === "housework" && typeof staff.jobEndHours === "number" ? [[staff.room.id, staff.jobEndHours] as const] : [])),
+    );
     const bedrooms = game.floors.flatMap(floor =>
-      floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staffedRoomIds, attentions)),
+      floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staffedRoomIds, attentions, repairs)),
     );
     const hotel = new Hotel({
       now: clock.now(),
@@ -171,7 +176,7 @@ export class CroquemotelGateway implements HotelGateway {
     return number;
   }
 
-  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend */
+  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair */
   async execute(action: Action): Promise<void> {
     const roomId = Number(action.bedroomId);
     if (action.kind === "collect") return this.#send("POST", "/api/lost-objects/collect", { roomId });
@@ -180,7 +185,7 @@ export class CroquemotelGateway implements HotelGateway {
     }
     if (action.kind === "use") return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
     if (action.kind === "move") return this.#send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
-    if (action.kind === "attend") {
+    if (action.kind === "attend" || action.kind === "repair") {
       const staffId = this.#idleStaffIds.shift();
       if (staffId === undefined) throw new Error("Aucun larbin libre");
       return this.#send("POST", "/api/staff/assign", { staffId, roomId });
@@ -218,11 +223,18 @@ class ServerClock {
   }
 }
 
-function bedroomFrom(room: GameRoom, floor: number, clock: ServerClock, staffedRoomIds: ReadonlySet<number>, attentions: ReadonlyMap<number, GameHour>): Bedroom {
+function bedroomFrom(
+  room: GameRoom,
+  floor: number,
+  clock: ServerClock,
+  staffedRoomIds: ReadonlySet<number>,
+  attentions: ReadonlyMap<number, GameHour>,
+  repairs: ReadonlyMap<number, number>,
+): Bedroom {
   const lodged = room.guest ? guestFrom(room.guest, Stay.lodgedUntil(departureOf(room.guest, room, clock))) : null;
   const attentionEnd = attentions.get(room.id);
   const guest = lodged && attentionEnd ? lodged.withAttentionUntil(attentionEnd) : lodged;
-  return new Bedroom({
+  const bedroom = new Bedroom({
     id: String(room.id),
     floor,
     position: room.position,
@@ -234,6 +246,18 @@ function bedroomFrom(room: GameRoom, floor: number, clock: ServerClock, staffedR
     forgottenItem: room.itemToTake ?? null,
     hasStaff: staffedRoomIds.has(room.id),
   });
+  const pointEnd = repairs.get(room.id);
+  return pointEnd === undefined ? bedroom : bedroom.withRepairUntil(repairEndOf(pointEnd, bedroom.damage.points));
+}
+
+/**
+ * The server's `repairEndHours`: the point under way ends at `jobEndHours`,
+ * each other one 2 min 30 later.
+ *
+ * @spec snapshot.repairs
+ */
+function repairEndOf(pointEndHours: number, damages: number): GameHour {
+  return GameHour.of(pointEndHours + Math.max(0, damages - 1) * REPAIR_HOURS_PER_POINT);
 }
 
 /** @spec read.unknown-data */

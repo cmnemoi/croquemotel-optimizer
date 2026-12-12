@@ -11,6 +11,8 @@ export type BedroomDeclaration = {
   damages: number;
   equipment: Equipment[];
   staffInside: boolean;
+  /** A staff member is repairing it: it is clean when the repair ends. */
+  repairing?: boolean;
   /** Negative when the construction is already over. */
   constructionEndsInHours: number | null;
   forgottenItem: string | null;
@@ -34,11 +36,12 @@ export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 
 export type PlannedAction =
   | { kind: "collect"; room: string }
-  | { kind: "assign"; guest: string; room: string }
+  | { kind: "assign"; guest: string; room: string; afterRepair?: true }
   | { kind: "move"; guest: string; room: string }
   | { kind: "equip"; equipment: Equipment; room: string }
   | { kind: "use"; item: UsableItem; room: string }
-  | { kind: "attend"; room: string };
+  | { kind: "attend"; room: string }
+  | { kind: "repair"; room: string };
 
 /** A proposed plan, in business terms. */
 export type ParcelView = {
@@ -97,6 +100,8 @@ export interface HotelDriver {
   roomOf(guestAlias: string): Promise<string | null>;
   /** The bedrooms where a staff member is giving attentions. */
   attendedRooms(): Promise<string[]>;
+  /** Bedrooms where a staff member is repairing. */
+  repairedRooms(): Promise<string[]>;
   /** Where the game itself, on screen, shows the guest after an application. */
   roomShownByGameOf(guestAlias: string): Promise<string | null>;
   /** Makes the server announce a figure that the rules do not give. */

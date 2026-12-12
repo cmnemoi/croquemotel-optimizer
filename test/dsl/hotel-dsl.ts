@@ -65,6 +65,10 @@ export class HotelDsl {
     assert.deepEqual((await this.#driver.attendedRooms()).sort(), [...rooms].sort(), "bedrooms where a staff member gives attentions");
   }
 
+  async thenStaffRepairs(rooms: string[]): Promise<void> {
+    assert.deepEqual((await this.#driver.repairedRooms()).sort(), [...rooms].sort(), "bedrooms a staff member repairs");
+  }
+
   hasLodgedGuest(alias: string, guest: Pick<GuestDeclaration, "room"> & Partial<GuestDeclaration>): void {
     this.#driver.declareLodgedGuest(alias, { ...ORDINARY_GUEST, leavesAfterNights: 1, ...guest });
   }

@@ -118,3 +118,18 @@ scenarioTest("the token rate the player set is still there on the next visit", O
 
   await optimizer.thenTokenRateShownIs(7.5);
 });
+
+/** @spec panel.repair-label @spec panel.apply-label @spec apply.deferred */
+scenarioTest("a repair and the placement after it: the button counts only the repair, which is sent now", ON_SCREEN, async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0, damages: 3 });
+  hotel.hasWaitingGuest("Alice", { stayNights: 5, bonus: 4 });
+  hotel.hasIdleStaff(1);
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanIs([
+    { kind: "repair", room: "A" },
+    { kind: "assign", guest: "Alice", room: "A", afterRepair: true },
+  ]);
+  await optimizer.thenApplyButtonSays("Appliquer cette action");
+});

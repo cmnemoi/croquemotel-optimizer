@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { searchingWithin, searchPlan } from "../../../src/core/application/propose-plan.ts";
 import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
 import { ItemValuation } from "../../../src/core/domain/item.ts";
-import { AssignAction, AttendAction, CollectAction, EquipAction, MoveAction, UseAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, RepairAction, EquipAction, MoveAction, UseAction } from "../../../src/core/domain/plan.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
@@ -67,6 +67,7 @@ test("every kind of action and the parcel cross over to the page unchanged", () 
       new EquipAction({ equipment: "radiator", bedroom: "C" }),
       new UseAction({ item: "repairKit", bedroom: "A" }),
       new AttendAction("B"),
+      new RepairAction({ bedroom: "D", points: 3 }),
     ],
     optimality: "best-found" as const,
     bestParcel: { bedroomId: "D", emits: "heat" as const, likes: ["noise" as const], dislikes: [], unlockedGuestIds: ["Carol"], gain: Money.of(12.5) },
@@ -76,6 +77,7 @@ test("every kind of action and the parcel cross over to the page unchanged", () 
   const crossed = decodeFoundPlan(structuredClone(encodeFoundPlan(found)));
 
   assert.deepEqual(crossed.actions.map(action => action.describe()), found.actions.map(action => action.describe()));
+  assert.equal((crossed.actions.at(-1) as RepairAction).points, 3);
   assert.deepEqual({ ...crossed.bestParcel, gain: crossed.bestParcel!.gain.amount }, { ...found.bestParcel, gain: 12.5 });
   assert.equal(crossed.optimality, "best-found");
   assert.equal(crossed.parcelSearchFinished, false);

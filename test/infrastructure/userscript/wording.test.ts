@@ -5,6 +5,8 @@ import { Money } from "../../../src/core/domain/values/money.ts";
 import {
   applyLabel,
   attendLabel,
+  deferredPlacementLabel,
+  repairLabel,
   departureCostsLabel,
   equipLabel,
   PARCEL_OUT_OF_TIME_LABEL,
@@ -162,5 +164,23 @@ test("an attention names the guest, the bedroom and the average gain, rounded", 
   assert.equal(
     attendLabel({ guestName: "Alice", roomNumber: 101, averageGain: 4.4 }),
     "Petites attentions pour Alice, chambre 101 (+4 C€ en moyenne)",
+  );
+});
+
+/** @spec panel.repair-label */
+test("a repair names the bedroom, its points and its price", () => {
+  assert.equal(repairLabel({ roomNumber: 101, points: 3, cost: 18 }), "Réparer la chambre 101 (3 points, 18 C€)");
+  assert.equal(repairLabel({ roomNumber: 102, points: 1, cost: 6 }), "Réparer la chambre 102 (1 point, 6 C€)");
+});
+
+/** @spec panel.repair-label */
+test("a placement after a repair says when to ask again, the minute rounded up", () => {
+  assert.equal(
+    deferredPlacementLabel({ guestName: "Alice", roomNumber: 101, satisfaction: 8, repairEndHour: 5000 * 24 + 12 + 7.5 / 60 }),
+    "Placer Alice en chambre 101 (satisfaction 8/10) après la réparation, vers 12 h 08 : relance alors",
+  );
+  assert.equal(
+    deferredPlacementLabel({ guestName: "Bob", roomNumber: 101, satisfaction: 8, repairEndHour: 5000 * 24 + 23 + 59.5 / 60 }),
+    "Placer Bob en chambre 101 (satisfaction 8/10) après la réparation, vers 0 h 00 : relance alors",
   );
 });

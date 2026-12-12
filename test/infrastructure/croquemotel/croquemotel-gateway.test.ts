@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
-import { AssignAction, AttendAction, CollectAction, EquipAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, EquipAction, RepairAction } from "../../../src/core/domain/plan.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import { FakeGameServer } from "./fake-game-server.ts";
 
@@ -269,6 +269,32 @@ test("sending a staff member uses the game's own request with an idle staff memb
 
   await gateway.snapshot();
   await gateway.execute(new AttendAction("10"));
+
+  assert.deepEqual(server.requests.at(-1), { method: "POST", path: "/api/staff/assign", body: { staffId: 7, roomId: 10 } });
+});
+
+/** @spec snapshot.repairs */
+test("a bedroom under repair is read clean, waiting for the end of its last point", async () => {
+  const rooms = [gameBedroom(10, { damages: 3 })];
+  const staffs = [{ id: 7, job: "housework", jobEndHours: NOW_HOURS + 0.01, room: { id: 10 } }];
+
+  const snapshot = await new CroquemotelGateway(serverWith(gameHotel({ rooms, staffs })).http).snapshot();
+
+  const bedroom = snapshot.bedroom("10");
+  assert.equal(bedroom.damage.points, 0);
+  assert.equal(bedroom.hasStaff, true);
+  assert.ok(Math.abs(bedroom.repairEnd!.hours - (NOW_HOURS + 0.01 + 2 * 2.5 / 60)) < 1e-9);
+  assert.equal(snapshot.idleStaff, 0);
+});
+
+/** @spec apply.repair */
+test("sending a staff member to repair uses the same request as attentions", async () => {
+  const staffs = [{ id: 7, job: null, jobEndHours: null, room: null }];
+  const server = serverWith(gameHotel({ rooms: [gameBedroom(10, { damages: 3 })], staffs })).replies("POST", "/api/staff/assign", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+
+  await gateway.snapshot();
+  await gateway.execute(new RepairAction({ bedroom: "10", points: 3 }));
 
   assert.deepEqual(server.requests.at(-1), { method: "POST", path: "/api/staff/assign", body: { staffId: 7, roomId: 10 } });
 });

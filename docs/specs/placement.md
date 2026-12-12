@@ -125,6 +125,9 @@ ne se confondent donc jamais.
   `/api/hotel` sans chambre) et les petites attentions en cours : la chambre
   et l'heure de fin (`job: "attend"`, `jobEndHours`).
   - Z : pas de champ `staffs` → aucun larbin.
+- `{#snapshot.repairs}` La photo contient les réparations en cours
+  (`job: "housework"`) : la chambre est propre à leur fin, soit
+  `jobEndHours` plus 2 min 30 par point restant au-delà du premier.
 - `{#snapshot.inventory}` La photo contient l'inventaire (`items` de
   `/api/hotel`) : le nombre d'exemplaires de chaque équipement que le plan
   sait poser (voir `equip.greedy`). Les autres objets connus du jeu sont
@@ -505,7 +508,8 @@ rapporte à ses voisins.
   équipement que le plan sait poser ou un objet qu'il sait utiliser, le plan
   n'est jamais marqué « optimal » : la pose des équipements et l'usage des
   objets ne sont pas essayés de toutes les façons. De même avec un larbin
-  libre : les attentions sont choisies une fois les clients placés.
+  libre : les attentions et les réparations sont choisies une fois les
+  clients placés.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
 - `{#search.in-worker}` Dans le userscript, la recherche tourne dans un Web
@@ -527,14 +531,17 @@ rapporte à ses voisins.
   et celle du colis idéal, à 85 %. La première pose gloutonne des
   équipements, du plan proposé comme du plan refait autour d'un colis, va
   toujours jusqu'au bout : sans elle, un grand hôtel ne recevrait jamais
-  d'équipement.
+  d'équipement. Avec une chambre à réparer et un client en file, la moitié
+  du temps des placements va au plan sans réparation ; l'autre, aux
+  placements cherchés après chaque réparation possible seule (les 6 plus
+  abîmées) et après les plus abîmées ensemble.
   - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
     réponse dans le budget + 200 ms.
 
 ## Plan
 
 - `{#plan.ordered}` Le plan est une liste ordonnée d'actions `collect`,
-  `assign`, `move`, `equip`, `use`, `attend`. Chaque action est valide au moment où elle
+  `assign`, `move`, `equip`, `use`, `attend`, `repair`. Chaque action est valide au moment où elle
   s'exécute.
   - M 🔥 : tout plan rejoué sur le driver en mémoire ne subit aucun refus.
 - `{#plan.cycle-buffer}` Un cycle de déménagements passe par une chambre libre
@@ -549,6 +556,12 @@ rapporte à ses voisins.
 - `{#apply.attend}` Une attention part par `POST /api/staff/assign`
   (`staffId`, `roomId`), avec un larbin libre de la dernière lecture, chacun
   une seule fois.
+- `{#apply.repair}` Une réparation part par `POST /api/staff/assign`
+  vers la chambre vide, comme une attention.
+- `{#apply.deferred}` Les placements différés (`repair.deferred-placement`)
+  ne partent pas ; le bouton ne compte que les actions envoyées.
+  - 🔥 : réparation puis placement d'Alice → seule la réparation part,
+    Alice reste en file.
 - `{#apply.sequential}` Les actions partent une par une, dans l'ordre.
 - `{#apply.stop-on-failure}` Au premier refus, rien d'autre ne part ; l'outil
   affiche l'erreur et les actions déjà faites.
@@ -592,6 +605,10 @@ rapporte à ses voisins.
 - `{#panel.attend-label}` Une attention nomme le client, sa chambre et ce
   qu'elle rapporte en moyenne : « Petites attentions pour Alice, chambre 101
   (+4 C€ en moyenne) ».
+- `{#panel.repair-label}` Une réparation nomme la chambre, ses points et
+  son prix : « Réparer la chambre 101 (3 points, 18 C€) ». Un placement
+  différé dit quand le faire : « Placer Alice en chambre 101 (satisfaction
+  8/10) après la réparation, vers 12 h 08 : relance alors ».
 - `{#panel.move-label}` Un déménagement nomme le client, la chambre qu'il
   quitte et celle où il va : « Déménager Alice de la chambre 101 en chambre
   203 (satisfaction 6/10) ».
@@ -702,16 +719,44 @@ sont eux qui tuent les mutants de la recherche.
   et des `@updateURL` / `@downloadURL` vers la dernière release : Tampermonkey
   propose seul les nouvelles versions.
 
+## Réparations
+
+- `{#repair.value}` Un larbin libre envoyé dans une chambre vide et abîmée
+  la répare : 2 min 30 par point, chaque point payé
+  `departure.repair-cost`. Le plan ne répare que pour y placer un client de
+  la file : la réparation vaut ce que le séjour de ce client gagne dans la
+  chambre propre, moins son prix. Une chambre réparée sans client ne compte
+  pas (valeur future, hors périmètre).
+  - S : Alice, 5 nuits, dans une chambre à 3 dégâts → réparation puis
+    placement.
+  - B : une chambre propre n'est jamais réparée (le serveur refuse).
+  - B 🔥 : un VIP perd 2 points par dégât, la réparation lui en rend deux
+    fois plus.
+  - B : une chambre réparée puis détruite au départ coûte 5 points de
+    réparation, pas 5 moins ses dégâts actuels.
+- `{#repair.before-midnight}` Pas de réparation qui finirait après minuit :
+  le client placé à la fin paierait une nuit plus tard.
+  - B : 5 points à 23 h 50 → pas de réparation.
+- `{#repair.idle-staff}` Les réparations prennent des larbins libres, comme
+  les attentions : un larbin fait l'une ou l'autre. Avec n larbins, le plan
+  garde les n gestes de meilleure valeur, réparations et attentions
+  confondues.
+  - Z : aucun larbin libre → aucune réparation.
+- `{#repair.deferred-placement}` Le client d'une chambre en réparation, par
+  ce plan ou déjà en cours, y est placé à la fin de la réparation. Le plan
+  compte ce placement, mais ne l'envoie pas : le serveur refuse un client
+  sur un larbin au travail. Le plan suivant, relancé après la fin, le
+  place. Dans une chambre en réparation, le plan ne fait rien d'autre.
+  - S : réparation en cours dans une chambre → le meilleur client de la file
+    y est prévu, à la fin.
+
 ## Plus tard (planifié)
 
 Ces mécaniques changent la satisfaction ou l'argent. Elles entrent dans le
 périmètre du produit, après les lots actuels. Elles auront leurs propres
 règles et IDs quand leur lot commencera :
 
-1. **Réparations par les larbins** : 1 point toutes les 2 min 30, au prix de
-   `departure.repair-cost`. L'outil dirait quelles chambres réparer avant
-   d'y placer un client.
-2. **Machines de service**, accessoires (linge, chaussures, frigo,
+1. **Machines de service**, accessoires (linge, chaussures, frigo,
    boissons) : un client formule une demande, visible dans ses 6 dernières
    heures ; y répondre occupe la machine 30 min et donne +1. Une demande
    manquée ne coûte rien. L'outil dirait quelles demandes servir, dans quel

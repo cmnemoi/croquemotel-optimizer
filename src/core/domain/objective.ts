@@ -1,7 +1,8 @@
 import { departureCostOf, isBeginnerHotel, repairCostOf, wardrobeGainOf } from "./departure.ts";
 import type { Hotel } from "./hotel.ts";
 import { attentionChance, attentionCost } from "./attention.ts";
-import { AttendAction, EquipAction, UseAction, type Action } from "./plan.ts";
+import { AttendAction, EquipAction, RepairAction, UseAction, type Action } from "./plan.ts";
+import { repairPriceOf } from "./repair.ts";
 import { StaysEvaluation, type Departure } from "./stays.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
@@ -120,9 +121,10 @@ export class Outcome {
     return this.#stays.hotel;
   }
 
-  /** @spec equip.cost @spec item.repair-kit @spec attend.expected-value */
+  /** @spec equip.cost @spec item.repair-kit @spec attend.expected-value @spec repair.value */
   static #broughtBy(action: Action, start: Hotel, after: Hotel): number {
     if (action instanceof AttendAction) return -attentionCost(after.research).amount;
+    if (action instanceof RepairAction) return -repairPriceOf(start.bedroom(action.bedroomId), start, action.points).amount;
     if (action instanceof EquipAction) return -after.valuation.valueOf(action.equipment).amount;
     if (!(action instanceof UseAction)) return 0;
     const usedUp = after.valuation.valueOf(action.item).amount;

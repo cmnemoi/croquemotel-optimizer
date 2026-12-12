@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { proposePlan, searchingWithin } from "../../src/core/application/propose-plan.ts";
+import { Damage } from "../../src/core/domain/values/damage.ts";
 import { Duration } from "../../src/core/domain/values/duration.ts";
 import { SearchBudget } from "../../src/infrastructure/userscript/search-budget.ts";
 import { InMemoryHotelGateway } from "../drivers/unit/in-memory-gateway.ts";
@@ -23,12 +24,14 @@ test("the biggest hotel gets its plan within the budget and 200 ms", async () =>
   assert.ok(spent <= 2_200, `${Math.round(spent)} ms`);
 });
 
-/** @spec search.budget @spec attend.best-expected */
-test("the biggest hotel with idle staff still gets its plan within the budget and 200 ms", async () => {
+/** @spec search.budget @spec attend.best-expected @spec repair.idle-staff */
+test("the biggest hotel with idle staff and every empty bedroom damaged still gets its plan within the budget and 200 ms", async () => {
   const budget = new SearchBudget(Duration.ofSeconds(2), threadClock);
+  const hotel = maxHotel(1).withIdleStaff(10);
+  const damaged = hotel.bedrooms.filter(bedroom => !bedroom.guest).reduce((damaging, bedroom) => damaging.withBedroom(bedroom.withDamage(Damage.of(3))), hotel);
   const startedAt = threadClock();
 
-  await proposePlan(new InMemoryHotelGateway(maxHotel(1).withIdleStaff(10)), searchingWithin(budget));
+  await proposePlan(new InMemoryHotelGateway(damaged), searchingWithin(budget));
 
   const spent = threadClock() - startedAt;
   assert.ok(spent <= 2_200, `${Math.round(spent)} ms`);

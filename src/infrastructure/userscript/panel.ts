@@ -1,11 +1,14 @@
 import type { ApplyResult } from "../../core/application/apply-plan.ts";
 import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
-import type { Action } from "../../core/domain/plan.ts";
+import { deferredPlacementsOf, type Action } from "../../core/domain/plan.ts";
+import { repairPriceOf } from "../../core/domain/repair.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { PARCEL_CEILING } from "../../core/domain/parcel.ts";
 import {
   applyLabel,
+  deferredPlacementLabel,
+  repairLabel,
   departureCostsLabel,
   equipLabel,
   attendLabel,
@@ -122,7 +125,10 @@ export function mountPanel(page: Document, services: PanelServices): void {
     }
     const steps = page.createElement("ol");
     for (const action of plan.actions) steps.append(item(page, describe(action, plan, services)));
-    const apply = button(page, applyLabel(plan.actions.length));
+    /** @spec apply.deferred */
+    const sent = plan.actions.length - deferredPlacementsOf(plan.basis, plan.actions).size;
+    if (sent === 0) return show(...content, steps, parcel);
+    const apply = button(page, applyLabel(sent));
     apply.addEventListener("click", async () => {
       apply.disabled = true;
       apply.textContent = "Application en cours…";
@@ -226,11 +232,17 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
       averageGain: plan.attentionGains.get(action.bedroomId)!.amount,
     });
   }
-  return placementLabel({
+  if (action.kind === "repair") {
+    const bedroom = plan.basis.after(plan.actions.slice(0, plan.actions.indexOf(action))).bedroom(action.bedroomId);
+    return repairLabel({ roomNumber: services.roomNumber(action.bedroomId), points: action.points, cost: repairPriceOf(bedroom, plan.basis, action.points).amount });
+  }
+  const placement = {
     guestName: services.guestName(action.guestId),
     roomNumber: services.roomNumber(action.bedroomId),
     satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
-  });
+  };
+  const repairEnd = plan.basis.after(plan.actions.slice(0, plan.actions.indexOf(action))).bedroom(action.bedroomId).repairEnd;
+  return repairEnd ? deferredPlacementLabel({ ...placement, repairEndHour: repairEnd.hours }) : placementLabel(placement);
 }
 
 function parcelAdvice(plan: ProposedPlan, services: PanelServices): string {

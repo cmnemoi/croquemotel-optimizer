@@ -27,6 +27,8 @@ export type TabuSearch = {
   hotel: Hotel;
   collected: Outcome;
   freeBedrooms: readonly Bedroom[];
+  /** Bedrooms under repair, for a guest of the queue once it ends: nobody moves there. */
+  afterRepair: readonly Bedroom[];
   /** Lodged guests who may move; none when moves are not allowed. */
   movable: readonly Bedroom[];
   moveCap: number;
@@ -47,9 +49,10 @@ export type TabuSearch = {
  * @spec search.fallback
  * @spec search.deterministic
  * @spec move.cap
+ * @spec repair.deferred-placement
  */
 export function tabuSearch(search: TabuSearch, isOutOfTime: () => boolean, run = 0): Outcome {
-  const { hotel, collected, freeBedrooms, movable, moveCap, seed } = search;
+  const { hotel, collected, freeBedrooms, afterRepair, movable, moveCap, seed } = search;
   const random = seededRandom(SEED + run);
   const start = collected.reached;
   const emptied = movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.withGuest(null).withStaff(false)), start);
@@ -60,7 +63,9 @@ export function tabuSearch(search: TabuSearch, isOutOfTime: () => boolean, run =
     movers.set(guest.id, { guest, origin: bedroom, moved: new MoveAction({ guest: guest.id, bedroom: "" }).movedGuest(guest, start) });
   }
   const moverIds = [...movers.keys()];
-  const roomIds = [...freeBedrooms, ...movable].map(bedroom => bedroom.id);
+  const roomIds = [...freeBedrooms, ...movable, ...afterRepair].map(bedroom => bedroom.id);
+  const queueOnly = new Set(afterRepair.map(bedroom => bedroom.id));
+  const openRoomIds = roomIds.filter(roomId => !queueOnly.has(roomId));
   if (moverIds.length === 0 || roomIds.length === 0) return seed;
   const patience = Math.max(PATIENCE, Math.ceil((moverIds.length * DRAWS_PER_GUEST) / GUESTS_PER_STEP));
 
@@ -110,7 +115,7 @@ export function tabuSearch(search: TabuSearch, isOutOfTime: () => boolean, run =
     return outcome.reshapedTo(next);
   };
   /** A random change allowed from this layout, or null when the draw led nowhere. */
-  const targetsOf = (id: string): (string | null)[] => (movers.get(id)!.origin ? roomIds : [...roomIds, null]);
+  const targetsOf = (id: string): (string | null)[] => (movers.get(id)!.origin ? openRoomIds : [...roomIds, null]);
   const drawChange = (layout: Layout): Change | null => {
     const id = moverIds[Math.floor(random() * moverIds.length)]!;
     const targets = targetsOf(id);
@@ -123,6 +128,7 @@ export function tabuSearch(search: TabuSearch, isOutOfTime: () => boolean, run =
     if (to === from) return null;
     const other = to === null ? null : layout.occupantOf.get(to)!;
     if (other !== null && from === null && movers.get(other)!.origin) return null;
+    if (other !== null && from !== null && queueOnly.has(from) && movers.get(other)!.origin) return null;
     const change = other === null ? new Map([[id, to]]) : new Map([[id, to], [other, from]]);
     if (other === null && from !== null && from === mover.origin?.id && random() < 0.5) {
       const queue = moverIds.filter(waitingId => layout.roomOf.get(waitingId) === null && !movers.get(waitingId)!.origin);

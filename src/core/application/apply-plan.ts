@@ -1,4 +1,4 @@
-import type { Action } from "../domain/plan.ts";
+import { deferredPlacementsOf, type Action } from "../domain/plan.ts";
 import type { SearchOptions } from "../domain/search.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
 import { proposePlan, type PlanSearcher, type ProposedPlan } from "./propose-plan.ts";
@@ -12,6 +12,7 @@ export type ApplyResult =
  * @spec apply.stale-check
  * @spec apply.sequential
  * @spec apply.stop-on-failure
+ * @spec apply.deferred
  */
 export async function applyPlan(
   gateway: HotelGateway,
@@ -23,7 +24,8 @@ export async function applyPlan(
     return { kind: "outdated", newPlan: await proposePlan(gateway, searcher, undefined, options) };
   }
   const done: Action[] = [];
-  for (const action of plan.actions) {
+  const deferred = deferredPlacementsOf(plan.basis, plan.actions);
+  for (const action of plan.actions.filter(action => !deferred.has(action))) {
     try {
       await gateway.execute(action);
     } catch (refusal) {

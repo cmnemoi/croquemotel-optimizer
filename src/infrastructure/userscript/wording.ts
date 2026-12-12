@@ -72,6 +72,24 @@ export function attendLabel(attention: { guestName: string; roomNumber: number; 
   return `Petites attentions pour ${attention.guestName}, chambre ${attention.roomNumber} (+${Math.round(attention.averageGain)} C€ en moyenne)`;
 }
 
+/** @spec panel.repair-label */
+export function repairLabel(repair: { roomNumber: number; points: number; cost: number }): string {
+  const points = repair.points === 1 ? "1 point" : `${repair.points} points`;
+  return `Réparer la chambre ${repair.roomNumber} (${points}, ${Math.round(repair.cost)} C€)`;
+}
+
+/**
+ * A placement that waits for the end of a repair, and when to ask again:
+ * the minute is rounded up, so that the repair is over by then.
+ *
+ * @spec panel.repair-label
+ */
+export function deferredPlacementLabel(placement: { guestName: string; roomNumber: number; satisfaction: number; repairEndHour: number }): string {
+  const minutes = Math.ceil((((placement.repairEndHour % 24) + 24) % 24) * 60 - 1e-9);
+  const clock = `${Math.floor(minutes / 60) % 24} h ${String(minutes % 60).padStart(2, "0")}`;
+  return `${placementLabel(placement)} après la réparation, vers ${clock} : relance alors`;
+}
+
 /** The names the game shows: `ITEM_NAMES` of the remake. */
 export const EQUIPMENT_NAMES: Readonly<Record<Equipment, string>> = {
   radiator: "Radiateur surpuissant",

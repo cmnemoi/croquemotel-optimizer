@@ -532,13 +532,55 @@ gros hôtel, avec des larbins libres, tient dans le budget.
 - Un larbin libre empêche toujours de dire « optimal », comme un stock
   non vide.
 
+## Lot 11 — Réparations par les larbins ✅
+
+**But.** Une chambre abîmée coûte 1 point de satisfaction par dégât (2 pour
+un VIP) à tout son séjour. Un larbin libre la répare en 2 min 30 par point.
+Le plan dit quelles chambres réparer avant d'y placer un client, et
+l'application se fait en deux temps : les réparations partent, le
+placement attend le plan suivant.
+
+**IDs.** `repair.value`, `repair.before-midnight`, `repair.idle-staff`,
+`repair.deferred-placement`, `snapshot.repairs`, `apply.repair`,
+`apply.deferred`, `panel.repair-label`, `plan.ordered` et
+`search.equipment-not-guaranteed` (étendus).
+
+**Étapes.**
+1. Spec, plan, scénarios rouges.
+2. Domaine : l'action `repair` (chambre à 0, larbin au travail jusqu'à la
+   fin, coût des points), une chambre en réparation acceptée pour un
+   placement différé, et le choix des larbins : réparations et attentions
+   confondues, par valeur.
+3. Photo (réparations en cours), envoi, application qui saute les
+   placements différés, drivers.
+4. Panneau : libellés de la réparation et du placement différé.
+
+**Fini quand** les scénarios passent sur les deux drivers, que le plus gros
+hôtel avec des larbins libres tient dans le budget, et que la perte face à
+une force brute sur les réparations est mesurée sur de petits hôtels.
+
+**Mesures.**
+- Choisir les réparations une fois les clients placés, comme les
+  attentions, perdait 1 % de la valeur face à une force brute honnête
+  (6 hôtels sur 300, jusqu'à 111 C€) : la recherche, ignorant qu'une
+  chambre abîmée pouvait être réparée, déménageait un client pour libérer
+  une chambre propre. Elle connaît désormais les chambres en réparation,
+  ouvertes à la file seulement, et cherche aussi les placements après
+  chaque réparation possible : 0 perte sur 300 petits hôtels abîmés, dont
+  56 réparent.
+- La première force brute trichait : elle déménageait des clients dans une
+  chambre en réparation et choyait des clients pas encore placés. Elle ne
+  garde plus que les plans que le jeu accepte.
+- Le plus gros hôtel, 10 larbins libres, toutes les chambres vides
+  abîmées : 1,9 s de calcul pour 2 s.
+- Un client à satisfaction 0 détruit sa chambre au départ : une chambre
+  réparée lui coûte alors plus cher (5 points au lieu de 5 moins ses
+  dégâts). Le plan ne la répare donc pas pour lui.
+
 ## Lots suivants — à spécifier
 
 Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
 ZOMBIES, avant tout code.
-
-- **Lot 11 — Réparations par les larbins.** Quelles chambres réparer avant
-  d'y placer un client.
 
 Accessoire, sans priorité :
 

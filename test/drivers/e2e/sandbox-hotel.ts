@@ -1,3 +1,4 @@
+import { REPAIR_HOURS_PER_POINT } from "../../../src/core/domain/repair.ts";
 import pg from "pg";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
@@ -74,6 +75,11 @@ export class SandboxHotel {
 
   declareIdleStaff(count: number): void {
     this.#idleStaff = count;
+  }
+
+  async repairedRooms(): Promise<string[]> {
+    const staffs = (await this.#gameHotel()).staffs ?? [];
+    return staffs.flatMap(staff => (staff.job === "housework" && staff.room ? [this.#bedroomAlias(String(staff.room.id))] : []));
   }
 
   async attendedRooms(): Promise<string[]> {
@@ -227,6 +233,13 @@ export class SandboxHotel {
       await client.query(`INSERT INTO staff ("hotelId", job, "jobEndHours", "roomId") VALUES ($1, 'repair', $2, $3)`, [
         HOTEL_ID,
         this.#nowHours() + FAR_AWAY_HOURS,
+        bedroom.id,
+      ]);
+    }
+    if (bedroom.repairing) {
+      await client.query(`INSERT INTO staff ("hotelId", job, "jobEndHours", "roomId") VALUES ($1, 'housework', $2, $3)`, [
+        HOTEL_ID,
+        this.#nowHours() + REPAIR_HOURS_PER_POINT,
         bedroom.id,
       ]);
     }
