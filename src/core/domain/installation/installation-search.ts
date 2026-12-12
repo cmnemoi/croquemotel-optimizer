@@ -3,7 +3,7 @@ import { canChangeAnythingWith } from "../equipment.ts";
 import type { Hotel } from "../hotel.ts";
 import { isUsable, type Item } from "../item.ts";
 import { Outcome } from "../objective.ts";
-import { EquipAction, UseAction, type Action } from "../plan.ts";
+import { stockActionFor, takesFromStock, type Action, type StockAction } from "../plan.ts";
 import { seededRandom, type Random } from "../seeded-random.ts";
 import { improves } from "./worth.ts";
 
@@ -23,10 +23,10 @@ const CHANGES_PER_JUMP_SPREAD = 3;
 const SEED = 20261212;
 
 /** What the plan installs or uses in each bedroom, in order. */
-type Installs = ReadonlyMap<string, readonly Action[]>;
+type Installs = ReadonlyMap<string, readonly StockAction[]>;
 
 /** New lists for one bedroom, or more when items go from one to another. */
-type Change = ReadonlyMap<string, readonly Action[]>;
+type Change = ReadonlyMap<string, readonly StockAction[]>;
 
 type State = { outcome: Outcome; installs: Installs };
 
@@ -138,10 +138,10 @@ class InstallationSearch {
     const received = state.installs.get(bedroomId) ?? [];
     const sources = this.#sourcesFor(state, bedroomId);
     const available = [...sources.keys()].filter(item => mayMatterIn(bedroom, item));
-    const receiving = (kept: readonly Action[], items: readonly Item[]) => changeTo(state.installs, sources, bedroomId, kept, items);
+    const receiving = (kept: readonly StockAction[], items: readonly Item[]) => changeTo(state.installs, sources, bedroomId, kept, items);
 
     const changes: Change[] = available.map(item => receiving(received, [item]));
-    const hasRoomForAPair = bedroom.equipment.length === 0;
+    const hasRoomForAPair = bedroom.freeEquipmentSlots() >= 2;
     if (hasRoomForAPair) {
       const equipment = available.filter(item => !isUsable(item));
       equipment.forEach((first, index) => {
@@ -151,7 +151,7 @@ class InstallationSearch {
     received.forEach((installed, index) => {
       const others = received.filter((_, at) => at !== index);
       changes.push(new Map([[bedroomId, others]]));
-      for (const item of available.filter(other => other !== itemOf(installed))) changes.push(receiving(others, [item]));
+      for (const item of available.filter(other => other !== installed.item)) changes.push(receiving(others, [item]));
     });
     return changes;
   }
@@ -161,7 +161,7 @@ class InstallationSearch {
     const holdersOf = new Map<Item, string[]>();
     for (const [holderId, actions] of state.installs) {
       if (holderId === bedroomId) continue;
-      for (const action of actions) holdersOf.set(itemOf(action), [...(holdersOf.get(itemOf(action)) ?? []), holderId]);
+      for (const action of actions) holdersOf.set(action.item, [...(holdersOf.get(action.item) ?? []), holderId]);
     }
     const sources = new Map<Item, string | null>();
     for (const item of Object.keys(state.outcome.reached.inventory.copies) as Item[]) sources.set(item, FROM_STOCK);
@@ -172,12 +172,12 @@ class InstallationSearch {
   /** The state once the bedrooms of the change have their new lists; null when the game would refuse one of their actions. */
   #applied(state: State, change: Change): State | null {
     let inventory = state.outcome.reached.inventory;
-    for (const bedroomId of change.keys()) for (const action of state.installs.get(bedroomId) ?? []) inventory = inventory.withOne(itemOf(action));
+    for (const bedroomId of change.keys()) for (const action of state.installs.get(bedroomId) ?? []) inventory = inventory.withOne(action.item);
     let next = state.outcome.reached.withInventory(inventory);
     for (const bedroomId of change.keys()) next = next.withBedroom(this.#placedHotel.bedroom(bedroomId));
     for (const actions of change.values()) {
       for (const action of actions) {
-        if (!accepts(next, action)) return null;
+        if (!action.isAcceptedIn(next)) return null;
         next = action.appliedTo(next);
       }
     }
@@ -196,8 +196,8 @@ class InstallationSearch {
   }
 
   #installsOf(outcome: Outcome): Installs {
-    const installs = new Map<string, Action[]>();
-    for (const action of outcome.actions.slice(this.#placements.length)) installs.set(action.bedroomId, [...(installs.get(action.bedroomId) ?? []), action]);
+    const installs = new Map<string, StockAction[]>();
+    for (const action of outcome.actions.slice(this.#placements.length).filter(takesFromStock)) installs.set(action.bedroomId, [...(installs.get(action.bedroomId) ?? []), action]);
     return installs;
   }
 
@@ -232,34 +232,18 @@ type Sources = ReadonlyMap<Item, string | null>;
 const FROM_STOCK = null;
 
 /** This bedroom keeps these actions and gets these items, the bedrooms they come from losing them. */
-function changeTo(installs: Installs, sources: Sources, bedroomId: string, kept: readonly Action[], items: readonly Item[]): Change {
-  const change = new Map<string, readonly Action[]>();
+function changeTo(installs: Installs, sources: Sources, bedroomId: string, kept: readonly StockAction[], items: readonly Item[]): Change {
+  const change = new Map<string, readonly StockAction[]>();
   for (const item of items) {
     const giverId = sources.get(item);
     if (!giverId) continue;
-    change.set(giverId, (change.get(giverId) ?? installs.get(giverId)!).filter(action => itemOf(action) !== item));
+    change.set(giverId, (change.get(giverId) ?? installs.get(giverId)!).filter(action => action.item !== item));
   }
-  change.set(bedroomId, [...kept, ...items.map(item => actionOf(item, bedroomId))]);
+  change.set(bedroomId, [...kept, ...items.map(item => stockActionFor(item, bedroomId))]);
   return change;
 }
 
 /** A gift or a kit may matter anywhere; equipment, only to a guest it can change something for. */
 function mayMatterIn(bedroom: Bedroom, item: Item): boolean {
   return isUsable(item) || (bedroom.guest !== null && canChangeAnythingWith(item, bedroom.guest));
-}
-
-function itemOf(action: Action): Item {
-  if (action instanceof EquipAction) return action.equipment;
-  return (action as UseAction).item;
-}
-
-function actionOf(item: Item, bedroomId: string): Action {
-  return isUsable(item) ? new UseAction({ item, bedroom: bedroomId }) : new EquipAction({ equipment: item, bedroom: bedroomId });
-}
-
-/** What the game itself checks before installing or using an item. */
-function accepts(hotel: Hotel, action: Action): boolean {
-  const bedroom = hotel.bedroom(action.bedroomId);
-  if (action instanceof EquipAction) return hotel.inventory.has(action.equipment) && bedroom.guest !== null && bedroom.acceptsEquipmentAt(action.equipment, hotel.now);
-  return action instanceof UseAction && hotel.inventory.has(action.item) && bedroom.acceptsUseOf(action.item, hotel.now);
 }

@@ -1,5 +1,5 @@
 import { mayAttend } from "./attention.ts";
-import type { Bedroom } from "./bedroom.ts";
+import { EQUIPMENT_SLOTS, type Bedroom } from "./bedroom.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
@@ -15,7 +15,6 @@ import type { SearchOptions } from "./search-options.ts";
 /** Beyond this many plans to try, the proof is not even started: about 40 000 are tried a second, the budget is 2 s by default. */
 export const MAX_PROOF_PLANS = 50_000;
 
-const EQUIPMENT_SLOTS = 2;
 const GIFTS: readonly UsableItem[] = ["present", "bigPresent"];
 
 /**
@@ -48,7 +47,7 @@ export function plansToProve(hotel: Hotel, options: SearchOptions): number {
 
 /** How many offers a guest may receive in this bedroom, or in any when it is not known yet. */
 function offersBound(guest: Guest, bedroom: Bedroom | null, hotel: Hotel): number {
-  const equipment = countSubsetsUpTo(equipmentFor(guest, bedroom, hotel).length, EQUIPMENT_SLOTS - (bedroom?.equipment.length ?? 0));
+  const equipment = countSubsetsUpTo(equipmentFor(guest, bedroom, hotel).length, bedroom?.freeEquipmentSlots() ?? EQUIPMENT_SLOTS);
   const gifts = guest.bonus === 0 ? GIFTS.filter(gift => hotel.inventory.has(gift)).length : 0;
   return equipment * (1 + gifts);
 }
@@ -143,11 +142,12 @@ function receivingBedrooms(hotel: Hotel): string[] {
 function offersIn(bedroom: Bedroom, hotel: Hotel): Action[][] {
   const use = (item: UsableItem) => new UseAction({ item, bedroom: bedroom.id });
   const equipment = bedroom.guest ? equipmentFor(bedroom.guest, bedroom, hotel) : [];
-  const equipmentChoices: Action[][] = subsetsUpTo(equipment, EQUIPMENT_SLOTS - bedroom.equipment.length).map(set =>
+  const equipmentChoices: Action[][] = subsetsUpTo(equipment, bedroom.freeEquipmentSlots()).map(set =>
     set.map(kind => new EquipAction({ equipment: kind, bedroom: bedroom.id })),
   );
-  const giftChoices: Action[][] = [[], ...GIFTS.filter(gift => mayUse(gift, bedroom, hotel)).map(gift => [use(gift)])];
-  const kitChoices: Action[][] = mayUse("repairKit", bedroom, hotel) ? [[], [use("repairKit")]] : [[]];
+  const acceptedUses = (items: readonly UsableItem[]) => items.map(use).filter(action => action.isAcceptedIn(hotel));
+  const giftChoices: Action[][] = [[], ...acceptedUses(GIFTS).map(gift => [gift])];
+  const kitChoices: Action[][] = [[], ...acceptedUses(["repairKit"]).map(kit => [kit])];
   return everyCombination([equipmentChoices, giftChoices, kitChoices]).map(choices => choices.flat());
 }
 
@@ -156,10 +156,6 @@ function equipmentFor(guest: Guest, bedroom: Bedroom | null, hotel: Hotel): Equi
   return hotel.inventory
     .equipment()
     .filter(kind => canChangeAnythingWith(kind, guest) && (bedroom === null || bedroom.acceptsEquipmentAt(kind, hotel.now)));
-}
-
-function mayUse(item: UsableItem, bedroom: Bedroom, hotel: Hotel): boolean {
-  return hotel.inventory.has(item) && bedroom.acceptsUseOf(item, hotel.now);
 }
 
 function repairableBy(hotel: Hotel): Bedroom[] {

@@ -3,7 +3,7 @@ import { repairEndFor } from "./repair.ts";
 import type { Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
-import type { UsableItem } from "./item.ts";
+import { isUsable, type Item, type UsableItem } from "./item.ts";
 import { Damage } from "./values/damage.ts";
 
 const GIFT_BONUS = { present: 1, bigPresent: 2 } as const;
@@ -68,6 +68,16 @@ export class EquipAction {
     return hotel.withInventory(hotel.inventory.withoutOne(this.equipment)).withBedroom(equipped);
   }
 
+  /** The item it takes from the stock. */
+  get item(): Equipment {
+    return this.equipment;
+  }
+
+  /** The server's `equipRoom` checks. @spec equip.from-inventory */
+  isAcceptedIn(hotel: Hotel): boolean {
+    return hotel.inventory.has(this.equipment) && hotel.bedroom(this.bedroomId).acceptsEquipmentAt(this.equipment, hotel.now);
+  }
+
   describe(): string {
     return `equip ${this.equipment} ${this.bedroomId}`;
   }
@@ -91,9 +101,26 @@ export class UseAction {
     return hotel.withInventory(hotel.inventory.withoutOne(this.item)).withBedroom(used);
   }
 
+  /** The server's `useRoomItem` checks. */
+  isAcceptedIn(hotel: Hotel): boolean {
+    return hotel.inventory.has(this.item) && hotel.bedroom(this.bedroomId).acceptsUseOf(this.item, hotel.now);
+  }
+
   describe(): string {
     return `use ${this.item} ${this.bedroomId}`;
   }
+}
+
+/** An action that takes an item from the stock: equipment to install, or an item to use. */
+export type StockAction = EquipAction | UseAction;
+
+export function takesFromStock(action: Action): action is StockAction {
+  return action instanceof EquipAction || action instanceof UseAction;
+}
+
+/** The action that puts this item in this bedroom: used when usable, installed otherwise. */
+export function stockActionFor(item: Item, bedroomId: string): StockAction {
+  return isUsable(item) ? new UseAction({ item, bedroom: bedroomId }) : new EquipAction({ equipment: item, bedroom: bedroomId });
 }
 
 /** Take a lodged guest to another bedroom, free at that moment. */
