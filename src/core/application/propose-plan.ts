@@ -11,8 +11,11 @@ import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
 import type { PlanSearcher } from "./search-plan.ts";
 
-/** What the player allows the search: the options, and how long it may run (no limit when absent). */
-export type PlanSettings = SearchOptions & { budget?: Duration };
+/**
+ * Every setting the player chose for the plan: the search options, how long
+ * the search may run (no limit when absent), what a token is worth.
+ */
+export type PlanSettings = SearchOptions & { budget?: Duration; tokenRate?: number };
 
 export type ProposedPlan = {
   /** The latest snapshot on which the plan is valid. */
@@ -31,10 +34,8 @@ export type ProposedPlan = {
   parcelSearchFinished: boolean;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
-  /** The most moves the player allowed when the plan was worked out. */
-  moveCap: number;
-  /** How long the search could run when the plan was worked out; null without limit. */
-  budget: Duration | null;
+  /** The settings the plan was worked out with. */
+  settings: PlanSettings;
   /** By bedroom: what each attention of the plan adds on average. */
   attentionGains: ReadonlyMap<string, Money>;
 };
@@ -49,7 +50,7 @@ export async function proposePlan(
   previousPlan?: ProposedPlan,
   settings: PlanSettings = { moveCap: DEFAULT_MOVE_CAP },
 ): Promise<ProposedPlan> {
-  const { budget, ...options } = settings;
+  const { budget: _budget, tokenRate: _tokenRate, ...options } = settings;
   const hotel = await gateway.snapshot();
   if (previousPlan && isStillTheBestFor(hotel, previousPlan, settings)) return { ...previousPlan, basis: hotel, fromCache: true };
   const found = await searcher(hotel, options);
@@ -66,16 +67,20 @@ export async function proposePlan(
     bestParcel: found.bestParcel,
     parcelSearchFinished: found.parcelSearchFinished,
     parcelsWaiting: parcelsWaitingIn(hotel.after(found.actions)),
-    moveCap: options.moveCap,
-    budget: budget ?? null,
+    settings,
     attentionGains: attentionGainsIn(hotel, best),
   };
 }
 
-/** Nothing the plan depends on changed: neither the hotel, nor any setting of the search. */
+/** Nothing the plan depends on changed: neither the hotel, nor any setting. */
 function isStillTheBestFor(hotel: Hotel, plan: ProposedPlan, settings: PlanSettings): boolean {
-  const sameBudget = (plan.budget?.milliseconds ?? null) === (settings.budget?.milliseconds ?? null);
-  return sameBudget && plan.moveCap === settings.moveCap && hotel.planningFingerprint() === plan.basis.planningFingerprint();
+  return contentOf(settings) === contentOf(plan.settings) && hotel.planningFingerprint() === plan.basis.planningFingerprint();
+}
+
+/** The settings as text, whatever the order they were given in: two equal settings give the same text. */
+function contentOf(settings: PlanSettings): string {
+  const given = Object.entries(settings).filter(([, value]) => value !== undefined);
+  return JSON.stringify(given.toSorted(([first], [second]) => first.localeCompare(second)));
 }
 
 /**

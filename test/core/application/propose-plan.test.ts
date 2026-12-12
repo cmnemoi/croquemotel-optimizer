@@ -113,7 +113,7 @@ test("once the player changed the move cap, the plan is worked out again", async
   const second = await proposePlan(gateway, unlimited, first, { moveCap: 0 });
 
   assert.equal(second.fromCache, false);
-  assert.equal(second.moveCap, 0);
+  assert.equal(second.settings.moveCap, 0);
 });
 
 /** @spec panel.plan-cache @spec panel.settings */
@@ -128,4 +128,17 @@ test("once the player changed the search time, more or less, the plan is worked 
 
   assert.equal(first.optimality, "proven");
   assert.deepEqual([same.fromCache, longer.fromCache, shorter.fromCache], [true, false, false]);
+});
+
+/** @spec panel.plan-cache @spec panel.settings */
+test("once the player changed any setting, the token rate too, the plan is worked out again", async () => {
+  const hotel = aHotel([aBedroom("A", 0), aBedroom("B", 1)], [aGuest("Bob")]);
+  const gateway = new InMemoryHotelGateway(hotel);
+  const settings = { moveCap: 10, budget: Duration.ofSeconds(2), tokenRate: 3 };
+  const first = await proposePlan(gateway, unlimited, undefined, settings);
+
+  const same = await proposePlan(gateway, mustReuse, first, { tokenRate: 3, budget: Duration.ofSeconds(2), moveCap: 10 });
+  const dearer = await proposePlan(gateway, unlimited, same, { ...settings, tokenRate: 5 });
+
+  assert.deepEqual([same.fromCache, dearer.fromCache], [true, false]);
 });

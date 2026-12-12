@@ -636,9 +636,10 @@ rapporte à ses voisins.
   calculé : en millisecondes sous une seconde, en secondes au-delà.
 - `{#panel.plan-cache}` À la réouverture du panneau sur la même page, le
   dernier plan est réutilisé si l'état de l'hôtel utile au calcul est
-  identique et si aucun réglage de la recherche n'a changé (temps de
-  recherche, plafond de déplacements). Le panneau affiche « retrouvé dans
-  le cache ⚡ ».
+  identique et si aucun réglage du panneau n'a changé (valeur d'un jeton,
+  temps de calcul, déménagements au plus) : les réglages sont comparés en
+  entier, un réglage ajouté plus tard compris. Le panneau affiche
+  « retrouvé dans le cache ⚡ ».
   - B : un équipement acheté depuis le dernier plan → nouveau calcul.
   - B 🔥 : un temps de recherche changé → nouveau calcul, plus long ou plus
     court, le plan prouvé optimal ou non.
