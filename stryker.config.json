@@ -9,8 +9,6 @@
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "progress", "html", "dashboard"],
   "dashboard": { "project": "github.com/cmnemoi/croquemotel-optimizer", "reportType": "full" },
-  "incremental": true,
-  "incrementalFile": ".cache/stryker-incremental.json",
   "concurrency": 4,
   "tempDirName": ".cache/stryker-tmp",
   "ignorePatterns": [".cache"]

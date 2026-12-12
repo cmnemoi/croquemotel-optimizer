@@ -1,10 +1,8 @@
 # @spec ci.mutation @spec ci.badges
 name: Mutation
 
+# A campaign lasts about 1 h 30: on each push, the next push would cancel it.
 on:
-  push:
-    branches: [main]
-  # A push only replays the mutants it may have changed; the night replays them all.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -12,7 +10,6 @@ on:
 permissions:
   contents: read
 
-# The mutants of an older commit are not worth waiting for.
 concurrency:
   group: mutation
   cancel-in-progress: true
@@ -28,11 +25,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/cache@v4
-        with:
-          path: .cache/stryker-incremental.json
-          key: stryker-incremental-${{ github.sha }}-${{ github.run_id }}
-          restore-keys: stryker-incremental-
-      - run: npm run test:mutation -- --dashboard.version main ${{ github.event_name == 'schedule' && '--force' || '' }}
+      - run: npm run test:mutation -- --dashboard.version main
         env:
           STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}

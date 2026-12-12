@@ -89,19 +89,16 @@ test("the README shows the state of CI, of the release workflow, the coverage an
 });
 
 /** @spec ci.mutation */
-test("every push to main starts an incremental mutation campaign of its own, which a newer push cancels, a nightly one replays every mutant, and both send their report to the Stryker dashboard as main", () => {
+test("a full mutation campaign runs each night and on demand, never on a push, and sends its report to the Stryker dashboard as main", () => {
   const mutation = read(".github/workflows/mutation.yml");
   const stryker = JSON.parse(read("stryker.config.json"));
 
-  assert.match(mutation, /push:\s*\n\s*branches:\s*\[main\]/);
+  assert.match(mutation, /schedule:\s*\n\s*- cron: /, "a nightly campaign");
+  assert.match(mutation, /workflow_dispatch:/, "a campaign on demand");
+  assert.doesNotMatch(mutation, /push:/, "a campaign lasts longer than the time between two pushes");
   assert.doesNotMatch(mutation, /pull_request/, "a pull request has no access to the dashboard's key");
-  assert.match(mutation, /concurrency:\s*\n\s*group: mutation\s*\n\s*cancel-in-progress: true/);
   assert.ok(mutation.includes("run: npm run test:mutation -- --dashboard.version main"));
-  assert.equal(stryker.incremental, true, "a push only replays the mutants it may have changed");
-  assert.equal(stryker.incrementalFile, ".cache/stryker-incremental.json");
-  assert.match(mutation, /uses: actions\/cache@v4\s*\n\s*with:\s*\n\s*path: \.cache\/stryker-incremental\.json/, "the previous campaign's results are kept between runs");
-  assert.match(mutation, /schedule:\s*\n\s*- cron: /, "a nightly campaign replays every mutant");
-  assert.ok(mutation.includes("${{ github.event_name == 'schedule' && '--force' || '' }}"));
+  assert.equal(stryker.incremental, undefined, "every campaign replays every mutant");
   assert.ok(mutation.includes("STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}"));
   assert.ok(stryker.reporters.includes("dashboard"));
   assert.deepEqual(stryker.dashboard, { project: "github.com/cmnemoi/croquemotel-optimizer", reportType: "full" });
