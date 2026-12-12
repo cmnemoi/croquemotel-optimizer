@@ -85,6 +85,8 @@ export class CroquemotelGateway implements HotelGateway {
   readonly #http: Http;
   readonly #guestNames = new Map<string, string>();
   readonly #roomNumbers = new Map<string, number>();
+  /** Staff waiting in the hall at the last read; each is sent once. */
+  #idleStaffIds: number[] = [];
 
   constructor(http: Http) {
     this.#http = http;
@@ -98,6 +100,7 @@ export class CroquemotelGateway implements HotelGateway {
    * @spec snapshot.from-api
    * @spec snapshot.server-time
    * @spec snapshot.research-bonuses
+   * @spec snapshot.staff
    * @spec read.fail-loudly
    */
   async snapshotWithServerFigures(): Promise<{ hotel: Hotel; figures: ServerFigures[] }> {
@@ -105,8 +108,13 @@ export class CroquemotelGateway implements HotelGateway {
     const research = (await this.#read("/api/research/bonuses")) as GameResearch;
     const clock = new ServerClock(game.gameTime);
     const staffedRoomIds = new Set((game.staffs ?? []).flatMap(staff => (staff.room ? [staff.room.id] : [])));
+    const idleStaffIds = (game.staffs ?? []).filter(staff => !staff.room).map(staff => staff.id);
+    this.#idleStaffIds = idleStaffIds;
+    const attentions = new Map(
+      (game.staffs ?? []).flatMap(staff => (staff.room && staff.job === "attend" && typeof staff.jobEndHours === "number" ? [[staff.room.id, GameHour.of(staff.jobEndHours)] as const] : [])),
+    );
     const bedrooms = game.floors.flatMap(floor =>
-      floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staffedRoomIds)),
+      floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staffedRoomIds, attentions)),
     );
     const hotel = new Hotel({
       now: clock.now(),
@@ -121,7 +129,11 @@ export class CroquemotelGateway implements HotelGateway {
         fireMastery: research.spec_fire ?? 0,
         itemDrop: research.item_drop ?? 0,
         adaptability: research.adaptability ?? 0,
+        attendCost: research.attend_cost ?? 0,
+        attendChance: research.attend_chance ?? 0,
+        attendDuration: research.attend_duration ?? 0,
       }),
+      idleStaff: idleStaffIds.length,
       bedrooms,
       waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
       inventory: inventoryFrom(game.items ?? {}),
@@ -159,7 +171,7 @@ export class CroquemotelGateway implements HotelGateway {
     return number;
   }
 
-  /** @spec apply.sequential @spec apply.stop-on-failure */
+  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend */
   async execute(action: Action): Promise<void> {
     const roomId = Number(action.bedroomId);
     if (action.kind === "collect") return this.#send("POST", "/api/lost-objects/collect", { roomId });
@@ -168,6 +180,11 @@ export class CroquemotelGateway implements HotelGateway {
     }
     if (action.kind === "use") return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
     if (action.kind === "move") return this.#send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
+    if (action.kind === "attend") {
+      const staffId = this.#idleStaffIds.shift();
+      if (staffId === undefined) throw new Error("Aucun larbin libre");
+      return this.#send("POST", "/api/staff/assign", { staffId, roomId });
+    }
     return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
   }
 
@@ -201,8 +218,10 @@ class ServerClock {
   }
 }
 
-function bedroomFrom(room: GameRoom, floor: number, clock: ServerClock, staffedRoomIds: ReadonlySet<number>): Bedroom {
-  const guest = room.guest ? guestFrom(room.guest, Stay.lodgedUntil(departureOf(room.guest, room, clock))) : null;
+function bedroomFrom(room: GameRoom, floor: number, clock: ServerClock, staffedRoomIds: ReadonlySet<number>, attentions: ReadonlyMap<number, GameHour>): Bedroom {
+  const lodged = room.guest ? guestFrom(room.guest, Stay.lodgedUntil(departureOf(room.guest, room, clock))) : null;
+  const attentionEnd = attentions.get(room.id);
+  const guest = lodged && attentionEnd ? lodged.withAttentionUntil(attentionEnd) : lodged;
   return new Bedroom({
     id: String(room.id),
     floor,

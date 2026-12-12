@@ -57,6 +57,14 @@ export class HotelDsl {
     this.#driver.declareStock(item, count);
   }
 
+  hasIdleStaff(count = 1): void {
+    this.#driver.declareIdleStaff(count);
+  }
+
+  async thenStaffAttendsTo(rooms: string[]): Promise<void> {
+    assert.deepEqual((await this.#driver.attendedRooms()).sort(), [...rooms].sort(), "bedrooms where a staff member gives attentions");
+  }
+
   hasLodgedGuest(alias: string, guest: Pick<GuestDeclaration, "room"> & Partial<GuestDeclaration>): void {
     this.#driver.declareLodgedGuest(alias, { ...ORDINARY_GUEST, leavesAfterNights: 1, ...guest });
   }

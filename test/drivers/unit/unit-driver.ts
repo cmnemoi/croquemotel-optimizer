@@ -44,6 +44,7 @@ export class UnitDriver implements HotelDriver {
   #now = NOON.day * HOURS_PER_DAY + NOON.hour;
   #level = 1;
   #research: ResearchLevels = NO_RESEARCH;
+  #idleStaff = 0;
   #game: InMemoryHotelGateway | null = null;
   #lastPlan: ProposedPlan | null = null;
   #valuation = ItemValuation.DEFAULT;
@@ -75,6 +76,10 @@ export class UnitDriver implements HotelDriver {
       forgottenItem: bedroom.forgottenItem,
       hasStaff: bedroom.staffInside,
     }));
+  }
+
+  declareIdleStaff(count: number): void {
+    this.#idleStaff = count;
   }
 
   declareStock(item: Item, count: number): void {
@@ -112,6 +117,11 @@ export class UnitDriver implements HotelDriver {
   async roomOf(guestAlias: string): Promise<string | null> {
     const hotel = await this.#gateway().snapshot();
     return hotel.bedrooms.find(bedroom => bedroom.guest?.id === guestAlias)?.id ?? null;
+  }
+
+  async attendedRooms(): Promise<string[]> {
+    const hotel = await this.#gateway().snapshot();
+    return hotel.bedrooms.filter(bedroom => bedroom.guest?.attentionEndsAt).map(bedroom => bedroom.id);
   }
 
   async roomShownByGameOf(): Promise<string | null> {
@@ -184,6 +194,7 @@ export class UnitDriver implements HotelDriver {
       bedrooms: [...this.#bedrooms.values()],
       waitingGuests: [...this.#waitingGuests],
       inventory: Inventory.of(this.#stock),
+      idleStaff: this.#idleStaff,
     });
   }
 }
@@ -214,6 +225,7 @@ function plannedAction(action: Action): PlannedAction {
   if (action.kind === "equip") return { kind: "equip", equipment: action.equipment, room: action.bedroomId };
   if (action.kind === "use") return { kind: "use", item: action.item, room: action.bedroomId };
   if (action.kind === "move") return { kind: "move", guest: action.guestId, room: action.bedroomId };
+  if (action.kind === "attend") return { kind: "attend", room: action.bedroomId };
   return { kind: "assign", guest: action.guestId, room: action.bedroomId };
 }
 

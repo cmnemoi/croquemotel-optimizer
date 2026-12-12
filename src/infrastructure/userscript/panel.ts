@@ -8,6 +8,7 @@ import {
   applyLabel,
   departureCostsLabel,
   equipLabel,
+  attendLabel,
   moveLabel,
   NO_PARCEL_LABEL,
   PARCEL_OUT_OF_TIME_LABEL,
@@ -216,6 +217,13 @@ function describe(action: Action, plan: ProposedPlan, services: PanelServices): 
       fromRoomNumber: services.roomNumber(before.bedroomOf(action.guestId).id),
       roomNumber: services.roomNumber(action.bedroomId),
       satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
+    });
+  }
+  if (action.kind === "attend") {
+    return attendLabel({
+      guestName: services.guestName(plan.basis.after(plan.actions).bedroom(action.bedroomId).guest!.id),
+      roomNumber: services.roomNumber(action.bedroomId),
+      averageGain: plan.attentionGains.get(action.bedroomId)!.amount,
     });
   }
   return placementLabel({

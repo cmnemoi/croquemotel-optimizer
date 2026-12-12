@@ -1,3 +1,4 @@
+import { attentionEndFor } from "./attention.ts";
 import type { Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
@@ -135,4 +136,31 @@ export class MoveAction {
   }
 }
 
-export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction;
+/** Send a staff member from the hall to attend to the guest of a bedroom. */
+export class AttendAction {
+  readonly kind = "attend";
+  readonly bedroomId: string;
+
+  constructor(bedroomId: string) {
+    this.bedroomId = bedroomId;
+  }
+
+  /**
+   * The server's `assign` to an occupied bedroom: the staff member stays
+   * until the attentions end, and follows the guest if they move.
+   *
+   * @spec plan.ordered
+   * @spec attend.expected-value
+   */
+  appliedTo(hotel: Hotel): Hotel {
+    const bedroom = hotel.bedroom(this.bedroomId);
+    const attended = bedroom.guest!.withAttentionUntil(attentionEndFor(bedroom.guest!, hotel));
+    return hotel.withIdleStaff(hotel.idleStaff - 1).withBedroom(bedroom.withGuest(attended).withStaff(true));
+  }
+
+  describe(): string {
+    return `attend ${this.bedroomId}`;
+  }
+}
+
+export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction;

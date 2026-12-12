@@ -1,7 +1,8 @@
 import { departureCostOf, isBeginnerHotel, repairCostOf, wardrobeGainOf } from "./departure.ts";
 import type { Hotel } from "./hotel.ts";
-import { EquipAction, UseAction, type Action } from "./plan.ts";
-import { StaysEvaluation } from "./stays.ts";
+import { attentionChance, attentionCost } from "./attention.ts";
+import { AttendAction, EquipAction, UseAction, type Action } from "./plan.ts";
+import { StaysEvaluation, type Departure } from "./stays.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
 
@@ -119,8 +120,9 @@ export class Outcome {
     return this.#stays.hotel;
   }
 
-  /** @spec equip.cost @spec item.repair-kit */
+  /** @spec equip.cost @spec item.repair-kit @spec attend.expected-value */
   static #broughtBy(action: Action, start: Hotel, after: Hotel): number {
+    if (action instanceof AttendAction) return -attentionCost(after.research).amount;
     if (action instanceof EquipAction) return -after.valuation.valueOf(action.equipment).amount;
     if (!(action instanceof UseAction)) return 0;
     const usedUp = after.valuation.valueOf(action.item).amount;
@@ -157,17 +159,29 @@ export class Outcome {
     return { lines, ...totals, fromActions };
   }
 
+  /**
+   * For a guest being attended to, the average of the stay with and without
+   * the +1, weighted by the chance the attentions succeed.
+   *
+   * @spec attend.expected-value
+   */
   static #lineOf(bedroomId: string, start: Hotel, stays: StaysEvaluation): Line {
     const after = stays.hotel;
-    const { revenue, satisfactionNow, departure } = stays.stayIn(bedroomId);
+    const stay = stays.stayIn(bedroomId);
     const before = start.bedroom(bedroomId).equipment;
     const installedByPlan = after.bedroom(bedroomId).equipment.filter(equipment => !before.includes(equipment));
-    return {
+    const amountsOf = ({ revenue, departure }: { revenue: Money; departure: Departure }) => ({
       revenue: revenue.amount,
       departureCost: departureCostOf(departure, after, installedByPlan).amount,
       expectedItems: wardrobeGainOf(departure, after).amount,
-      atTen: satisfactionNow.isHighest(),
-    };
+    });
+    const without = amountsOf(stay);
+    const atTen = stay.satisfactionNow.isHighest();
+    if (!stay.attended) return { ...without, atTen };
+    const chance = attentionChance(after.research);
+    const attended = amountsOf(stay.attended);
+    const weighted = (key: keyof typeof without) => (1 - chance) * without[key] + chance * attended[key];
+    return { revenue: weighted("revenue"), departureCost: weighted("departureCost"), expectedItems: weighted("expectedItems"), atTen };
   }
 
   /**

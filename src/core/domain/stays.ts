@@ -1,3 +1,4 @@
+import { ATTENTION_BONUS } from "./attention.ts";
 import type { Bedroom } from "./bedroom.ts";
 import { explosionOf, isSaturatedBomb } from "./departure.ts";
 import type { Equipment } from "./equipment.ts";
@@ -37,6 +38,8 @@ type GuestStay = {
   plannedMidnights: number;
   revenue: Money;
   departure: Departure;
+  /** The same stay if the attentions under way succeed: +1 from the first payment after they end. */
+  attended?: GuestStay;
 };
 
 /** A Hysteric, and what she would feel with nobody screaming, at each midnight from now. */
@@ -97,7 +100,7 @@ export class StaysEvaluation {
   }
 
   /** The stay of the guest lodged in this bedroom. */
-  stayIn(bedroomId: string): { revenue: Money; satisfactionNow: Satisfaction; departure: Departure } {
+  stayIn(bedroomId: string): { revenue: Money; satisfactionNow: Satisfaction; departure: Departure; attended?: { revenue: Money; departure: Departure } } {
     const stay = this.#stays.get(bedroomId);
     if (!stay) throw new Error(`Nobody stays in ${bedroomId}`);
     return stay;
@@ -206,7 +209,22 @@ class NightNeighbourhood {
     return calm;
   }
 
+  /**
+   * The stay, and for a guest being attended to, the stay should the
+   * attentions succeed. The Hysterics' screams ignore that uncertain +1.
+   *
+   * @spec attend.expected-value
+   * @spec attend.ongoing
+   */
   stayOf(bedroom: Bedroom, screams: Screams): GuestStay {
+    const stay = this.#stayOf(bedroom, screams, null);
+    const end = bedroom.guest!.attentionEndsAt;
+    if (!end) return stay;
+    return { ...stay, attended: this.#stayOf(bedroom, screams, this.#hotel.now.midnightsUntil(end) + 1) };
+  }
+
+  /** `attendedFrom`: the first midnight whose payment the +1 of the attentions reaches; past the last one, the departure's. */
+  #stayOf(bedroom: Bedroom, screams: Screams, attendedFrom: number | null): GuestStay {
     const guest = bedroom.guest!;
     const research = this.#hotel.research;
     const heardAt = (midnight: number) => screamsHeardBy(guest.id, screams[Math.min(midnight, screams.length - 1)]!);
@@ -221,6 +239,7 @@ class NightNeighbourhood {
     for (let midnight = 1; midnight <= plannedMidnights; midnight++) {
       const played = withNightItemsPlayed(own);
       own = played.bedroom;
+      if (midnight === attendedFrom) own = own.withGuest(own.guest!.withExtraBonus(ATTENTION_BONUS));
       lostAtNight.push(...played.lost);
       satisfaction = satisfactionAmong(own, this.#neighboursAt(bedroom, midnight), this.#hotel, heardAt(midnight));
       revenue = revenue.plus(paymentOf(own.guest!, own, satisfaction, research));
@@ -228,6 +247,10 @@ class NightNeighbourhood {
         explodes = true;
         break;
       }
+    }
+    if (!explodes && attendedFrom !== null && attendedFrom > plannedMidnights) {
+      own = own.withGuest(own.guest!.withExtraBonus(ATTENTION_BONUS));
+      satisfaction = satisfactionAmong(own, this.#neighboursAt(bedroom, plannedMidnights), this.#hotel, heardAt(plannedMidnights));
     }
     if (!explodes) revenue = revenue.plus(paymentOf(own.guest!, own, satisfaction, research));
     return { guestId: guest.id, satisfactionNow, plannedMidnights, revenue, departure: { bedroom: own, satisfaction, explodes, lostAtNight } };

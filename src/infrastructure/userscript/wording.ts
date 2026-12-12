@@ -67,6 +67,11 @@ export function moveLabel(move: { guestName: string; fromRoomNumber: number; roo
   return `Déménager ${move.guestName} de la chambre ${move.fromRoomNumber} en chambre ${move.roomNumber} (satisfaction ${move.satisfaction}/10)`;
 }
 
+/** @spec panel.attend-label */
+export function attendLabel(attention: { guestName: string; roomNumber: number; averageGain: number }): string {
+  return `Petites attentions pour ${attention.guestName}, chambre ${attention.roomNumber} (+${Math.round(attention.averageGain)} C€ en moyenne)`;
+}
+
 /** The names the game shows: `ITEM_NAMES` of the remake. */
 export const EQUIPMENT_NAMES: Readonly<Record<Equipment, string>> = {
   radiator: "Radiateur surpuissant",

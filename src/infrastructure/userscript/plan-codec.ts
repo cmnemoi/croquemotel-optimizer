@@ -2,7 +2,7 @@ import type { FoundPlan } from "../../core/application/propose-plan.ts";
 import type { Equipment } from "../../core/domain/equipment.ts";
 import type { UsableItem } from "../../core/domain/item.ts";
 import type { ParcelSuggestion } from "../../core/domain/parcel.ts";
-import { AssignAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "../../core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "../../core/domain/plan.ts";
 import type { Optimality } from "../../core/domain/search.ts";
 import { Money } from "../../core/domain/values/money.ts";
 
@@ -10,7 +10,8 @@ type ActionData =
   | { kind: "collect"; bedroom: string }
   | { kind: "assign" | "move"; guest: string; bedroom: string }
   | { kind: "equip"; equipment: Equipment; bedroom: string }
-  | { kind: "use"; item: UsableItem; bedroom: string };
+  | { kind: "use"; item: UsableItem; bedroom: string }
+  | { kind: "attend"; bedroom: string };
 
 /** A found plan as plain data, the only kind a Web Worker can send. */
 export type FoundPlanData = {
@@ -49,6 +50,8 @@ function encodeAction(action: Action): ActionData {
       return { kind: "equip", equipment: action.equipment, bedroom: action.bedroomId };
     case "use":
       return { kind: "use", item: action.item, bedroom: action.bedroomId };
+    case "attend":
+      return { kind: "attend", bedroom: action.bedroomId };
   }
 }
 
@@ -64,5 +67,7 @@ function decodeAction(data: ActionData): Action {
       return new EquipAction({ equipment: data.equipment, bedroom: data.bedroom });
     case "use":
       return new UseAction({ item: data.item, bedroom: data.bedroom });
+    case "attend":
+      return new AttendAction(data.bedroom);
   }
 }

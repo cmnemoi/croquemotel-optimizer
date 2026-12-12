@@ -4,6 +4,7 @@ import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import {
   applyLabel,
+  attendLabel,
   departureCostsLabel,
   equipLabel,
   PARCEL_OUT_OF_TIME_LABEL,
@@ -154,4 +155,12 @@ test("a gift names the item as the game does, and the guest who receives it", ()
 /** @spec panel.use-label */
 test("a repair in an empty bedroom names no guest", () => {
   assert.equal(useLabel({ item: "repairKit", roomNumber: 102, guest: null }), "Utiliser Vitaclou en chambre 102");
+});
+
+/** @spec panel.attend-label */
+test("an attention names the guest, the bedroom and the average gain, rounded", () => {
+  assert.equal(
+    attendLabel({ guestName: "Alice", roomNumber: 101, averageGain: 4.4 }),
+    "Petites attentions pour Alice, chambre 101 (+4 C€ en moyenne)",
+  );
 });

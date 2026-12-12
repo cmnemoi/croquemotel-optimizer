@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
-import { AssignAction, CollectAction, EquipAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, EquipAction } from "../../../src/core/domain/plan.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import { FakeGameServer } from "./fake-game-server.ts";
 
@@ -142,13 +142,13 @@ test("dates are converted with the server's clock, whatever the browser's clock 
 
 /** @spec snapshot.research-bonuses */
 test("research bonuses are read, and a talent never bought counts as 0", async () => {
-  const research = { satisfaction_bonus: 1, spec_aqua: 2, adaptability: 1, repair_cost: 3, damage_resist: 1, spec_fire: 2, item_drop: 2 };
+  const research = { satisfaction_bonus: 1, spec_aqua: 2, adaptability: 1, repair_cost: 3, damage_resist: 1, spec_fire: 2, item_drop: 2, attend_chance: 3, attend_duration: 1 };
 
   const snapshot = await new CroquemotelGateway(serverWith(gameHotel(), research).http).snapshot();
 
   assert.deepEqual(
     { ...snapshot.research },
-    { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0, repairCost: 3, damageResistance: 1, fireMastery: 2, itemDrop: 2, adaptability: 1 },
+    { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0, repairCost: 3, damageResistance: 1, fireMastery: 2, itemDrop: 2, adaptability: 1, attendCost: 0, attendChance: 3, attendDuration: 1 },
   );
 });
 
@@ -234,6 +234,43 @@ test("placing a guest and collecting an item use the game's own requests", async
     { method: "POST", path: "/api/lost-objects/collect", body: { roomId: 12 } },
     { method: "POST", path: "/api/guest/assign", body: { guestId: 2, roomId: 12 } },
   ]);
+});
+
+/** @spec snapshot.staff */
+test("idle staff are counted, and a staff member attending a guest marks the end of the attentions", async () => {
+  const end = NOW_HOURS + 3;
+  const rooms = [
+    gameBedroom(10, { serviceEndAt: new Date(SERVER_TIME + 100 * HOUR_MS).toISOString(), guest: gameGuest(1, { stayDays: 5 }) }),
+    gameBedroom(11, { position: 1, serviceEndAt: new Date(SERVER_TIME + 100 * HOUR_MS).toISOString(), guest: gameGuest(2, { stayDays: 5 }) }),
+  ];
+  const staffs = [
+    { id: 7, job: null, jobEndHours: null, room: null },
+    { id: 8, job: null, jobEndHours: null, room: null },
+    { id: 9, job: "attend", jobEndHours: end, room: { id: 11 } },
+  ];
+
+  const snapshot = await new CroquemotelGateway(serverWith(gameHotel({ rooms, staffs })).http).snapshot();
+
+  assert.equal(snapshot.idleStaff, 2);
+  assert.equal(snapshot.bedroom("10").guest?.attentionEndsAt ?? null, null);
+  assert.equal(snapshot.bedroom("11").guest?.attentionEndsAt?.hours, end);
+  assert.equal(snapshot.bedroom("11").hasStaff, true);
+});
+
+/** @spec apply.attend */
+test("sending a staff member uses the game's own request with an idle staff member", async () => {
+  const rooms = [gameBedroom(10, { serviceEndAt: new Date(SERVER_TIME + 100 * HOUR_MS).toISOString(), guest: gameGuest(1, { stayDays: 5 }) })];
+  const staffs = [
+    { id: 9, job: "attend", jobEndHours: NOW_HOURS + 1, room: { id: 12 } },
+    { id: 7, job: null, jobEndHours: null, room: null },
+  ];
+  const server = serverWith(gameHotel({ rooms, staffs })).replies("POST", "/api/staff/assign", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+
+  await gateway.snapshot();
+  await gateway.execute(new AttendAction("10"));
+
+  assert.deepEqual(server.requests.at(-1), { method: "POST", path: "/api/staff/assign", body: { staffId: 7, roomId: 10 } });
 });
 
 /** @spec apply.stop-on-failure */

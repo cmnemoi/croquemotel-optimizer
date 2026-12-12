@@ -481,13 +481,62 @@ qui ont moins de temps : l'ancien glouton débordait du budget (1,73 à
   table ; elle reste pour les cadeaux, les kits et les effets entre
   chambres.
 
+## Lot 10 — Petites attentions ✅
+
+**But.** Un larbin libre dans le hall ne rapporte rien. Envoyé chez un
+client, il coûte 10 C€ et réussit 4 fois sur 10 : +1 de satisfaction pour
+le reste du séjour. Le plan dit chez qui l'envoyer, en valeur moyenne.
+
+**IDs.** `attend.expected-value`, `attend.too-late`, `attend.idle-staff`,
+`attend.best-expected`, `attend.ongoing`, `snapshot.staff`, `apply.attend`,
+`panel.attend-label`, `plan.ordered` et `search.equipment-not-guaranteed`
+(étendus), `snapshot.research-bonuses` (trois talents).
+
+**Étapes.**
+1. Spec, plan, scénarios rouges.
+2. Domaine : les talents d'attention, les larbins libres de l'hôtel, l'heure
+   de fin d'une attention portée par le client (elle le suit s'il
+   déménage), l'action `attend`. Le séjour d'un client attendu est calculé
+   deux fois, sans et avec le +1 à partir des paiements qui suivent la fin ;
+   sa ligne mélange les deux selon la chance, et l'action coûte son prix.
+3. Recherche : après les poses, la valeur moyenne de chaque attention
+   possible, chacune seule ; les n meilleures si elles rapportent.
+4. Photo (larbins libres, attentions en cours, talents), envoi par
+   `/api/staff/assign`, driver en mémoire et bac à sable e2e.
+5. Panneau : « Petites attentions pour Alice, chambre 101 (+4 C€ en
+   moyenne) ».
+
+**Fini quand** les scénarios passent sur les deux drivers et que le plus
+gros hôtel, avec des larbins libres, tient dans le budget.
+
+**Mesures.**
+- Le plus gros hôtel avec 10 larbins libres tient dans le budget : 1,9 s
+  de calcul pour 2 s.
+- Une attention coûte 10 C€ et ne rapporte qu'en moyenne (4 chances sur
+  10). Elle n'est rentable que sur un séjour long, à satisfaction moyenne
+  ou haute sans être au plafond :
+
+  | Séjour | Bonus | Gain moyen |
+  |---|---|---|
+  | 1 nuit | 6 | −2 C€ |
+  | 3 nuits | 6 | +6 C€ |
+  | 5 nuits | 6 | +14 C€ |
+  | 5 nuits | 3 | +2 C€ |
+  | n'importe lequel | 9 | −10 C€ |
+
+- Sur l'hôtel réel de la fixture, les 4 clients éligibles partent dans
+  2 nuits au plus : aucune attention n'est proposée (gains de −10 à
+  −7,6 C€).
+- Sur l'hôtel maximal généré, tous les clients sont à satisfaction 0
+  (bornée), où le +1 ne change rien : aucune attention non plus.
+- Un larbin libre empêche toujours de dire « optimal », comme un stock
+  non vide.
+
 ## Lots suivants — à spécifier
 
 Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
 ZOMBIES, avant tout code.
 
-- **Lot 10 — Petites attentions.** Quel larbin chez quel client, en valeur
-  moyenne.
 - **Lot 11 — Réparations par les larbins.** Quelles chambres réparer avant
   d'y placer un client.
 

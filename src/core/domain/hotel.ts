@@ -4,6 +4,7 @@ import type { Inventory } from "./inventory.ts";
 import { ItemValuation } from "./item.ts";
 import type { ResearchBonuses } from "./research.ts";
 import { GameHour } from "./values/game-hour.ts";
+import { Integer } from "./values/number-sets.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
 
 export type HotelState = {
@@ -16,6 +17,8 @@ export type HotelState = {
   inventory: Inventory;
   /** The player's rate for a token: what the items are worth. */
   valuation?: ItemValuation;
+  /** Staff members waiting in the hall, free to be sent anywhere. */
+  idleStaff?: number;
 };
 
 /** The hotel at one instant: the aggregate every rule reads. Changing it gives a new hotel. */
@@ -27,6 +30,7 @@ export class Hotel {
   readonly waitingGuests: readonly Guest[];
   readonly inventory: Inventory;
   readonly valuation: ItemValuation;
+  readonly idleStaff: number;
   /** Built on first use, and shared with the hotels derived from this one that keep every bedroom in its place. */
   #layout: Layout | null = null;
   #occupiedBedrooms: readonly Bedroom[] | null = null;
@@ -39,6 +43,7 @@ export class Hotel {
     this.waitingGuests = state.waitingGuests;
     this.inventory = state.inventory;
     this.valuation = state.valuation ?? ItemValuation.DEFAULT;
+    this.idleStaff = Integer.from(0).require(state.idleStaff ?? 0, "A count of idle staff");
   }
 
   bedroom(bedroomId: string): Bedroom {
@@ -114,6 +119,10 @@ export class Hotel {
 
   withInventory(inventory: Inventory): Hotel {
     return this.#with({ inventory });
+  }
+
+  withIdleStaff(idleStaff: number): Hotel {
+    return this.#with({ idleStaff });
   }
 
   withValuation(valuation: ItemValuation): Hotel {

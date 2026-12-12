@@ -34,6 +34,8 @@ export type GuestTraits = {
   /** Troubles already suffered: sacrifices seen, unhappy events. */
   troubles: number;
   movePenalty: number;
+  /** When the attentions a staff member is giving them end, if one is. */
+  attentionEndsAt?: GameHour | null;
 };
 
 const COUNTS = Integer.from(0);
@@ -51,6 +53,7 @@ export class Guest {
   readonly bonus: number;
   readonly troubles: number;
   readonly movePenalty: number;
+  readonly attentionEndsAt: GameHour | null;
 
   /** @spec snapshot.whole-counts */
   constructor(traits: GuestTraits) {
@@ -65,11 +68,17 @@ export class Guest {
     this.bonus = COUNTS.require(traits.bonus, "A bonus");
     this.troubles = COUNTS.require(traits.troubles, "A count of troubles");
     this.movePenalty = MOVE_PENALTIES.require(traits.movePenalty, "A move penalty");
+    this.attentionEndsAt = traits.attentionEndsAt ?? null;
   }
 
   /** The same guest after receiving more satisfaction: a gift, a night on a Matelalala. */
   withExtraBonus(points: number): Guest {
     return new Guest({ ...this, bonus: this.bonus + points });
+  }
+
+  /** The same guest, attended to by a staff member until then. */
+  withAttentionUntil(end: GameHour): Guest {
+    return new Guest({ ...this, attentionEndsAt: end });
   }
 
   /** The same guest after a move: the discontent is set, not added. */

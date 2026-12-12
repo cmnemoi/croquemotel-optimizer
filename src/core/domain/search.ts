@@ -3,6 +3,7 @@ import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { AssignAction, CollectAction, MoveAction, type Action } from "./plan.ts";
+import { withAttentions } from "./attention-choice.ts";
 import { withInstallations } from "./installation.ts";
 import { actionsReaching, type Settlement } from "./reaching.ts";
 import { tabuSearch } from "./tabu-search.ts";
@@ -10,7 +11,7 @@ import { tabuSearch } from "./tabu-search.ts";
 /** `move.cap`: the default ceiling on moves in one plan. */
 export const DEFAULT_MOVE_CAP = 10;
 
-/** Proven: every disposition was tried and nothing was left to install; otherwise the best plan found. */
+/** Proven: every disposition was tried, with nothing to install and no staff to send; otherwise the best plan found. */
 export type Optimality = "proven" | "best-found";
 
 export type SearchResult = { best: Outcome; optimality: Optimality };
@@ -43,6 +44,7 @@ export const MAX_DISPOSITIONS = 50_000;
  * @spec search.deterministic
  * @spec search.equipment-not-guaranteed
  * @spec search.budget
+ * @spec attend.best-expected
  * @spec objective.never-worse
  * @spec collect.always
  * @spec assign.from-queue
@@ -53,7 +55,8 @@ export function searchBestPlan(hotel: Hotel, hasSpent: HasSpent, options: Search
   const start = hotel.after(collects);
   const placementShare = start.inventory.isEmpty() ? 1 : PLACEMENT_SHARE;
   const isOutOfTime = () => hasSpent(placementShare);
-  const installed = (placed: Outcome) => withInstallations(hotel, placed, () => hasSpent());
+  const installed = (placed: Outcome) => withAttentions(hotel, withInstallations(hotel, placed, () => hasSpent()));
+  const mayBeProven = start.inventory.isEmpty() && start.idleStaff === 0;
   const freeBedrooms = start.freeBedrooms();
   const collected = Outcome.of(hotel, collects);
   const greedy = greedyPlacements(start, [...start.waitingGuests], freeBedrooms).reduce((outcome, placement) => outcome.then(placement), collected);
@@ -68,7 +71,7 @@ export function searchBestPlan(hotel: Hotel, hasSpent: HasSpent, options: Search
   }
   if (dispositionsOf(start.waitingGuests.length, freeBedrooms.length, movable.length) <= (options.maxDispositions ?? MAX_DISPOSITIONS)) {
     const tried = everyDisposition({ ...search, seed: best }, isOutOfTime);
-    if (tried.finished) return { best: installed(tried.best), optimality: start.inventory.isEmpty() ? "proven" : "best-found" };
+    if (tried.finished) return { best: installed(tried.best), optimality: mayBeProven ? "proven" : "best-found" };
   }
   return { best: installed(best), optimality: "best-found" };
 }

@@ -36,11 +36,11 @@ export type GameRoom = {
 export type GameHotel = {
   level: number;
   gameTime: { totalHours: number; serverTime: number; hourMs: number };
-  staffs?: Array<{ room?: { id: number } | null }>;
+  staffs?: Array<{ id: number; job?: string | null; jobEndHours?: number | null; room?: { id: number } | null }>;
   waitingList?: GameGuest[];
   /** Copies in stock, by item name; only the owner sees it. */
   items?: Record<string, number>;
   floors: Array<{ level: number; rooms: GameRoom[] }>;
 };
 
-export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop" | "adaptability", number>>;
+export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop" | "adaptability" | "attend_cost" | "attend_chance" | "attend_duration", number>>;

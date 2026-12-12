@@ -27,6 +27,8 @@ export type ProposedPlan = {
   parcelsWaiting: number;
   /** The most moves the player allowed when the plan was worked out. */
   moveCap: number;
+  /** By bedroom: what each attention of the plan adds on average. */
+  attentionGains: ReadonlyMap<string, Money>;
 };
 
 /**
@@ -94,5 +96,20 @@ export async function proposePlan(
     parcelSearchFinished: found.parcelSearchFinished,
     parcelsWaiting: parcelsWaitingIn(hotel.after(found.actions)),
     moveCap: options.moveCap,
+    attentionGains: attentionGainsIn(hotel, best),
   };
+}
+
+/**
+ * What each attention adds to the plan on average: the plan's value with it,
+ * less the value of the same plan without it.
+ *
+ * @spec panel.attend-label
+ */
+function attentionGainsIn(hotel: Hotel, plan: Outcome): ReadonlyMap<string, Money> {
+  return new Map(
+    plan.actions
+      .filter(action => action.kind === "attend")
+      .map(attention => [attention.bedroomId, plan.value.minus(Outcome.of(hotel, plan.actions.filter(action => action !== attention)).value)]),
+  );
 }

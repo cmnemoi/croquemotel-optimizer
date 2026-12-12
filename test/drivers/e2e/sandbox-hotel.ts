@@ -39,6 +39,7 @@ export class SandboxHotel {
   #level = 1;
   readonly #stock: Record<string, number> = {};
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
+  #idleStaff = 0;
   #nextId = 1000;
   #written = false;
   readonly #sandbox: Sandbox;
@@ -69,6 +70,15 @@ export class SandboxHotel {
 
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void {
     this.#declared.bedrooms.set(alias, { ...bedroom, id: this.#nextId++ });
+  }
+
+  declareIdleStaff(count: number): void {
+    this.#idleStaff = count;
+  }
+
+  async attendedRooms(): Promise<string[]> {
+    const staffs = (await this.#gameHotel()).staffs ?? [];
+    return staffs.flatMap(staff => (staff.job === "attend" && staff.room ? [this.#bedroomAlias(String(staff.room.id))] : []));
   }
 
   declareStock(item: Item, count: number): void {
@@ -158,6 +168,7 @@ export class SandboxHotel {
       for (const alias of this.#declared.waiting.keys()) await this.#insertWaiting(client, alias);
       for (const bedroom of this.#declared.bedrooms.values()) await this.#insertBedroom(client, bedroom, floorIds);
       await client.query(`INSERT INTO room (type, "floorId", position, level, damages) VALUES ('lobby', $1, $2, 0, 0)`, [floorIds.get(0), LOBBY_POSITION]);
+      for (let staff = 0; staff < this.#idleStaff; staff++) await client.query(`INSERT INTO staff ("hotelId") VALUES ($1)`, [HOTEL_ID]);
       for (const talent of talentRows(HOTEL_ID, this.#research)) {
         await client.query(`INSERT INTO lab_talent ("hotelId", "talentId", level) VALUES ($1, $2, $3)`, [talent.hotelId, talent.talentId, talent.level]);
       }

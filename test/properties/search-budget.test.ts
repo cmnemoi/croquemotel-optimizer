@@ -22,3 +22,14 @@ test("the biggest hotel gets its plan within the budget and 200 ms", async () =>
   const spent = threadClock() - startedAt;
   assert.ok(spent <= 2_200, `${Math.round(spent)} ms`);
 });
+
+/** @spec search.budget @spec attend.best-expected */
+test("the biggest hotel with idle staff still gets its plan within the budget and 200 ms", async () => {
+  const budget = new SearchBudget(Duration.ofSeconds(2), threadClock);
+  const startedAt = threadClock();
+
+  await proposePlan(new InMemoryHotelGateway(maxHotel(1).withIdleStaff(10)), searchingWithin(budget));
+
+  const spent = threadClock() - startedAt;
+  assert.ok(spent <= 2_200, `${Math.round(spent)} ms`);
+});

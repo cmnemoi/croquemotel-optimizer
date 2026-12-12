@@ -35,6 +35,9 @@ const TALENT_IDS = {
   fireMastery: "specFire",
   itemDrop: "itemDrop",
   adaptability: "easyMove",
+  attendCost: "attendCost",
+  attendChance: "attendChance",
+  attendDuration: "attendDuration",
 } as const;
 
 export function talentRows(hotelId: number, research: Partial<Record<keyof typeof TALENT_IDS, number>>) {

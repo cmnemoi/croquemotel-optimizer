@@ -109,7 +109,8 @@ ne se confondent donc jamais.
   - B 🔥 : navigateur réglé sur un autre fuseau horaire → mêmes décisions.
 - `{#snapshot.research-bonuses}` La photo contient les talents du Labo :
   `satisfaction_bonus`, `adaptability`, `spec_bomb`, `spec_aqua`,
-  `spec_vegetal`, `spec_fire`, `damage_resist`, `repair_cost`.
+  `spec_vegetal`, `spec_fire`, `damage_resist`, `repair_cost`,
+  `attend_cost`, `attend_chance`, `attend_duration`.
   - Z : aucun talent → tous à 0.
 - `{#snapshot.whole-counts}` Les comptes de la photo sont des entiers :
   étage (à partir de 0), position, nuits réservées (à partir de 1), bonus,
@@ -120,6 +121,10 @@ ne se confondent donc jamais.
 - `{#snapshot.from-api}` L'adaptateur traduit `/api/hotel` en photo : famille
   et équipement en texte ou en objet, champs absents à leur valeur neutre.
   - I 🔥 : un JSON réel et anonymisé de `/api/hotel` donne la photo attendue.
+- `{#snapshot.staff}` La photo contient les larbins libres (`staffs` de
+  `/api/hotel` sans chambre) et les petites attentions en cours : la chambre
+  et l'heure de fin (`job: "attend"`, `jobEndHours`).
+  - Z : pas de champ `staffs` → aucun larbin.
 - `{#snapshot.inventory}` La photo contient l'inventaire (`items` de
   `/api/hotel`) : le nombre d'exemplaires de chaque équipement que le plan
   sait poser (voir `equip.greedy`). Les autres objets connus du jeu sont
@@ -393,6 +398,36 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   - 🔥 : un client qui dégage des odeurs entre deux voisins qui les
     détestent → le Caisson va chez lui, pas chez l'un des voisins.
 
+## Petites attentions
+
+- `{#attend.expected-value}` Un larbin envoyé chez un client logé lui fait
+  des petites attentions pendant 4 h × (1 − 0,5 × r(attend_duration)), plus
+  3 h pour un Poisson sourd. À la fin, elles coûtent
+  ⌈10 × (1 − 0,6 × r(attend_cost))⌉ C€ et réussissent avec une chance de
+  40 % + 30 % × r(attend_chance) : +1 de `bonusHappy`, aux paiements qui
+  suivent. Le plan les compte en valeur moyenne : la chance fois ce que le
+  séjour gagne avec ce +1, plus le reste fois ce qu'il vaut sans, moins le
+  coût. Les cris d'une Hystérique ignorent ce +1 incertain.
+  - S : un client qui reste 5 nuits, à 6 → les attentions sont envoyées
+    (+14 C€ en moyenne).
+  - B 🔥 : le même client qui part demain → le +1 ne rattrape pas les
+    10 C€ → pas d'attentions.
+  - B : un client à 10 → le +1 ne change rien → pas d'attentions.
+  - B : talent « Vite fait, bien fait » au niveau 3 → 2 h.
+- `{#attend.too-late}` Pas d'attentions chez un client qui part avant leur
+  fin : le serveur les refuse.
+- `{#attend.idle-staff}` Le plan n'envoie que des larbins libres (dans le
+  hall), jamais ceux de l'accueil ni ceux qui réparent. Une chambre qui a
+  déjà un larbin n'en reçoit pas d'autre.
+  - Z : aucun larbin libre → aucune attention.
+- `{#attend.best-expected}` Avec n larbins libres, le plan envoie les n
+  attentions de meilleure valeur moyenne, si elle est positive. Elles
+  viennent en dernier dans le plan, dans la chambre où le client finit.
+  - B : deux clients, un larbin → celui chez qui l'attention rapporte le
+    plus.
+- `{#attend.ongoing}` Une attention déjà en cours compte en valeur moyenne
+  à sa fin ; son coût est déjà engagé, le plan ne le compte pas.
+
 ## Colis idéal
 
 Un ami peut envoyer un Colis suspect personnalisé : deux goûts distincts parmi
@@ -469,7 +504,8 @@ rapporte à ses voisins.
 - `{#search.equipment-not-guaranteed}` Si l'inventaire contient un
   équipement que le plan sait poser ou un objet qu'il sait utiliser, le plan
   n'est jamais marqué « optimal » : la pose des équipements et l'usage des
-  objets ne sont pas essayés de toutes les façons.
+  objets ne sont pas essayés de toutes les façons. De même avec un larbin
+  libre : les attentions sont choisies une fois les clients placés.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
 - `{#search.in-worker}` Dans le userscript, la recherche tourne dans un Web
@@ -498,7 +534,7 @@ rapporte à ses voisins.
 ## Plan
 
 - `{#plan.ordered}` Le plan est une liste ordonnée d'actions `collect`,
-  `assign`, `move`, `equip`, `use`. Chaque action est valide au moment où elle
+  `assign`, `move`, `equip`, `use`, `attend`. Chaque action est valide au moment où elle
   s'exécute.
   - M 🔥 : tout plan rejoué sur le driver en mémoire ne subit aucun refus.
 - `{#plan.cycle-buffer}` Un cycle de déménagements passe par une chambre libre
@@ -510,6 +546,9 @@ rapporte à ses voisins.
 - `{#apply.confirm}` Le joueur voit le récapitulatif et confirme.
 - `{#apply.stale-check}` Juste avant, l'outil relit la photo. Si elle a
   changé, il n'envoie rien, recalcule et montre le nouveau plan.
+- `{#apply.attend}` Une attention part par `POST /api/staff/assign`
+  (`staffId`, `roomId`), avec un larbin libre de la dernière lecture, chacun
+  une seule fois.
 - `{#apply.sequential}` Les actions partent une par une, dans l'ordre.
 - `{#apply.stop-on-failure}` Au premier refus, rien d'autre ne part ; l'outil
   affiche l'erreur et les actions déjà faites.
@@ -550,6 +589,9 @@ rapporte à ses voisins.
   - sinon → « Meilleur plan trouvé, sans garantie qu'il soit optimal ».
   - B 🔥 : un équipement en stock dans un hôtel où l'énumération a fini en
     quelques millisecondes → « Meilleur plan trouvé », pas « temps écoulé ».
+- `{#panel.attend-label}` Une attention nomme le client, sa chambre et ce
+  qu'elle rapporte en moyenne : « Petites attentions pour Alice, chambre 101
+  (+4 C€ en moyenne) ».
 - `{#panel.move-label}` Un déménagement nomme le client, la chambre qu'il
   quitte et celle où il va : « Déménager Alice de la chambre 101 en chambre
   203 (satisfaction 6/10) ».
@@ -666,17 +708,14 @@ Ces mécaniques changent la satisfaction ou l'argent. Elles entrent dans le
 périmètre du produit, après les lots actuels. Elles auront leurs propres
 règles et IDs quand leur lot commencera :
 
-1. **Machines de service** (linge, chaussures, frigo, boissons) : un client
-   formule une demande, visible dans ses 6 dernières heures ; y répondre
-   occupe la machine 30 min et donne +1. Une demande manquée ne coûte rien.
-   L'outil dirait quelles demandes servir, dans quel ordre.
-2. **Petites attentions des larbins** : 4 h (+3 h pour un Poisson sourd),
-   40 % de réussite (+30 % avec le talent), 10 C€ dans tous les cas, +1 si
-   réussite. L'outil dirait quel larbin envoyer chez quel client, en valeur
-   moyenne.
-3. **Réparations par les larbins** : 1 point toutes les 2 min 30, au prix de
+1. **Réparations par les larbins** : 1 point toutes les 2 min 30, au prix de
    `departure.repair-cost`. L'outil dirait quelles chambres réparer avant
    d'y placer un client.
+2. **Machines de service**, accessoires (linge, chaussures, frigo,
+   boissons) : un client formule une demande, visible dans ses 6 dernières
+   heures ; y répondre occupe la machine 30 min et donne +1. Une demande
+   manquée ne coûte rien. L'outil dirait quelles demandes servir, dans quel
+   ordre.
 
 ## Hors périmètre
 
