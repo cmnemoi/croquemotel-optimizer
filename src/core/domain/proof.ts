@@ -1,6 +1,6 @@
 import { mayAttend } from "./attention.ts";
 import type { Bedroom } from "./bedroom.ts";
-import { dispositionsOf, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
+import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
@@ -30,7 +30,7 @@ export function plansToProve(hotel: Hotel, options: SearchOptions): number {
   const start = hotel.after(collectsOf(hotel));
   const space = placementSpace(hotel, [], options.moveCap);
   const bedroomsForQueue = space.freeBedrooms.length + space.afterRepair.length;
-  const dispositions = dispositionsOf(start.waitingGuests.length, bedroomsForQueue, space.movable.length);
+  const dispositions = dispositionsIn(space);
   if (dispositions > (options.maxDispositions ?? MAX_DISPOSITIONS)) return Number.POSITIVE_INFINITY;
 
   const movable = new Set(space.movable.map(bedroom => bedroom.id));

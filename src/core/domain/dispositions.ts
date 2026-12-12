@@ -20,6 +20,11 @@ export function dispositionsOf(waiting: number, free: number, movable: number): 
   return total;
 }
 
+export function dispositionsIn(space: PlacementSpace): number {
+  const bedroomsForTheQueue = space.freeBedrooms.length + space.afterRepair.length;
+  return dispositionsOf(space.collected.reached.waitingGuests.length, bedroomsForTheQueue, space.movable.length);
+}
+
 function combinations(among: number, chosen: number): number {
   let total = 1;
   for (let index = 0; index < chosen; index++) total = (total * (among - index)) / (index + 1);

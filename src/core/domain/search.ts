@@ -1,12 +1,10 @@
-import type { Bedroom } from "./bedroom.ts";
-import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
-import { AssignAction, RepairAction, type Action } from "./plan.ts";
+import { AssignAction, RepairAction } from "./plan.ts";
 import { mayRepair } from "./repair.ts";
 import { withInstallations } from "./installation.ts";
 import { MAX_PROOF_PLANS, plansToProve, provenBest } from "./proof.ts";
-import { dispositionsOf, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
+import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { collectsOf, placementSpace, type PlacementSpace } from "./placement-space.ts";
 import { DEFAULT_MOVE_CAP, type SearchOptions } from "./search-options.ts";
 import { actionsReaching } from "./reaching.ts";
@@ -60,26 +58,32 @@ export function searchBestPlan(hotel: Hotel, hasSpent: HasSpent, options: Search
 function bestFound(hotel: Hotel, hasSpent: HasSpent, options: SearchOptions): SearchResult {
   const start = hotel.after(collectsOf(hotel));
   const placementShare = start.inventory.isEmpty() ? 1 : PLACEMENT_SHARE;
+  const placedWithin = (share: number, repairs: readonly RepairAction[] = []) => placementsFrom(hotel, repairs, () => hasSpent(placementShare * share), options);
+  const finished = (placed: Outcome) => withStaffWork(withInstallations(hotel, placed, () => hasSpent()));
+
   const variants = repairVariants(start);
-  const finish = (placed: Outcome) => withStaffWork(withInstallations(hotel, placed, () => hasSpent()));
   if (variants.length === 0) {
-    const placed = placementsFrom(hotel, [], () => hasSpent(placementShare), options);
-    const mayBeProven = start.inventory.isEmpty() && start.idleStaff === 0;
-    return { best: finish(placed.best), optimality: placed.finished && mayBeProven ? "proven" : "best-found" };
+    const placed = placedWithin(1);
+    const leavesNothingElseToTry = start.inventory.isEmpty() && start.idleStaff === 0;
+    return { best: finished(placed.best), optimality: placed.finished && leavesNothingElseToTry ? "proven" : "best-found" };
   }
-  const asItIs = placementsFrom(hotel, [], () => hasSpent(placementShare * REPAIRLESS_SHARE), options).best;
-  let repaired: Outcome | null = null;
-  variants.forEach((repairs, index) => {
-    const deadline = placementShare * (REPAIRLESS_SHARE + ((1 - REPAIRLESS_SHARE) * (index + 1)) / variants.length);
-    const placed = withoutIdleRepairs(hotel, placementsFrom(hotel, repairs, () => hasSpent(deadline), options).best);
-    if (!repaired || placed.isBetterThan(repaired)) repaired = placed;
-  });
-  const candidates = [finish(asItIs), finish(repaired!)];
-  return { best: candidates[1]!.isBetterThan(candidates[0]!) ? candidates[1]! : candidates[0]!, optimality: "best-found" };
+  const asItIs = placedWithin(REPAIRLESS_SHARE).best;
+  const repaired = bestOf(variants.map((repairs, index) => withoutIdleRepairs(hotel, placedWithin(shareSpentAfter(index, variants.length), repairs).best)));
+  return { best: bestOf([finished(asItIs), finished(repaired)]), optimality: "best-found" };
+}
+
+/** The first of the best outcomes. */
+function bestOf(outcomes: readonly Outcome[]): Outcome {
+  return outcomes.reduce((best, outcome) => (outcome.isBetterThan(best) ? outcome : best));
 }
 
 /** With bedrooms to repair, the share of the placements' time spent without repairing any. */
 const REPAIRLESS_SHARE = 0.5;
+
+/** The share of the placements' time spent once this variant is searched: the repairless search first, then an equal part for each variant. */
+function shareSpentAfter(variant: number, variants: number): number {
+  return REPAIRLESS_SHARE + ((1 - REPAIRLESS_SHARE) * (variant + 1)) / variants;
+}
 
 /** The most bedrooms tried one by one for a repair, the most damaged first. */
 const MAX_SINGLE_REPAIRS = 6;
@@ -97,7 +101,7 @@ function repairVariants(start: Hotel): RepairAction[][] {
   if (start.waitingGuests.length === 0) return [];
   const repairs = start.bedrooms
     .filter(bedroom => mayRepair(bedroom, start))
-    .sort((first, second) => second.damage.points - first.damage.points || (first.id < second.id ? -1 : 1))
+    .toSorted((first, second) => second.damage.points - first.damage.points || (first.id < second.id ? -1 : 1))
     .map(bedroom => new RepairAction({ bedroom: bedroom.id, points: bedroom.damage.points }));
   const singles = repairs.slice(0, MAX_SINGLE_REPAIRS).map(repair => [repair]);
   const together = repairs.slice(0, start.idleStaff);
@@ -118,17 +122,15 @@ function withoutIdleRepairs(hotel: Hotel, outcome: Outcome): Outcome {
  */
 function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], isOutOfTime: () => boolean, options: SearchOptions): { best: Outcome; finished: boolean } {
   const space = placementSpace(hotel, repairs, options.moveCap);
-  const { collected, freeBedrooms, afterRepair, movable } = space;
-  const start = collected.reached;
-  const greedy = greedyPlacements(start, [...start.waitingGuests], [...freeBedrooms, ...afterRepair]).reduce((outcome, placement) => outcome.then(placement), collected);
-  const seed = greedy.isBetterThan(collected) ? greedy : collected;
+  const seed = greedyPlacements(space);
 
   let best = seed;
   for (let run = 0; run < TABU_RUNS && !isOutOfTime(); run++) {
     const found = tabuSearch(space, seed, isOutOfTime, run);
     if (found.isBetterThan(best)) best = found;
   }
-  if (dispositionsOf(start.waitingGuests.length, freeBedrooms.length + afterRepair.length, movable.length) <= (options.maxDispositions ?? MAX_DISPOSITIONS)) {
+  const mayTryEveryDisposition = dispositionsIn(space) <= (options.maxDispositions ?? MAX_DISPOSITIONS);
+  if (mayTryEveryDisposition) {
     const tried = everyDisposition(space, best, isOutOfTime);
     if (tried.finished) return { best: tried.best, finished: true };
   }
@@ -156,26 +158,23 @@ function everyDisposition(space: PlacementSpace, seed: Outcome, isOutOfTime: () 
   return { best, finished };
 }
 
-/** Each guest in turn takes the bedroom that helps the hotel most, or stays waiting. */
-function greedyPlacements(start: Hotel, guests: Guest[], freeBedrooms: Bedroom[]): Action[] {
-  const placements: Action[] = [];
-  const used = new Set<string>();
-  for (const guest of guests) {
-    const placedSoFar = Outcome.of(start, placements);
-    let bestSoFar = placedSoFar;
+/** Each guest of the queue in turn takes the bedroom that helps the hotel most, or stays waiting. */
+function greedyPlacements(space: PlacementSpace): Outcome {
+  const taken = new Set<string>();
+  let placed = space.collected;
+  for (const guest of space.collected.reached.waitingGuests) {
+    let withGuest = placed;
     let chosen: AssignAction | null = null;
-    for (const bedroom of freeBedrooms.filter(candidate => !used.has(candidate.id))) {
+    for (const bedroom of [...space.freeBedrooms, ...space.afterRepair].filter(candidate => !taken.has(candidate.id))) {
       const placement = new AssignAction({ guest: guest.id, bedroom: bedroom.id });
-      const candidate = placedSoFar.then(placement);
-      if (candidate.isBetterThan(bestSoFar)) {
-        bestSoFar = candidate;
+      const candidate = placed.then(placement);
+      if (candidate.isBetterThan(withGuest)) {
+        withGuest = candidate;
         chosen = placement;
       }
     }
-    if (chosen) {
-      placements.push(chosen);
-      used.add(chosen.bedroomId);
-    }
+    if (chosen) taken.add(chosen.bedroomId);
+    placed = withGuest;
   }
-  return placements;
+  return placed;
 }
