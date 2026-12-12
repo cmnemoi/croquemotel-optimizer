@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.11.1...croquemotel-optimizer-v0.12.0) (2026-12-12)
+
+
+### Nouveautés
+
+* les larbins de l'accueil réparent et soignent, ceux du hall y retournent ([2320e62](https://github.com/cmnemoi/croquemotel-optimizer/commit/2320e623694e84eae630f1e393da894d165eb54a))
+
+
+### Corrections
+
+* une chambre en réparation accepte les équipements ([28b2832](https://github.com/cmnemoi/croquemotel-optimizer/commit/28b283206076c44cea3e5684fe4312d99f32f994))
+
 ## [0.11.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.11.0...croquemotel-optimizer-v0.11.1) (2026-12-12)
 
 
