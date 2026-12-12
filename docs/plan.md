@@ -486,8 +486,11 @@ qui ont moins de temps : l'ancien glouton débordait du budget (1,73 à
 Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
 ZOMBIES, avant tout code.
 
-- **Lot 10 — Machines de service.** Quelles demandes servir, dans quel ordre.
-- **Lot 11 — Petites attentions.** Quel larbin chez quel client, en valeur
+- **Lot 10 — Petites attentions.** Quel larbin chez quel client, en valeur
   moyenne.
-- **Lot 12 — Réparations par les larbins.** Quelles chambres réparer avant
+- **Lot 11 — Réparations par les larbins.** Quelles chambres réparer avant
   d'y placer un client.
+
+Accessoire, sans priorité :
+
+- **Machines de service.** Quelles demandes servir, dans quel ordre.
