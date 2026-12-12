@@ -135,6 +135,11 @@ export class Bedroom {
     return new Bedroom({ ...this, guest });
   }
 
+  /** Its guest receives more satisfaction: a gift, attentions, a night item. */
+  withGuestBonus(points: number): Bedroom {
+    return this.withGuest(this.guest!.withExtraBonus(points));
+  }
+
   withStaff(hasStaff: boolean): Bedroom {
     return new Bedroom({ ...this, hasStaff });
   }
