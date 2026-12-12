@@ -424,22 +424,68 @@ la recherche tabou seule trouvait la même valeur.
   y perdre quelques pour cent (−3 % sur le #1).
 - Avec un inventaire, aucun plan n'est jamais « optimal » (lot 9).
 
+## Lot 9 — Équipements dans la recherche locale ✅
+
+**But.** Le glouton laisse du gain d'équipement sur la table, faute de voir
+les paires (une cliente qui partirait à 0 a besoin de deux objets pour
+remonter ; un seul ne rapporte rien et coûte) et faute de pouvoir reprendre
+un objet posé trop tôt. Pas de preuve : un plan avec un inventaire reste
+« meilleur plan trouvé ».
+
+**IDs.** `equip.local-search` (nouveau), `equip.greedy` (devient le point de
+départ), `search.budget` (partage du temps).
+
+**Étapes.**
+1. ✅ Spec, plan, scénario de la paire et test de propriété contre une force
+   brute des poses sur les mêmes placements, avec deux à quatre objets en
+   stock : le glouton seul la retrouve 194 fois sur 200.
+2. ✅ `Outcome.rearrangedTo` : une issue dont on change les poses d'une
+   chambre sans rejouer le plan, les objets consommés recomptés.
+3. ✅ Recherche tabou des poses sur les vraies valeurs : poser un objet ou
+   une paire, ne plus en poser un, le remplacer ; l'objet vient du stock ou
+   d'une autre chambre. Seule, elle n'apporte rien sur les grands hôtels :
+   une chambre tirée au hasard parmi 147, un changement par pas, ne
+   retrouve pas les réallocations en chaîne.
+4. ✅ Table des gains, chambre par chambre, de chaque équipement et de
+   chaque paire (≈ 80 ms pour 1 500 poses), et recherche locale itérée sur
+   la table, où une chambre reprend l'objet qui lui manque à celle qui en
+   tire le moins. Mesurée contre un solveur exact (HiGHS) du même modèle,
+   sans cadeaux ni effets entre chambres : égale ou mieux sur 5 hôtels sur
+   9, à 3,3 % au plus sur les 4 autres. Ses poses,
+   complétées par le glouton, puis polies par la tabou, remplacent le
+   glouton quand elles valent plus.
+5. ✅ Partage du budget : les placements s'arrêtent à 85 % de la part de
+   recherche quand le stock a de quoi poser, le reste va aux poses ; sans
+   stock, rien ne change. Le second glouton s'arrête au budget.
+
+**Mesures.** Gain des équipements sur les mêmes placements (hôtels
+synthétiques 7×21, 95 % logés, 15 en file), glouton → lot 9, et poses
+exactes du solveur pour repère :
+
+| Hôtel | 10 objets | 25 objets | 40 objets |
+|---|---|---|---|
+| #1 | 1361 → 1554 (exact 1554) | 2638 → 2847 (2875) | 3589 → 3910 (3930) |
+| #2 | 1295 → 1509 (1509) | 2575 → 2716 (2557) | 4090 → 4090 (3878) |
+| #3 | 1353 → 1628 (1598) | 2602 → 3256 (3279) | 4115 → 4298 (4443) |
+
+Plan complet en 1,7 s, 18 hôtels 7×21 (6 graines × 10, 25, 40 objets) :
++0,75 % en moyenne, de −1,1 % à +3,5 %. Les pertes viennent des placements,
+qui ont moins de temps : l'ancien glouton débordait du budget (1,73 à
+1,90 s), le lot 9 le tient (1,70 s). Hôtels sans stock : inchangés.
+
+**Limites connues.**
+- La table ignore ce qu'un équipement fait aux voisins (Hystériques
+  calmées, Caisson d'isolation) : la tabou sur les vraies valeurs et le
+  glouton le rattrapent, sans garantie.
+- La tabou sur les vraies valeurs n'apporte presque plus rien après la
+  table ; elle reste pour les cadeaux, les kits et les effets entre
+  chambres.
+
 ## Lots suivants — à spécifier
 
 Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
 ZOMBIES, avant tout code.
 
-- **Lot 9 — Équipements dans la recherche locale.** La pose des équipements
-  et l'usage des objets entrent dans la recherche tabou, comme les
-  placements et les déménagements : un changement peut poser un objet ou une
-  paire dans une chambre, ou en retirer un posé par le plan. La pose
-  gloutonne disparaît. Mesure sur des hôtels maximaux synthétiques : le
-  glouton laisse jusqu'à 30 % du gain des équipements, faute de voir les
-  paires (un client sous 0 a besoin de deux objets pour remonter). Pas de
-  preuve : un plan avec un inventaire reste « meilleur plan trouvé ». Le
-  Caisson d'isolation (il coupe aussi les voisins) et les Hystériques
-  (leurs cris touchent tout l'hôtel) demandent des changements qui
-  regardent au-delà de la chambre.
 - **Lot 10 — Machines de service.** Quelles demandes servir, dans quel ordre.
 - **Lot 11 — Petites attentions.** Quel larbin chez quel client, en valeur
   moyenne.

@@ -1,13 +1,11 @@
 import type { Bedroom } from "./bedroom.ts";
-import { mayBecomeBeginnerHotel } from "./departure.ts";
-import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
-import { AssignAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "./plan.ts";
+import { AssignAction, CollectAction, MoveAction, type Action } from "./plan.ts";
+import { withInstallations } from "./installation.ts";
 import { actionsReaching, type Settlement } from "./reaching.ts";
 import { tabuSearch } from "./tabu-search.ts";
-import { Money } from "./values/money.ts";
 
 /** `move.cap`: the default ceiling on moves in one plan. */
 export const DEFAULT_MOVE_CAP = 10;
@@ -26,25 +24,36 @@ export type SearchOptions = { moveCap: number; maxDispositions?: number };
 /** Tabu searches from the greedy plan, each with its own draws: one may miss what another finds. */
 const TABU_RUNS = 4;
 
+/** The share of the search's time the placements may take when there is something to install: the installations get the rest. */
+const PLACEMENT_SHARE = 0.85;
+
+/** Whether this share of the search's time is spent; all of it when no share is named. */
+export type HasSpent = (share?: number) => boolean;
+
 /** Few enough to try them all in a fraction of the budget. */
 export const MAX_DISPOSITIONS = 50_000;
 
 /**
  * A greedy plan, bettered by tabu searches; then, for a small hotel, every
- * disposition, which proves the plan or finds better.
+ * disposition, which proves the plan or finds better. The placements take
+ * part of the time; the installations, the rest.
  *
  * @spec search.exact-first
  * @spec search.fallback
  * @spec search.deterministic
  * @spec search.equipment-not-guaranteed
+ * @spec search.budget
  * @spec objective.never-worse
  * @spec collect.always
  * @spec assign.from-queue
  * @spec assign.unplaced-worth-nothing
  */
-export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
+export function searchBestPlan(hotel: Hotel, hasSpent: HasSpent, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
   const collects: Action[] = hotel.bedroomsWithForgottenItems().map(bedroom => new CollectAction(bedroom.id));
   const start = hotel.after(collects);
+  const placementShare = start.inventory.isEmpty() ? 1 : PLACEMENT_SHARE;
+  const isOutOfTime = () => hasSpent(placementShare);
+  const installed = (placed: Outcome) => withInstallations(hotel, placed, () => hasSpent());
   const freeBedrooms = start.freeBedrooms();
   const collected = Outcome.of(hotel, collects);
   const greedy = greedyPlacements(start, [...start.waitingGuests], freeBedrooms).reduce((outcome, placement) => outcome.then(placement), collected);
@@ -59,9 +68,9 @@ export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean, options
   }
   if (dispositionsOf(start.waitingGuests.length, freeBedrooms.length, movable.length) <= (options.maxDispositions ?? MAX_DISPOSITIONS)) {
     const tried = everyDisposition({ ...search, seed: best }, isOutOfTime);
-    if (tried.finished) return { best: withEquipmentInstalled(hotel, tried.best), optimality: start.inventory.isEmpty() ? "proven" : "best-found" };
+    if (tried.finished) return { best: installed(tried.best), optimality: start.inventory.isEmpty() ? "proven" : "best-found" };
   }
-  return { best: withEquipmentInstalled(hotel, best), optimality: "best-found" };
+  return { best: installed(best), optimality: "best-found" };
 }
 
 /**
@@ -151,84 +160,6 @@ function everyDisposition(
   };
   explore(0, collected.reshapedTo(emptied), [], new Set(), 0);
   return { best, finished };
-}
-
-/**
- * Installs or uses, one at a time, the item and bedroom that raise the net
- * value most, until none does. An installation that cannot matter to the
- * guest of the bedroom is not worth trying.
- *
- * @spec equip.greedy
- * @spec equip.global-effect
- * @spec equip.never-remove
- * @spec item.present
- * @spec item.repair-kit
- */
-function withEquipmentInstalled(hotel: Hotel, placed: Outcome): Outcome {
-  // ponytail: ignores the time budget (0.2 to 0.4 s for 140 guests and 25 items); lot 9 replaces the greedy pass.
-  const mayKeepGains = !mayBecomeBeginnerHotel(hotel);
-  /**
-   * Installations tried in an earlier round, whose gain holds as long as
-   * nothing around their bedroom changed. Not near a Hysteric: whether she
-   * screams depends on the whole hotel, and her screams reach everybody.
-   */
-  const known = new Map<string, Gain>();
-  let best = placed;
-  for (;;) {
-    const current = best.reached;
-    let chosen: Gain | null = null;
-    const consider = (action: Action, cache: boolean) => {
-      const key = action.describe();
-      let gain = known.get(key);
-      if (!gain) {
-        const candidate = best.then(action);
-        gain = { action, key, value: candidate.value.minus(best.value), guestsAtTen: candidate.guestsAtTen - best.guestsAtTen, reach: reachOf(candidate.reworked, current) };
-        if (cache && mayKeepGains && gain.reach && ![...gain.reach].some(bedroomId => current.bedroom(bedroomId).guest?.isHysteric())) known.set(key, gain);
-      }
-      if (isAhead(gain, chosen)) chosen = gain;
-    };
-    for (const equipment of current.inventory.equipment()) {
-      for (const bedroom of current.occupiedBedrooms().filter(occupied => isWorthTrying(equipment, occupied, current))) {
-        consider(new EquipAction({ equipment, bedroom: bedroom.id }), true);
-      }
-    }
-    for (const item of current.inventory.usableItems()) {
-      for (const bedroom of current.bedrooms.filter(candidate => candidate.acceptsUseOf(item, current.now))) consider(new UseAction({ item, bedroom: bedroom.id }), false);
-    }
-    if (!chosen) return best;
-    best = best.then((chosen as Gain).action);
-    const reworked = best.reworked;
-    for (const [key, gain] of known) {
-      if (!reworked || [...reworked].some(bedroomId => gain.reach!.has(bedroomId))) known.delete(key);
-    }
-  }
-}
-
-/**
- * What one more action would add to the plan, and the bedrooms it depends
- * on: those it works out again, and their neighbours, who light Fireworks or
- * leave. Null when it works out the whole hotel.
- */
-type Gain = { action: Action; key: string; value: Money; guestsAtTen: number; reach: ReadonlySet<string> | null };
-
-function reachOf(reworked: ReadonlySet<string> | null, hotel: Hotel): ReadonlySet<string> | null {
-  if (!reworked) return null;
-  const reach = new Set(reworked);
-  for (const bedroomId of reworked) for (const neighbour of hotel.neighboursOf(hotel.bedroom(bedroomId))) reach.add(neighbour.id);
-  return reach;
-}
-
-/** Ahead of the other gain, or of doing nothing: the ranking of `objective.ranking`, one action further. */
-function isAhead(gain: Gain, other: Gain | null): boolean {
-  const value = other?.value ?? Money.ZERO;
-  if (!gain.value.isSameAs(value)) return gain.value.isGreaterThan(value);
-  const guestsAtTen = other?.guestsAtTen ?? 0;
-  if (gain.guestsAtTen !== guestsAtTen) return gain.guestsAtTen > guestsAtTen;
-  return other !== null && gain.key < other.key;
-}
-
-function isWorthTrying(equipment: Equipment, bedroom: Bedroom, hotel: Hotel): boolean {
-  return canChangeAnythingWith(equipment, bedroom.guest!) && bedroom.acceptsEquipmentAt(equipment, hotel.now);
 }
 
 /** Each guest in turn takes the bedroom that helps the hotel most, or stays waiting. */

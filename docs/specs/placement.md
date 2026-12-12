@@ -320,16 +320,43 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   détruit.
 - `{#equip.global-effect}` 🔥 Un équipement qui calme une Hystérique compte
   pour le gain de tout l'hôtel.
-- `{#equip.greedy}` Après les placements, le plan pose les équipements de
-  l'inventaire, un par un. À chaque tour, il choisit l'équipement et la
-  chambre occupée qui font le plus monter la valeur nette. Il s'arrête quand
-  plus aucune pose ne la fait monter. Les poses viennent après les placements
-  dans le plan. Le plan sait poser : Radiateur, Climatiseur, Chaîne HIFI, DJ,
+- `{#equip.greedy}` Après les placements, le plan pose d'abord les
+  équipements de l'inventaire, un par un. À chaque tour, il choisit
+  l'équipement et la chambre occupée qui font le plus monter la valeur nette.
+  Il s'arrête quand plus aucune pose ne la fait monter. Ces poses sont le
+  point de départ de `equip.local-search`. Les poses viennent après les
+  placements dans le plan. Le plan sait poser : Radiateur, Climatiseur, Chaîne HIFI, DJ,
   Momie, Buffet, Buffet d'il y a un an, Ami, Lit de diamants, Caisson
   d'isolation, Matelalala, Feux d'artifice, Armoire labyrinthique.
   - S : une cliente qui aime la chaleur, un Radiateur en stock → le Radiateur
     va dans sa chambre.
   - Z : une chambre vide ne reçoit jamais d'équipement.
+- `{#equip.local-search}` Ensuite, deux recherches améliorent ces poses.
+  D'abord, une table donne, chambre par chambre, ce que rapporte chaque
+  équipement du stock, ou chaque paire, quand rien d'autre ne change. Sur
+  cette table, le plan pose tout ce qui fait gagner, quitte à reprendre
+  l'objet à la chambre qui en tire le moins, jusqu'à ce que plus rien ne
+  fasse gagner ; puis il repart, 60 fois, de son meilleur choix après
+  quelques changements au hasard. Ces poses, complétées par le glouton
+  (cadeaux, kits, reste du stock), remplacent celles du glouton si elles
+  valent plus. Enfin, une recherche tabou part des meilleures poses, sur les
+  vraies valeurs, voisins et Hystériques compris. À chaque pas, elle tire
+  quelques chambres au hasard et y essaie chaque changement : poser un objet
+  ou une paire, ne plus poser un objet que le plan pose, le remplacer par un
+  autre ; l'objet vient du stock ou d'une autre chambre. Elle garde le
+  meilleur changement même s'il fait perdre, et laisse un temps en paix les
+  chambres qu'elle vient de changer. Quand elle ne trouve plus mieux, elle
+  repart des meilleures poses après quelques changements au hasard ; elle
+  s'arrête après plusieurs relances sans progrès, ou quand le budget est
+  épuisé.
+  - S 🔥 : une cliente qui aime la chaleur et l'humidité partirait à 0 ; un
+    seul des deux objets ne la sauve pas, les deux oui → Humidificateur et
+    Radiateur dans sa chambre.
+  - M : sur 200 petits hôtels aléatoires avec deux à quatre objets, les
+    poses valent celles de la force brute (toutes les poses possibles, sur
+    les mêmes placements) au moins 199 fois, et jamais plus ; le glouton seul
+    n'y arrive que 194 fois.
+  - B : le même hôtel → les mêmes poses.
 - `{#equip.cost}` Poser un équipement consomme l'objet : la valeur nette du
   plan perd sa valeur (`item.value`, à 3 C€/jeton tant que le réglage
   n'existe pas). Les recettes affichées ne comptent pas ce coût.
@@ -459,10 +486,12 @@ rapporte à ses voisins.
   - 🔥 : plan périmé recalculé après une relecture lente → la recherche a
     encore tout son budget.
 - `{#search.budget}` Budget réglable, 2 s par défaut. Il couvre toute la
-  réponse : la recherche des placements et celle du colis idéal s'arrêtent
-  à 85 % du budget. La pose des équipements, du plan proposé comme du plan
-  refait autour d'un colis, va toujours jusqu'au bout, dans les 15 %
-  restants : sans elle, un grand hôtel ne recevrait jamais d'équipement.
+  réponse : la recherche des placements s'arrête à 85 % de 85 % du budget
+  quand le stock a de quoi poser, à 85 % sinon ; les recherches des poses
+  et celle du colis idéal, à 85 %. La première pose gloutonne des
+  équipements, du plan proposé comme du plan refait autour d'un colis, va
+  toujours jusqu'au bout : sans elle, un grand hôtel ne recevrait jamais
+  d'équipement.
   - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
     réponse dans le budget + 200 ms.
 

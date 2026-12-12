@@ -13,6 +13,19 @@ scenarioTest("a radiator in stock goes to the guest who likes heat", async ({ ho
   await optimizer.thenPlanValueIs(30);
 });
 
+/** @spec equip.local-search */
+scenarioTest("a guest who would leave at 0 gets the two items that save her, though one alone would not", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat", "humidity"], troubles: 2 });
+  hotel.hasInStock("radiator");
+  hotel.hasInStock("humidifier");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("A", ["humidifier", "radiator"]);
+  await optimizer.thenPlanValueIs(30);
+});
+
 /** @spec equip.from-inventory */
 scenarioTest("with an empty inventory, the plan places no equipment", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });

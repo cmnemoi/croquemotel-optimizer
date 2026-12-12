@@ -30,8 +30,8 @@ export type ProposedPlan = {
 };
 
 /**
- * The placements and the parcel may use this share of the budget; the rest
- * is left to installing the equipment, which always goes to the end, in the
+ * The search and the parcel may use this share of the budget; the rest is
+ * left to the greedy installation, which always goes to the end, in the
  * proposed plan and in the plan rebuilt around a parcel.
  */
 const SEARCH_SHARE = 0.85;
@@ -53,8 +53,9 @@ export type PlanSearcher = (hotel: Hotel, options: SearchOptions) => Promise<Fou
  * @spec search.budget
  */
 export function searchPlan(hotel: Hotel, search: TimeBudget, options: SearchOptions): FoundPlan {
-  const isOutOfTime = () => search.hasSpent(SEARCH_SHARE);
-  const { best, optimality } = searchBestPlan(hotel, isOutOfTime, options);
+  const hasSpent = (share = 1) => search.hasSpent(SEARCH_SHARE * share);
+  const isOutOfTime = () => hasSpent();
+  const { best, optimality } = searchBestPlan(hotel, hasSpent, options);
   const parcel = idealParcel(hotel, best, isOutOfTime, options);
   return { actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
 }

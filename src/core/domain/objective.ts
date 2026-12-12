@@ -59,6 +59,15 @@ export class Outcome {
     return this.#extendedTo(next, this.actions, this.#ledger.fromActions);
   }
 
+  /**
+   * Other actions, leading to this hotel, built by hand: for a search that
+   * changes what a bedroom receives without replaying the plan. The items
+   * the actions use up are counted again.
+   */
+  rearrangedTo(next: Hotel, actions: readonly Action[]): Outcome {
+    return this.#extendedTo(next, actions, actions.reduce((total, action) => total + Outcome.#broughtBy(action, this.#start, next), 0));
+  }
+
   #extendedTo(next: Hotel, actions: readonly Action[], fromActions: number): Outcome {
     const stays = this.#stays.after(next);
     const keepsLines = stays.reworked !== null && isBeginnerHotel(stays.hotel) === isBeginnerHotel(this.#stays.hotel);

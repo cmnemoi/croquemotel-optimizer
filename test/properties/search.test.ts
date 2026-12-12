@@ -147,7 +147,7 @@ function referenceInstallation(placed: Outcome): Outcome {
 }
 
 /** @spec equip.greedy @spec equip.global-effect */
-test("on 300 busy hotels, the installations are those of a greedy pass that keeps nothing from one round to the next", () => {
+test("on 300 busy hotels out of time, the installations are those of a greedy pass that keeps nothing from one round to the next", () => {
   const random = seededRandom(5);
   for (let index = 0; index < 300; index++) {
     const hotel = randomBusyHotel(random);

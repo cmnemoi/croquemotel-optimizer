@@ -49,6 +49,10 @@ export class Inventory {
     return Object.keys(this.copies).length === 0;
   }
 
+  withOne(item: Item): Inventory {
+    return new Inventory(Inventory.of({ ...this.copies, [item]: (this.copies[item] ?? 0) + 1 }).copies, this.itemsInPocket + 1);
+  }
+
   withoutOne(item: Item): Inventory {
     return new Inventory(Inventory.of({ ...this.copies, [item]: this.copies[item]! - 1 }).copies, this.itemsInPocket - 1);
   }

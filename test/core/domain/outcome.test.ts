@@ -4,7 +4,8 @@ import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
 import { HotelLevel } from "../../../src/core/domain/values/hotel-level.ts";
-import { AssignAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, EquipAction } from "../../../src/core/domain/plan.ts";
+import { Effects } from "../../../src/core/domain/values/effects.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 
 /** @spec objective.ranking */
@@ -53,4 +54,16 @@ test("a beginner with at most 4 items always gets one on departure: the Wardrobe
   const without = aHotel([aBedroom("A", 0, aGuest("Ann"))], [], Inventory.of({ radiator: 1 }, 3));
 
   assert.ok(Outcome.of(beginner, []).value.isSameAs(Outcome.of(without, []).value));
+});
+
+/** @spec equip.local-search @spec equip.cost */
+test("an outcome rearranged by hand to other installations is worth what those installations are worth once played", () => {
+  const hotel = aHotel([aBedroom("A", 0, aGuest("Ann", { likes: Effects.of("heat", "humidity"), troubles: 2 }))], [], Inventory.of({ radiator: 1, humidifier: 1 }));
+  const radiatorOnly = Outcome.of(hotel, [new EquipAction({ equipment: "radiator", bedroom: "A" })]);
+  const both = [new EquipAction({ equipment: "humidifier", bedroom: "A" }), new EquipAction({ equipment: "radiator", bedroom: "A" })];
+
+  const rearranged = radiatorOnly.rearrangedTo(hotel.after(both), both);
+
+  assert.equal(rearranged.value.amount, Outcome.of(hotel, both).value.amount);
+  assert.deepEqual(rearranged.actions, both);
 });
