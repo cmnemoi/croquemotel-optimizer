@@ -36,8 +36,8 @@ export function paymentOf(guest: Guest, bedroom: Bedroom, satisfaction: Satisfac
 
 /** @spec gain.blob */
 function blobAdjusted(amount: number, guest: Guest, satisfaction: Satisfaction): number {
-  if (!guest.isBrokeBlob()) return amount;
-  const factor = satisfaction.value === 10 ? BLOB_DELIGHTED_FACTOR : BLOB_BROKE_FACTOR;
+  if (!guest.isBlob()) return amount;
+  const factor = satisfaction.isHighest() ? BLOB_DELIGHTED_FACTOR : BLOB_BROKE_FACTOR;
   return Math.round(amount * factor);
 }
 

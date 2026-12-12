@@ -3,7 +3,6 @@ import type { Effect, Effects } from "./values/effects.ts";
 import type { GameHour } from "./values/game-hour.ts";
 import { Integer } from "./values/number-sets.ts";
 
-
 export type GuestFamily =
   | "witch"
   | "capitalist"
@@ -108,7 +107,7 @@ export class Guest {
     return this.family === "hysteric";
   }
 
-  isBrokeBlob(): boolean {
+  isBlob(): boolean {
     return this.family === "blob";
   }
 
