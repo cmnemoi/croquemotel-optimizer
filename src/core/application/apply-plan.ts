@@ -1,3 +1,4 @@
+import type { Hotel } from "../domain/hotel.ts";
 import { deferredPlacementsOf, type Action } from "../domain/plan.ts";
 import type { SearchOptions } from "../domain/search.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
@@ -20,7 +21,7 @@ export async function applyPlan(
   searcher: PlanSearcher,
   options?: SearchOptions,
 ): Promise<ApplyResult> {
-  if ((await gateway.snapshot()).fingerprint() !== plan.basis.fingerprint()) {
+  if (hasChangedSince(plan, await gateway.snapshot())) {
     return { kind: "outdated", newPlan: await proposePlan(gateway, searcher, undefined, options) };
   }
   const done: Action[] = [];
@@ -34,4 +35,8 @@ export async function applyPlan(
     done.push(action);
   }
   return { kind: "applied" };
+}
+
+function hasChangedSince(plan: ProposedPlan, hotel: Hotel): boolean {
+  return hotel.fingerprint() !== plan.basis.fingerprint();
 }

@@ -78,9 +78,7 @@ export async function proposePlan(
   options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP },
 ): Promise<ProposedPlan> {
   const hotel = await gateway.snapshot();
-  if (previousPlan && previousPlan.moveCap === options.moveCap && hotel.planningFingerprint() === previousPlan.basis.planningFingerprint()) {
-    return { ...previousPlan, basis: hotel, fromCache: true };
-  }
+  if (previousPlan && isStillTheBestFor(hotel, previousPlan, options)) return { ...previousPlan, basis: hotel, fromCache: true };
   const found = await searcher(hotel, options);
   const best = Outcome.of(hotel, found.actions);
   return {
@@ -98,6 +96,11 @@ export async function proposePlan(
     moveCap: options.moveCap,
     attentionGains: attentionGainsIn(hotel, best),
   };
+}
+
+/** Nothing the plan depends on changed: neither the hotel, nor what the player allows. */
+function isStillTheBestFor(hotel: Hotel, plan: ProposedPlan, options: SearchOptions): boolean {
+  return plan.moveCap === options.moveCap && hotel.planningFingerprint() === plan.basis.planningFingerprint();
 }
 
 /**
