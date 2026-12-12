@@ -3,6 +3,7 @@ import type { Guest } from "./guest.ts";
 import type { Inventory } from "./inventory.ts";
 import { ItemValuation } from "./item.ts";
 import type { ResearchBonuses } from "./research.ts";
+import { sortedById } from "./stable-order.ts";
 import { GameHour } from "./values/game-hour.ts";
 import { Integer } from "./values/number-sets.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
@@ -207,8 +208,4 @@ class Layout {
 
 function placeOf(floor: number, position: number): string {
   return `${floor}:${position}`;
-}
-
-function sortedById<Item extends { id: string }>(items: readonly Item[]): Item[] {
-  return [...items].sort((first, second) => (first.id < second.id ? -1 : first.id > second.id ? 1 : 0));
 }

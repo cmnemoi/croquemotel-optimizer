@@ -4,6 +4,7 @@ import { Outcome } from "./objective.ts";
 import { AssignAction } from "./plan.ts";
 import { satisfactionsIn } from "./satisfaction.ts";
 import { DEFAULT_MOVE_CAP, searchBestPlan, type SearchOptions } from "./search.ts";
+import { sortedById } from "./stable-order.ts";
 import { Stay } from "./stay.ts";
 import { Effects, type Effect } from "./values/effects.ts";
 import { Money } from "./values/money.ts";
@@ -56,7 +57,7 @@ function bestParcel(hotel: Hotel): ParcelSuggestion | null {
   if (parcelsWaitingIn(hotel) >= PARCEL_CEILING) return null;
   const withoutParcel = Outcome.of(hotel, []).value;
   let best: { bedroomId: string; emits: Effect; gain: Money } | null = null;
-  for (const bedroom of [...hotel.freeBedrooms()].sort((first, second) => (first.id < second.id ? -1 : 1))) {
+  for (const bedroom of sortedById(hotel.freeBedrooms())) {
     for (const effect of PARCEL_EFFECTS) {
       const gain = Outcome.of(withParcel(hotel, effect, NO_TASTES), [placement(bedroom.id)]).value.minus(withoutParcel);
       if (!best || gain.isGreaterThan(best.gain)) best = { bedroomId: bedroom.id, emits: effect, gain };
