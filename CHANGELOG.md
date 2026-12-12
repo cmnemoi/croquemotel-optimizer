@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.1...croquemotel-optimizer-v0.12.2) (2026-12-12)
+
+
+### Performances
+
+* la preuve prend directement les meilleures attentions quand aucune Hystérique ne peut hurler ([e0274d2](https://github.com/cmnemoi/croquemotel-optimizer/commit/e0274d22d443ac74d1b7d15c85d3806783dc45bb))
+
 ## [0.12.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.0...croquemotel-optimizer-v0.12.1) (2026-12-12)
 
 
