@@ -633,8 +633,13 @@ rapporte à ses voisins.
   calculé : en millisecondes sous une seconde, en secondes au-delà.
 - `{#panel.plan-cache}` À la réouverture du panneau sur la même page, le
   dernier plan est réutilisé si l'état de l'hôtel utile au calcul est
-  identique. Le panneau affiche « retrouvé dans le cache ⚡ ».
+  identique, avec le même plafond de déplacements, et s'il est prouvé
+  optimal ou a été cherché avec au moins autant de temps qu'aujourd'hui.
+  Le panneau affiche « retrouvé dans le cache ⚡ ».
   - B : un équipement acheté depuis le dernier plan → nouveau calcul.
+  - B 🔥 : un plan « meilleur trouvé » en 2 s, puis un temps de recherche de
+    5 s → nouveau calcul ; puis 1 s → le plan est réutilisé.
+  - B : un plan prouvé optimal est réutilisé quel que soit le temps.
 - `{#panel.apply-label}` Le bouton dit « Appliquer cette action » pour une
   action, « Appliquer ces N actions » au-delà.
 - `{#panel.placement-label}` Chaque placement affiche uniquement le nom du

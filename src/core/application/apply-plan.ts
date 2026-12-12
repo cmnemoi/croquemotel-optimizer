@@ -1,9 +1,8 @@
 import type { Hotel } from "../domain/hotel.ts";
 import { deferredPlacementsOf, type Action } from "../domain/plan.ts";
-import type { SearchOptions } from "../domain/search-options.ts";
 import { messageOf } from "./failure-message.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
-import { proposePlan, type ProposedPlan } from "./propose-plan.ts";
+import { proposePlan, type PlanSettings, type ProposedPlan } from "./propose-plan.ts";
 import type { PlanSearcher } from "./search-plan.ts";
 
 export type ApplyResult =
@@ -21,10 +20,10 @@ export async function applyPlan(
   gateway: HotelGateway,
   plan: ProposedPlan,
   searcher: PlanSearcher,
-  options?: SearchOptions,
+  settings?: PlanSettings,
 ): Promise<ApplyResult> {
   if (hasChangedSince(plan, await gateway.snapshot())) {
-    return { kind: "outdated", newPlan: await proposePlan(gateway, searcher, undefined, options) };
+    return { kind: "outdated", newPlan: await proposePlan(gateway, searcher, undefined, settings) };
   }
   const done: Action[] = [];
   const deferred = deferredPlacementsOf(plan.basis, plan.actions);

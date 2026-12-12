@@ -1,7 +1,7 @@
 import { applyPlan } from "../../core/application/apply-plan.ts";
 import { compareWithServer } from "../../core/application/compare-with-server.ts";
 import type { HotelGateway } from "../../core/application/hotel-gateway.ts";
-import { proposePlan } from "../../core/application/propose-plan.ts";
+import { proposePlan, type PlanSettings } from "../../core/application/propose-plan.ts";
 import { searchingWithin, type PlanSearcher } from "../../core/application/search-plan.ts";
 import { valuedAt } from "../../core/application/valued-gateway.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
@@ -20,8 +20,8 @@ type NuxtWindow = Window & { $nuxt?: { $store?: { dispatch(action: string): Prom
 /** Read again at each use: the player may change them between two plans. */
 const settings = new Settings(localStorage);
 
-function searchOptions() {
-  return { moveCap: settings.moveCap.value() };
+function planSettings(): PlanSettings {
+  return { moveCap: settings.moveCap.value(), budget: settings.searchBudget() };
 }
 
 function startWorker(): SearchWorker {
@@ -63,8 +63,8 @@ const searcher: PlanSearcher = workerSearcher({
   fallback: (hotel, options) => searchingWithin(searchTimeWithin(settings.searchBudget()))(hotel, options),
 });
 mountPanel(document, {
-  proposePlan: previousPlan => proposePlan(valued(), searcher, previousPlan, searchOptions()),
-  applyPlan: plan => applyPlan(valued(), plan, searcher, searchOptions()),
+  proposePlan: previousPlan => proposePlan(valued(), searcher, previousPlan, planSettings()),
+  applyPlan: plan => applyPlan(valued(), plan, searcher, planSettings()),
   compareWithServer: () => compareWithServer(game),
   directory: game.directory,
   refreshGame,
