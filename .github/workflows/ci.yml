@@ -1,4 +1,4 @@
-# @spec ci.main @spec ci.deep-cache @spec ci.fast-unit
+# @spec ci.main @spec ci.deep-cache @spec ci.fast-unit @spec ci.coverage @spec ci.badges
 name: CI
 
 on:
@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: read
+  # Codecov trusts the workflow itself: no secret to keep.
+  id-token: write
 
 jobs:
   check:
@@ -23,6 +25,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
       - run: npm run test:properties
+      - run: npm run test:coverage
+      - uses: codecov/codecov-action@v5
+        with:
+          files: coverage/lcov.info
+          use_oidc: true
       - run: echo "REMAKE_DIR=$RUNNER_TEMP/croquemotel" >> "$GITHUB_ENV"
       - id: remake-cache
         uses: actions/cache/restore@v4

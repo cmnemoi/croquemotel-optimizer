@@ -59,3 +59,30 @@ test("CI runs every driver, with the remake cached by the file that pins its com
   assert.ok(ci.includes("run: npm run test:unit") && ci.includes("run: npm run test:e2e"), "both drivers run in CI");
   assert.ok(ci.includes("uses: actions/cache/save@v4") && ci.includes("if: always()"), "the remake is cached even when tests fail");
 });
+
+/** @spec ci.coverage */
+test("CI measures the coverage of src by the unit tests with Node's own runner and sends it to Codecov, without failing when the upload does", () => {
+  const ci = read(".github/workflows/ci.yml");
+  const coverage = JSON.parse(read("package.json")).scripts["test:coverage"];
+
+  assert.match(coverage, /node --test .*--experimental-test-coverage/);
+  assert.match(coverage, /--test-coverage-include="src\/\*\*"/);
+  assert.match(coverage, /--test-reporter=lcov --test-reporter-destination=coverage\/lcov\.info/);
+  assert.match(coverage, /"test\/!\(properties\)\/\*\*\/\*\.test\.ts"$/, "the unit tests only: the budget tests would not hold under measurement");
+  assert.ok(ci.indexOf("run: npm run test:coverage") > ci.indexOf("run: npm run test:properties"), "after the tests that must fail first");
+  assert.match(ci, /uses: codecov\/codecov-action@v5\s*\n\s*with:\s*\n\s*files: coverage\/lcov\.info\s*\n\s*use_oidc: true/);
+  assert.match(ci, /id-token: write/, "Codecov trusts the workflow itself: no secret to keep");
+  assert.doesNotMatch(ci, /fail_ci_if_error: true/);
+  assert.ok(read(".gitignore").split("\n").includes("coverage/"));
+});
+
+/** @spec ci.badges */
+test("the README shows the state of CI, of the release workflow and the coverage right under its title", () => {
+  const [title, , badges] = read("README.md").split("\n");
+  const repository = "https://github.com/cmnemoi/croquemotel-optimizer";
+
+  assert.equal(title, "# CroqueMotel Optimizer");
+  assert.ok(badges!.includes(`[![CI](${repository}/actions/workflows/ci.yml/badge.svg?branch=main)](${repository}/actions/workflows/ci.yml)`));
+  assert.ok(badges!.includes(`[![Release](${repository}/actions/workflows/release.yml/badge.svg?branch=main)](${repository}/actions/workflows/release.yml)`));
+  assert.ok(badges!.includes("[![Couverture](https://codecov.io/gh/cmnemoi/croquemotel-optimizer/graph/badge.svg)](https://codecov.io/gh/cmnemoi/croquemotel-optimizer)"));
+});

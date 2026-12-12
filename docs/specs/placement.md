@@ -719,6 +719,12 @@ sont eux qui tuent les mutants de la recherche.
   dans un seul processus, avec un seul serveur et un seul Chrome : mesuré plus
   rapide que plusieurs fichiers en parallèle, qui se gênent. PostgreSQL embarqué (`embedded-postgres`) et le
   Chrome déjà installé ; rien d'autre à télécharger.
+- `{#ci.coverage}` La CI mesure la couverture du code par les tests
+  unitaires, avec le lanceur de tests de Node lui-même (rapport lcov, limité
+  à `src/`), et l'envoie à Codecov. `npm run test:coverage` la mesure en
+  local. Un envoi raté ne fait pas échouer la CI.
+- `{#ci.badges}` Le README affiche, sous son titre, l'état de la CI, celui de
+  la livraison continue et la couverture, chacun lié à sa page.
 - `{#cd.release}` À chaque push sur `main`, release-please tient à jour une
   pull request de release : la version suit les commits conventionnels
   (`feat` → mineure, `fix` → correctif, `!` → majeure ; avant 1.0.0, `feat`

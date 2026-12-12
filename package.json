@@ -18,6 +18,7 @@
     "test:mutation": "DRIVERS=unit stryker run",
     "build": "node tools/build-userscript.ts",
     "test:unit": "DRIVERS=unit node --test --test-timeout=60000 \"test/!(properties)/**/*.test.ts\"",
+    "test:coverage": "mkdir -p coverage && DRIVERS=unit node --test --test-timeout=60000 --experimental-test-coverage --test-coverage-include=\"src/**\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"test/!(properties)/**/*.test.ts\"",
     "test:properties": "DRIVERS=unit node --test --test-timeout=60000 \"test/properties/**/*.test.ts\"",
     "test:e2e": "npm run build && DRIVERS=e2e node --test --test-timeout=60000 --test-force-exit --test-isolation=none --test-global-setup=test/support/global-setup.ts \"test/scenarios/*.test.ts\""
   },

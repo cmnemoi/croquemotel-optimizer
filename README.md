@@ -1,5 +1,7 @@
 # CroqueMotel Optimizer
 
+[![CI](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/ci.yml) [![Release](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/release.yml) [![Couverture](https://codecov.io/gh/cmnemoi/croquemotel-optimizer/graph/badge.svg)](https://codecov.io/gh/cmnemoi/croquemotel-optimizer)
+
 Un userscript Tampermonkey pour [CroqueMotel](https://croquemotel.eternaltwin.org/game) :
 il place les clients de la file d'attente là où ils rapportent le plus, sur tout
 leur séjour, et applique le plan si tu le confirmes.
@@ -26,6 +28,8 @@ confiance au plan.
 - `npm run test:unit` : tous les tests sur le driver `unit` (quelques secondes) ;
   `npm run test:e2e` : les scénarios sur le driver `e2e`. `npm test` enchaîne
   les deux.
+- `npm run test:coverage` : les tests unitaires avec la couverture de `src/`
+  (rapport dans `coverage/lcov.info`, envoyé à Codecov par la CI).
 - `npm run typecheck` : types.
 - `npm run build` : construit `dist/croquemotel-optimizer.user.js`.
 - `npm run test:mutation` : mutation testing (Stryker).
