@@ -72,15 +72,10 @@ export async function proposePlan(
   };
 }
 
-/** Nothing the plan depends on changed: neither the hotel, nor what the player allows; and more time would not find better. */
+/** Nothing the plan depends on changed: neither the hotel, nor any setting of the search. */
 function isStillTheBestFor(hotel: Hotel, plan: ProposedPlan, settings: PlanSettings): boolean {
-  return plan.moveCap === settings.moveCap && hotel.planningFingerprint() === plan.basis.planningFingerprint() && hadEnoughTime(plan, settings.budget ?? null);
-}
-
-/** A proven plan needs no more time; another one does, when the player now allows more than it had. */
-function hadEnoughTime(plan: ProposedPlan, budget: Duration | null): boolean {
-  if (plan.optimality === "proven" || plan.budget === null) return true;
-  return budget !== null && budget.milliseconds <= plan.budget.milliseconds;
+  const sameBudget = (plan.budget?.milliseconds ?? null) === (settings.budget?.milliseconds ?? null);
+  return sameBudget && plan.moveCap === settings.moveCap && hotel.planningFingerprint() === plan.basis.planningFingerprint();
 }
 
 /**

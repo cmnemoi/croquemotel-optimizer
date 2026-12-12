@@ -2,7 +2,7 @@ import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { proposePlan } from "../../../src/core/application/propose-plan.ts";
-import { searchingWithin, type PlanSearcher } from "../../../src/core/application/search-plan.ts";
+import { searchingWithin } from "../../../src/core/application/search-plan.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
@@ -117,27 +117,15 @@ test("once the player changed the move cap, the plan is worked out again", async
 });
 
 /** @spec panel.plan-cache @spec panel.settings */
-test("a plan not proven optimal is worked out again once the player gives the search more time, and not with less", async () => {
+test("once the player changed the search time, more or less, the plan is worked out again, proven or not", async () => {
   const hotel = aHotel([aBedroom("A", 0), aBedroom("B", 1)], [aGuest("Bob")]);
   const gateway = new InMemoryHotelGateway(hotel);
-  const notProven: PlanSearcher = async () => ({ actions: [], optimality: "best-found", bestParcel: null, parcelSearchFinished: false });
-  const first = await proposePlan(gateway, notProven, undefined, { moveCap: 10, budget: Duration.ofSeconds(2) });
+  const first = await proposePlan(gateway, unlimited, undefined, { moveCap: 10, budget: Duration.ofSeconds(2) });
 
-  const shorter = await proposePlan(gateway, mustReuse, first, { moveCap: 10, budget: Duration.ofSeconds(1) });
-  const longer = await proposePlan(gateway, notProven, shorter, { moveCap: 10, budget: Duration.ofSeconds(5) });
-
-  assert.equal(shorter.fromCache, true);
-  assert.equal(longer.fromCache, false);
-});
-
-/** @spec panel.plan-cache */
-test("a plan proven optimal is reused whatever time the search is given", async () => {
-  const hotel = aHotel([aBedroom("A", 0), aBedroom("B", 1)], [aGuest("Bob")]);
-  const gateway = new InMemoryHotelGateway(hotel);
-  const first = await proposePlan(gateway, unlimited, undefined, { moveCap: 10, budget: Duration.ofSeconds(1) });
-
-  const second = await proposePlan(gateway, mustReuse, first, { moveCap: 10, budget: Duration.ofSeconds(30) });
+  const same = await proposePlan(gateway, mustReuse, first, { moveCap: 10, budget: Duration.ofSeconds(2) });
+  const longer = await proposePlan(gateway, unlimited, same, { moveCap: 10, budget: Duration.ofSeconds(5) });
+  const shorter = await proposePlan(gateway, unlimited, longer, { moveCap: 10, budget: Duration.ofSeconds(1) });
 
   assert.equal(first.optimality, "proven");
-  assert.equal(second.fromCache, true);
+  assert.deepEqual([same.fromCache, longer.fromCache, shorter.fromCache], [true, false, false]);
 });
