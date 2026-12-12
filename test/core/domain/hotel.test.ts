@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AssignAction } from "../../../src/core/domain/plan.ts";
+import { Bedroom } from "../../../src/core/domain/bedroom.ts";
+import { AssignAction, RepairAction } from "../../../src/core/domain/plan.ts";
+import { Damage } from "../../../src/core/domain/values/damage.ts";
 import { Effects } from "../../../src/core/domain/values/effects.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 
@@ -39,4 +41,32 @@ test("the fingerprint ignores the order in which the server lists bedrooms and w
   const reordered = aHotel([aBedroom("C", 2, aGuest("Ann")), aBedroom("A", 0)], [aGuest("Carl"), aGuest("Bob")]);
 
   assert.equal(listed.fingerprint(), reordered.fingerprint());
+});
+
+/** @spec plan.ordered */
+test("replacing a bedroom the hotel does not have fails loudly", () => {
+  const hotel = aHotel([aBedroom("A", 0)]);
+
+  assert.throws(() => hotel.withBedroom(aBedroom("Z", 2)), /No bedroom Z/);
+});
+
+/** @spec satisfaction.neighbor-effects */
+test("a bedroom replaced by one built elsewhere has the neighbours of its new place", () => {
+  const hotel = aHotel([aBedroom("A", 0), aBedroom("B", 1), aBedroom("E", 4)]);
+
+  const rebuilt = hotel.withBedroom(new Bedroom({ ...hotel.bedroom("A"), position: 3 }));
+
+  assert.deepEqual(hotel.neighboursOf(hotel.bedroom("A")).map(bedroom => bedroom.id), ["B"]);
+  assert.deepEqual(rebuilt.neighboursOf(rebuilt.bedroom("A")).map(bedroom => bedroom.id), ["E"]);
+});
+
+/** @spec panel.plan-cache */
+test("the planning fingerprint tells two ends of a repair apart", () => {
+  const damaged = aHotel([aBedroom("A", 0).withDamage(Damage.of(1)), aBedroom("C", 2).withDamage(Damage.of(3))], [aGuest("Bob")]);
+  const staffed = new (Object.getPrototypeOf(damaged).constructor)({ ...damaged, idleStaff: 1 });
+
+  const quick = staffed.after([new RepairAction({ bedroom: "A", points: 1 })]);
+  const long = staffed.after([new RepairAction({ bedroom: "C", points: 3 })]);
+
+  assert.notEqual(quick.planningFingerprint(), long.planningFingerprint());
 });

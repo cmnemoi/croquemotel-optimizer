@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dispositionsOf } from "../../../src/core/domain/dispositions.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
-import { MAX_PROOF_PLANS, plansToProve } from "../../../src/core/domain/proof.ts";
+import { MAX_PROOF_PLANS, plansToProve, provenBest } from "../../../src/core/domain/proof.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { DEFAULT_MOVE_CAP } from "../../../src/core/domain/search-options.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
@@ -85,4 +85,20 @@ test("the plan moves no more guests than the cap allows", () => {
   assert.equal(movesWithCap(10), 2);
   assert.equal(movesWithCap(1), 1);
   assert.equal(movesWithCap(0), 0);
+});
+
+/** @spec search.whole-proof @spec search.budget */
+test("a proof cut short claims nothing, wherever the time runs out", () => {
+  const hotel = aHotel([aBedroom("A", 0, aGuest("Ann", { likes: Effects.of("heat"), stay: Stay.lodgedUntil(GameHour.of(5005 * 24 + 10)) }))], [], Inventory.of({ radiator: 1 }));
+  const overAtCheck = (last: number) => {
+    let checks = 0;
+    return new SearchTime(() => ++checks >= last);
+  };
+  const options = { moveCap: DEFAULT_MOVE_CAP };
+  const whole = provenBest(hotel, SearchTime.UNLIMITED, options)!;
+
+  const cutShort = [1, 2, 3].map(last => provenBest(hotel, overAtCheck(last), options));
+
+  assert.deepEqual(whole.actions.map(action => action.describe()), ["equip radiator A"]);
+  assert.deepEqual(cutShort, [null, null, null]);
 });

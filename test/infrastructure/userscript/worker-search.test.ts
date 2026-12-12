@@ -151,3 +151,57 @@ test("when the worker cannot search the hotel, the page searches on its own", as
 
   assert.equal(searchedInPage, true);
 });
+
+/** @spec search.in-worker */
+test("when the worker fails, the page searches on its own, and no longer asks it", async () => {
+  const hotel = await realHotel();
+  let started = 0;
+  let searchedInPage = 0;
+  const failing = (): SearchWorker => {
+    started++;
+    const worker: SearchWorker = { onmessage: null, onerror: null, postMessage: () => setTimeout(() => worker.onerror?.(new Error("Out of memory"))) };
+    return worker;
+  };
+  const searcher = workerSearcher({
+    startWorker: failing,
+    answers: () => ANSWERS,
+    tokenRate: () => TOKEN_RATE,
+    budget: () => Duration.ofSeconds(60),
+    fallback: async (searched, options) => {
+      searchedInPage++;
+      return searchPlan(searched, NEVER_OUT_OF_TIME, options);
+    },
+  });
+
+  await searcher(hotel, { moveCap: 10 });
+  await searcher(hotel, { moveCap: 10 });
+
+  assert.equal(searchedInPage, 2);
+  assert.equal(started, 1, "a worker that failed is given up for good");
+});
+
+/** @spec search.in-worker */
+test("when the worker stays silent 3 s past its budget, the page searches on its own", async context => {
+  const hotel = await realHotel();
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  let searchedInPage = false;
+  const searcher = workerSearcher({
+    startWorker: () => ({ onmessage: null, onerror: null, postMessage: () => {} }),
+    answers: () => ANSWERS,
+    tokenRate: () => TOKEN_RATE,
+    budget: () => Duration.ofSeconds(2),
+    fallback: async (searched, options) => {
+      searchedInPage = true;
+      return searchPlan(searched, NEVER_OUT_OF_TIME, options);
+    },
+  });
+
+  const searching = searcher(hotel, { moveCap: 10 });
+  context.mock.timers.tick(4_999);
+  await Promise.resolve();
+  assert.equal(searchedInPage, false, "still within the budget and its margin");
+  context.mock.timers.tick(1);
+  await searching;
+
+  assert.equal(searchedInPage, true);
+});

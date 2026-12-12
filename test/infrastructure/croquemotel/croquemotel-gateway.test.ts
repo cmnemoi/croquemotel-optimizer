@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
-import { AssignAction, AttendAction, CollectAction, EquipAction, RepairAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, EquipAction, MoveAction, RepairAction, UseAction } from "../../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import { FakeGameServer } from "./fake-game-server.ts";
@@ -236,6 +236,39 @@ test("placing a guest and collecting an item use the game's own requests", async
     { method: "POST", path: "/api/lost-objects/collect", body: { roomId: 12 } },
     { method: "POST", path: "/api/guest/assign", body: { guestId: 2, roomId: 12 } },
   ]);
+});
+
+/** @spec apply.sequential @spec item.present @spec move.free-destination */
+test("using an item and moving a guest use the game's own requests and names", async () => {
+  const server = new FakeGameServer()
+    .replies("PATCH", "/api/hotel/build/room", { status: 200, body: {} })
+    .replies("POST", "/api/guest/move", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+
+  await gateway.execute(new UseAction({ item: "repairKit", bedroom: "12" }));
+  await gateway.execute(new MoveAction({ guest: "2", bedroom: "14" }));
+
+  assert.deepEqual(server.requests, [
+    { method: "PATCH", path: "/api/hotel/build/room", body: { room: 12, type: "use", equipment: "repair" } },
+    { method: "POST", path: "/api/guest/move", body: { guestId: 2, roomId: 14 } },
+  ]);
+});
+
+/** @spec apply.stop-on-failure */
+test("a refusal without a readable message rejects with the HTTP status", async () => {
+  const unreadable = async () => ({ ok: false, status: 502, json: async () => Promise.reject(new SyntaxError("Unexpected token <")) });
+
+  await assert.rejects(new CroquemotelGateway(unreadable).execute(new AssignAction({ guest: "2", bedroom: "12" })), /HTTP 502/);
+});
+
+/** @spec panel.placement-label */
+test("the directory names the guests of the last read, and says so when it does not know one", async () => {
+  const gateway = new CroquemotelGateway(serverWith(gameHotel({ waitingList: [gameGuest(2, { name: "Sorcemou" })] })).http);
+
+  await gateway.snapshot();
+
+  assert.equal(gateway.directory.guestName("2"), "Sorcemou");
+  assert.equal(gateway.directory.guestName("9"), "client 9");
 });
 
 /** @spec snapshot.staff */

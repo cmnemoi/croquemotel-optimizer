@@ -66,3 +66,11 @@ test("a negative or empty rate is not kept", () => {
   assert.equal(settings.tokenRate.save(Number.NaN), false);
   assert.equal(settings.tokenRate.value(), 5);
 });
+
+/** @spec panel.token-rate */
+test("the items are valued at the saved rate: a Present, 2 tokens, is worth 20 C€ with a token at 10 C€", () => {
+  const settings = new Settings(memoryStorage());
+  settings.tokenRate.save(10);
+
+  assert.equal(settings.valuation().valueOf("present").amount, 20);
+});

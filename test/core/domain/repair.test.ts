@@ -8,6 +8,7 @@ import { AssignAction, deferredPlacementsOf, RepairAction } from "../../../src/c
 import { mayRepair, repairEndFor } from "../../../src/core/domain/repair.ts";
 import { ResearchBonuses } from "../../../src/core/domain/research.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
+import { withStaffWork } from "../../../src/core/domain/staff-work.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
 import { Damage } from "../../../src/core/domain/values/damage.ts";
 import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
@@ -143,4 +144,13 @@ test("a bedroom repaired then destroyed at departure costs its 5 points, not 5 l
 
   assert.equal(repaired.satisfactions.get("Zed")!.value, 0);
   assert.deepEqual([asItIs.departureCosts.amount, repaired.departureCosts.amount], [12, 30]);
+});
+
+/** @spec repair.value @spec repair.idle-staff */
+test("once the guests are placed, an idle staff member repairs an empty bedroom for the guest of the queue it helps most", () => {
+  const hotel = hotelWith([damaged("A", 0, 3)], [aGuest("Bob", { stay: Stay.waiting(5) }), alice()]);
+
+  const worked = withStaffWork(Outcome.of(hotel, []));
+
+  assert.deepEqual(worked.actions.map(action => action.describe()), ["repair A", "assign Alice A"]);
 });

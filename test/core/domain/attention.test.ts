@@ -16,7 +16,7 @@ const TOMORROW_AT_TEN = Stay.lodgedUntil(GameHour.of(5001 * 24 + 10));
 const IN_FIVE_NIGHTS = Stay.lodgedUntil(GameHour.of(5005 * 24 + 10));
 const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 
-function hotelWith(guests: { id: string; bonus?: number; family?: "witch" | "deafFish"; stay?: Stay }[], idleStaff = 1, at = NOON): Hotel {
+function hotelWith(guests: { id: string; bonus?: number; family?: "witch" | "deafFish" | "bomb"; stay?: Stay }[], idleStaff = 1, at = NOON): Hotel {
   const bedrooms = guests.map((guest, index) => aBedroom(`R${index}`, index * 2, aGuest(guest.id, { bonus: guest.bonus ?? 0, family: guest.family ?? "witch", stay: guest.stay ?? TOMORROW_AT_TEN })));
   const hotel = aHotel(bedrooms);
   return new Hotel({ ...hotel, now: GameHour.of(at), idleStaff });
@@ -128,4 +128,15 @@ test("attentions come last in the plan, after the guests are placed", () => {
   const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
 
   assert.deepEqual(best.actions.map(action => action.describe()), ["assign Carl R9", "attend R0"]);
+});
+
+/** @spec departure.bomb @spec attend.expected-value */
+test("attentions that bring a Bomb from 9 to 10 make it blow up at midnight: they cost more than they are paid", () => {
+  const hotel = hotelWith([{ id: "Bea", family: "bomb", bonus: 6, stay: IN_FIVE_NIGHTS }]);
+  const unattended = Outcome.of(hotel, []);
+
+  const attended = Outcome.of(hotel, [new AttendAction("R0")]);
+
+  assert.equal(unattended.satisfactions.get("Bea")!.value, 9);
+  assert.ok(attended.value.amount < unattended.value.amount - attentionCost(NO_TALENTS).amount, `${attended.value.amount} attended, ${unattended.value.amount} left alone`);
 });

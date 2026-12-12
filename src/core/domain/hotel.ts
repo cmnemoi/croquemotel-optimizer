@@ -98,15 +98,12 @@ export class Hotel {
 
   withBedroom(replacement: Bedroom): Hotel {
     const layout = this.#placed();
-    const index = layout.indexOf(replacement.id);
-    const current = index === undefined ? undefined : this.bedrooms[index]!;
-    if (!current || current.floor !== replacement.floor || current.position !== replacement.position) {
-      return this.#with({ bedrooms: this.bedrooms.map(bedroom => (bedroom.id === replacement.id ? replacement : bedroom)) });
-    }
+    const current = this.bedroom(replacement.id);
     const bedrooms = [...this.bedrooms];
-    bedrooms[index!] = replacement;
+    bedrooms[layout.indexOf(replacement.id)!] = replacement;
     const replaced = this.#with({ bedrooms });
-    replaced.#layout = layout;
+    const staysInPlace = current.floor === replacement.floor && current.position === replacement.position;
+    if (staysInPlace) replaced.#layout = layout;
     return replaced;
   }
 
