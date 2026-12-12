@@ -1,6 +1,7 @@
 import type { Hotel } from "../domain/hotel.ts";
 import { deferredPlacementsOf, type Action } from "../domain/plan.ts";
 import type { SearchOptions } from "../domain/search-options.ts";
+import { messageOf } from "./failure-message.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
 import { proposePlan, type PlanSearcher, type ProposedPlan } from "./propose-plan.ts";
 
@@ -30,7 +31,7 @@ export async function applyPlan(
     try {
       await gateway.execute(action);
     } catch (refusal) {
-      return { kind: "refused", done, refused: action, reason: refusal instanceof Error ? refusal.message : String(refusal) };
+      return { kind: "refused", done, refused: action, reason: messageOf(refusal) };
     }
     done.push(action);
   }

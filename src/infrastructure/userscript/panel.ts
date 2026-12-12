@@ -2,7 +2,7 @@ import type { ApplyResult } from "../../core/application/apply-plan.ts";
 import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
-import { messageOf } from "../failure-message.ts";
+import { messageOf } from "../../core/application/failure-message.ts";
 import { note, PanelView, warning, type NumberField } from "./panel-view.ts";
 import { PlanPresenter, type Directory } from "./plan-presenter.ts";
 import { MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";

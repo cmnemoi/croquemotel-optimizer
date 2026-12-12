@@ -4,7 +4,7 @@ import { ItemValuation } from "../../core/domain/item.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { Money } from "../../core/domain/values/money.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
-import { messageOf } from "../failure-message.ts";
+import { messageOf } from "../../core/application/failure-message.ts";
 import { encodeFoundPlan, type FoundPlanData } from "./plan-codec.ts";
 import { replayedHttp, type GameAnswers } from "./recording-http.ts";
 import { SearchBudget } from "./search-budget.ts";
