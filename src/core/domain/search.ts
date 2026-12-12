@@ -2,28 +2,21 @@ import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
-import { AssignAction, CollectAction, MoveAction, RepairAction, type Action } from "./plan.ts";
+import { AssignAction, RepairAction, type Action } from "./plan.ts";
 import { mayRepair } from "./repair.ts";
 import { withInstallations } from "./installation.ts";
 import { MAX_PROOF_PLANS, plansToProve, provenBest } from "./proof.ts";
-import { dispositionsOf, forEachDisposition, MAX_DISPOSITIONS, placementSpace, type PlacementSpace } from "./dispositions.ts";
+import { dispositionsOf, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
+import { collectsOf, placementSpace, type PlacementSpace } from "./placement-space.ts";
+import { DEFAULT_MOVE_CAP, type SearchOptions } from "./search-options.ts";
 import { actionsReaching } from "./reaching.ts";
 import { withStaffWork } from "./staff-work.ts";
 import { tabuSearch } from "./tabu-search.ts";
-
-/** `move.cap`: the default ceiling on moves in one plan. */
-export const DEFAULT_MOVE_CAP = 10;
 
 /** Proven: every plan was tried, placements, installations and staff alike; otherwise the best plan found. */
 export type Optimality = "proven" | "best-found";
 
 export type SearchResult = { best: Outcome; optimality: Optimality };
-
-/**
- * `moveCap`: the most moves in one plan. `maxDispositions`: up to how many
- * dispositions the search tries them all; 0 leaves the tabu search alone.
- */
-export type SearchOptions = { moveCap: number; maxDispositions?: number };
 
 /** Tabu searches from the greedy plan, each with its own draws: one may miss what another finds. */
 const TABU_RUNS = 4;
@@ -34,8 +27,7 @@ const PLACEMENT_SHARE = 0.85;
 /** Whether this share of the search's time is spent; all of it when no share is named. */
 export type HasSpent = (share?: number) => boolean;
 
-export { dispositionsOf, MAX_DISPOSITIONS };
-
+export { DEFAULT_MOVE_CAP, type SearchOptions } from "./search-options.ts";
 
 /**
  * A greedy plan, bettered by tabu searches; then, for a small hotel, every
@@ -66,21 +58,20 @@ export function searchBestPlan(hotel: Hotel, hasSpent: HasSpent, options: Search
 
 /** The plan the searches find, proven only when nothing is left to install or send. */
 function bestFound(hotel: Hotel, hasSpent: HasSpent, options: SearchOptions): SearchResult {
-  const collects: Action[] = hotel.bedroomsWithForgottenItems().map(bedroom => new CollectAction(bedroom.id));
-  const start = hotel.after(collects);
+  const start = hotel.after(collectsOf(hotel));
   const placementShare = start.inventory.isEmpty() ? 1 : PLACEMENT_SHARE;
   const variants = repairVariants(start);
   const finish = (placed: Outcome) => withStaffWork(withInstallations(hotel, placed, () => hasSpent()));
   if (variants.length === 0) {
-    const placed = placementsFrom(hotel, collects, () => hasSpent(placementShare), options);
+    const placed = placementsFrom(hotel, [], () => hasSpent(placementShare), options);
     const mayBeProven = start.inventory.isEmpty() && start.idleStaff === 0;
     return { best: finish(placed.best), optimality: placed.finished && mayBeProven ? "proven" : "best-found" };
   }
-  const asItIs = placementsFrom(hotel, collects, () => hasSpent(placementShare * REPAIRLESS_SHARE), options).best;
+  const asItIs = placementsFrom(hotel, [], () => hasSpent(placementShare * REPAIRLESS_SHARE), options).best;
   let repaired: Outcome | null = null;
   variants.forEach((repairs, index) => {
     const deadline = placementShare * (REPAIRLESS_SHARE + ((1 - REPAIRLESS_SHARE) * (index + 1)) / variants.length);
-    const placed = withoutIdleRepairs(hotel, placementsFrom(hotel, [...collects, ...repairs], () => hasSpent(deadline), options).best);
+    const placed = withoutIdleRepairs(hotel, placementsFrom(hotel, repairs, () => hasSpent(deadline), options).best);
     if (!repaired || placed.isBetterThan(repaired)) repaired = placed;
   });
   const candidates = [finish(asItIs), finish(repaired!)];
@@ -121,12 +112,12 @@ function withoutIdleRepairs(hotel: Hotel, outcome: Outcome): Outcome {
 }
 
 /**
- * The best placements after the actions given first: a greedy plan,
+ * The best placements once these repairs are started: a greedy plan,
  * bettered by tabu searches; then, for a small hotel, every disposition,
  * which proves the plan or finds better.
  */
-function placementsFrom(hotel: Hotel, first: readonly Action[], isOutOfTime: () => boolean, options: SearchOptions): { best: Outcome; finished: boolean } {
-  const space = placementSpace(hotel, first, options);
+function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], isOutOfTime: () => boolean, options: SearchOptions): { best: Outcome; finished: boolean } {
+  const space = placementSpace(hotel, repairs, options.moveCap);
   const { collected, freeBedrooms, afterRepair, movable } = space;
   const start = collected.reached;
   const greedy = greedyPlacements(start, [...start.waitingGuests], [...freeBedrooms, ...afterRepair]).reduce((outcome, placement) => outcome.then(placement), collected);

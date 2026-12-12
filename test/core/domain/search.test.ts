@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { dispositionsOf } from "../../../src/core/domain/dispositions.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { MAX_PROOF_PLANS, plansToProve } from "../../../src/core/domain/proof.ts";
-import { DEFAULT_MOVE_CAP, dispositionsOf, searchBestPlan } from "../../../src/core/domain/search.ts";
+import { DEFAULT_MOVE_CAP, searchBestPlan } from "../../../src/core/domain/search.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
 import { Effects } from "../../../src/core/domain/values/effects.ts";
 import { GameHour } from "../../../src/core/domain/values/game-hour.ts";

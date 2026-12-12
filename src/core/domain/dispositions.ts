@@ -1,34 +1,10 @@
-import type { Bedroom } from "./bedroom.ts";
-import type { Hotel } from "./hotel.ts";
-import { Outcome } from "./objective.ts";
-import { MoveAction, type Action } from "./plan.ts";
+import type { Outcome } from "./objective.ts";
+import { withoutMovableGuests, type PlacementSpace } from "./placement-space.ts";
+import { MoveAction } from "./plan.ts";
 import type { Settlement } from "./reaching.ts";
-import type { SearchOptions } from "./search.ts";
-
-/** Where the guests may end up after the actions given first: the bedrooms open to them, and who may move. */
-export type PlacementSpace = {
-  hotel: Hotel;
-  /** The plan so far: the collects, and the repairs tried first. */
-  collected: Outcome;
-  freeBedrooms: readonly Bedroom[];
-  /** Bedrooms under repair, for a guest of the queue once it ends: nobody moves there. */
-  afterRepair: readonly Bedroom[];
-  /** Lodged guests who may move; none when moves are not allowed. */
-  movable: readonly Bedroom[];
-  moveCap: number;
-};
 
 /** Few enough to try them all in a fraction of the budget. */
 export const MAX_DISPOSITIONS = 50_000;
-
-export function placementSpace(hotel: Hotel, first: readonly Action[], options: SearchOptions): PlacementSpace {
-  const collected = Outcome.of(hotel, first);
-  const start = collected.reached;
-  const freeBedrooms = start.freeBedrooms();
-  const afterRepair = start.bedrooms.filter(bedroom => bedroom.awaitsGuestAfterRepair());
-  const movable = options.moveCap === 0 || freeBedrooms.length === 0 ? [] : start.occupiedBedrooms().filter(bedroom => bedroom.guest!.canMoveAt(start.now));
-  return { hotel, collected, freeBedrooms, afterRepair, movable, moveCap: options.moveCap };
-}
 
 /**
  * How many ways the guests can end up: some of the waiting guests in the
@@ -71,7 +47,7 @@ function arrangements(among: number, chosen: number): number {
 export function forEachDisposition(space: PlacementSpace, isOutOfTime: () => boolean, visit: (partial: Outcome, settled: readonly Settlement[]) => void): boolean {
   const { collected, freeBedrooms, afterRepair, movable, moveCap } = space;
   const start = collected.reached;
-  const emptied = movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.withGuest(null).withStaff(false)), start);
+  const emptied = withoutMovableGuests(space);
   const origins = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
   const guests = [...start.waitingGuests, ...movable.map(bedroom => bedroom.guest!)];
   const bedrooms = [...freeBedrooms, ...movable, ...afterRepair].map(bedroom => emptied.bedroom(bedroom.id));

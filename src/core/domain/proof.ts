@@ -1,15 +1,16 @@
 import { mayAttend } from "./attention.ts";
 import type { Bedroom } from "./bedroom.ts";
-import { dispositionsOf, forEachDisposition, MAX_DISPOSITIONS, placementSpace } from "./dispositions.ts";
+import { dispositionsOf, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import type { UsableItem } from "./item.ts";
 import { Outcome } from "./objective.ts";
-import { AttendAction, CollectAction, EquipAction, RepairAction, UseAction, type Action } from "./plan.ts";
+import { collectsOf, placementSpace } from "./placement-space.ts";
+import { AttendAction, EquipAction, RepairAction, UseAction, type Action } from "./plan.ts";
 import { actionsReaching } from "./reaching.ts";
 import { mayRepair } from "./repair.ts";
-import type { SearchOptions } from "./search.ts";
+import type { SearchOptions } from "./search-options.ts";
 
 /** Beyond this many plans to try, the proof is not even started: about 40 000 are tried a second, the budget is 2 s by default. */
 export const MAX_PROOF_PLANS = 50_000;
@@ -27,7 +28,7 @@ const GIFTS: readonly UsableItem[] = ["present", "bigPresent"];
  */
 export function plansToProve(hotel: Hotel, options: SearchOptions): number {
   const start = hotel.after(collectsOf(hotel));
-  const space = placementSpace(hotel, collectsOf(hotel), options);
+  const space = placementSpace(hotel, [], options.moveCap);
   const bedroomsForQueue = space.freeBedrooms.length + space.afterRepair.length;
   const dispositions = dispositionsOf(start.waitingGuests.length, bedroomsForQueue, space.movable.length);
   if (dispositions > (options.maxDispositions ?? MAX_DISPOSITIONS)) return Number.POSITIVE_INFINITY;
@@ -90,7 +91,7 @@ class Proof {
   }
 
   #tryDispositions(repairs: readonly RepairAction[]): void {
-    const space = placementSpace(this.#hotel, [...this.#collects, ...repairs], this.#options);
+    const space = placementSpace(this.#hotel, repairs, this.#options.moveCap);
     const finished = forEachDisposition(space, this.#isOutOfTime, (_, settled) => {
       const placements = actionsReaching(settled, space.freeBedrooms, space.moveCap);
       if (!placements) return;
@@ -163,10 +164,6 @@ function mayUse(item: UsableItem, bedroom: Bedroom, hotel: Hotel): boolean {
 
 function repairableBy(hotel: Hotel): Bedroom[] {
   return hotel.waitingGuests.length === 0 ? [] : hotel.bedrooms.filter(bedroom => mayRepair(bedroom, hotel));
-}
-
-function collectsOf(hotel: Hotel): Action[] {
-  return hotel.bedroomsWithForgottenItems().map(bedroom => new CollectAction(bedroom.id));
 }
 
 /** Every subset of at most `most` items, in the order of the items. */
