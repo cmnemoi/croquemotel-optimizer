@@ -18,31 +18,40 @@ export type Settlement = { guest: Guest; origin: Bedroom | null; bedroomId: stri
  * @spec move.cap
  */
 export function actionsReaching(settled: readonly Settlement[], freeBedrooms: readonly Bedroom[], moveCap: number): Action[] | null {
+  const moves = movesReaching(settled, freeBedrooms);
+  if (moves.length > moveCap) return null;
+  const placements = settled.filter(settlement => settlement.origin === null).map(settlement => new AssignAction({ guest: settlement.guest.id, bedroom: settlement.bedroomId }));
+  return [...moves, ...placements];
+}
+
+/** A lodged guest on their way from one bedroom to another. */
+type Journey = { guestId: string; from: string; to: string };
+
+function movesReaching(settled: readonly Settlement[], freeBedrooms: readonly Bedroom[]): MoveAction[] {
   const free = new Set(freeBedrooms.map(bedroom => bedroom.id));
-  let pending = settled.flatMap(settlement =>
-    settlement.origin !== null && settlement.origin.id !== settlement.bedroomId ? [{ guestId: settlement.guest.id, from: settlement.origin.id, to: settlement.bedroomId }] : [],
-  );
-  const actions: Action[] = [];
+  const moves: MoveAction[] = [];
   const move = (guestId: string, from: string, to: string) => {
-    actions.push(new MoveAction({ guest: guestId, bedroom: to }));
+    moves.push(new MoveAction({ guest: guestId, bedroom: to }));
     free.delete(to);
     free.add(from);
   };
+  let pending = settled.flatMap(journeyOf);
   while (pending.length > 0) {
-    const ready = pending.find(step => free.has(step.to));
+    const ready = pending.find(journey => free.has(journey.to));
     if (ready) {
       move(ready.guestId, ready.from, ready.to);
-      pending = pending.filter(step => step !== ready);
+      pending = pending.filter(journey => journey !== ready);
       continue;
     }
-    const [untied, ...rest] = pending;
-    const buffer = [...free].sort()[0]!;
-    move(untied!.guestId, untied!.from, buffer);
-    pending = [{ ...untied!, from: buffer }, ...rest];
+    const [stuckInACycle, ...others] = pending;
+    const buffer = [...free].toSorted()[0]!;
+    move(stuckInACycle!.guestId, stuckInACycle!.from, buffer);
+    pending = [{ ...stuckInACycle!, from: buffer }, ...others];
   }
-  if (actions.length > moveCap) return null;
-  for (const settlement of settled) {
-    if (settlement.origin === null) actions.push(new AssignAction({ guest: settlement.guest.id, bedroom: settlement.bedroomId }));
-  }
-  return actions;
+  return moves;
+}
+
+function journeyOf(settlement: Settlement): Journey[] {
+  const { guest, origin, bedroomId } = settlement;
+  return origin !== null && origin.id !== bedroomId ? [{ guestId: guest.id, from: origin.id, to: bedroomId }] : [];
 }
