@@ -1,5 +1,5 @@
 import type { Bedroom } from "./bedroom.ts";
-import type { Guest } from "./guest.ts";
+import type { Guest, GuestFamily } from "./guest.ts";
 import type { ResearchBonuses } from "./research.ts";
 import { Money } from "./values/money.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
@@ -41,12 +41,16 @@ function blobAdjusted(amount: number, guest: Guest, satisfaction: Satisfaction):
   return Math.round(amount * factor);
 }
 
+/** The families whose payments a lab mastery raises. */
+const MASTERY_OF: Partial<Record<GuestFamily, "bombMastery" | "deafFishMastery" | "plantMastery">> = {
+  bomb: "bombMastery",
+  deafFish: "deafFishMastery",
+  plant: "plantMastery",
+};
+
 /** @spec gain.mastery */
 function masteryFactor(guest: Guest, research: ResearchBonuses): number {
-  const masteryLevel =
-    guest.family === "bomb" ? research.bombMastery
-    : guest.family === "deafFish" ? research.deafFishMastery
-    : guest.family === "plant" ? research.plantMastery
-    : 0;
+  const mastery = MASTERY_OF[guest.family];
+  const masteryLevel = mastery ? research[mastery] : 0;
   return 1 + MASTERY_FACTOR_PER_LEVEL * masteryLevel;
 }
