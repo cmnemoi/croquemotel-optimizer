@@ -14,6 +14,9 @@ const ATTENDING_COST = 10;
 /** `BASE_ATTENDING_CHANCE`: 40 %, up to 70 % with "Expertise en câlins". */
 const BASE_CHANCE = 0.4;
 const TALENT_CHANCE = 0.3;
+/** What the talents take off at most: half the duration, 60 % of the cost. */
+const LARGEST_DURATION_CUT = 0.5;
+const LARGEST_COST_CUT = 0.6;
 /** A successful attention is worth one point. */
 export const ATTENTION_BONUS = 1;
 
@@ -24,7 +27,7 @@ export const ATTENTION_BONUS = 1;
  * @spec attend.expected-value
  */
 export function attentionEndFor(guest: Guest, hotel: Hotel): GameHour {
-  const hours = ATTENDING_HOURS * (1 - hotel.research.ratioOf("attendDuration") * 0.5) + (guest.family === "deafFish" ? DEAF_FISH_EXTRA_HOURS : 0);
+  const hours = ATTENDING_HOURS * (1 - hotel.research.ratioOf("attendDuration") * LARGEST_DURATION_CUT) + (guest.family === "deafFish" ? DEAF_FISH_EXTRA_HOURS : 0);
   return hotel.now.plusHours(hours);
 }
 
@@ -35,7 +38,7 @@ export function attentionChance(research: ResearchBonuses): number {
 
 /** Paid when the attentions end, successful or not. @spec attend.expected-value */
 export function attentionCost(research: ResearchBonuses): Money {
-  return Money.of(Math.ceil(ATTENDING_COST * (1 - research.ratioOf("attendCost") * 0.6)));
+  return Money.of(Math.ceil(ATTENDING_COST * (1 - research.ratioOf("attendCost") * LARGEST_COST_CUT)));
 }
 
 /**

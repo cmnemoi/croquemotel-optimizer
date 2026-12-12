@@ -51,21 +51,12 @@ function arrangements(among: number, chosen: number): number {
  */
 export function forEachDisposition(space: PlacementSpace, isOutOfTime: () => boolean, visit: (partial: Outcome, settled: readonly Settlement[]) => void): boolean {
   const { collected, freeBedrooms, afterRepair, movable, moveCap } = space;
-  const start = collected.reached;
   const emptied = withoutMovableGuests(space);
   const origins = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
-  const guests = [...start.waitingGuests, ...movable.map(bedroom => bedroom.guest!)];
+  const guests = [...collected.reached.waitingGuests, ...movable.map(bedroom => bedroom.guest!)];
   const bedrooms = [...freeBedrooms, ...movable, ...afterRepair].map(bedroom => emptied.bedroom(bedroom.id));
 
   let finished = true;
-  const settle = (partial: Outcome, settlement: Settlement): Outcome => {
-    const { guest, origin, bedroomId } = settlement;
-    const reached = partial.reached;
-    if (origin?.id === bedroomId) return partial.reshapedTo(reached.withBedroom(origin));
-    const settled = new MoveAction({ guest: guest.id, bedroom: bedroomId });
-    if (origin) return partial.reshapedTo(reached.withBedroom(reached.bedroom(bedroomId).withGuest(settled.movedGuest(guest, reached)).withStaff(origin.hasStaff)));
-    return partial.reshapedTo(reached.withoutWaitingGuest(guest).withBedroom(reached.bedroom(bedroomId).withGuest(guest)));
-  };
   const explore = (index: number, partial: Outcome, settled: Settlement[], used: ReadonlySet<string>, moves: number): void => {
     if (!finished) return;
     if (isOutOfTime()) {
@@ -80,9 +71,22 @@ export function forEachDisposition(space: PlacementSpace, isOutOfTime: () => boo
       const isMove = origin !== null && bedroom.id !== origin.id;
       if (isMove && moves >= moveCap) continue;
       const settlement = { guest, origin, bedroomId: bedroom.id };
-      explore(index + 1, settle(partial, settlement), [...settled, settlement], new Set([...used, bedroom.id]), moves + (isMove ? 1 : 0));
+      explore(index + 1, withSettled(partial, settlement), [...settled, settlement], new Set([...used, bedroom.id]), moves + (isMove ? 1 : 0));
     }
   };
   explore(0, collected.reshapedTo(emptied), [], new Set(), 0);
   return finished;
+}
+
+/** The outcome once this guest is settled: back in their bedroom, moved to another, or come in from the queue. */
+function withSettled(partial: Outcome, settlement: Settlement): Outcome {
+  const { guest, origin, bedroomId } = settlement;
+  const reached = partial.reached;
+  if (origin?.id === bedroomId) return partial.reshapedTo(reached.withBedroom(origin));
+  const bedroom = reached.bedroom(bedroomId);
+  if (origin) {
+    const moved = new MoveAction({ guest: guest.id, bedroom: bedroomId }).movedGuest(guest, reached);
+    return partial.reshapedTo(reached.withBedroom(bedroom.withGuest(moved).withStaff(origin.hasStaff)));
+  }
+  return partial.reshapedTo(reached.withoutWaitingGuest(guest).withBedroom(bedroom.withGuest(guest)));
 }

@@ -24,13 +24,12 @@ type Gesture = { gain: number; fittedTo: (outcome: Outcome) => Outcome | null };
  * @spec repair.deferred-placement
  */
 export function withStaffWork(outcome: Outcome): Outcome {
-  let best = outcome.reached.bedrooms.filter(bedroom => bedroom.awaitsGuestAfterRepair()).reduce((filling, bedroom) => withBestGuestIn(bedroom.id, filling) ?? filling, outcome);
+  let best = withQueueInBedroomsUnderRepair(outcome);
   if (best.reached.idleStaff === 0) return best;
-  const gestures = gesturesFor(best)
-    .map(gesture => ({ gesture, gain: gesture.gain }))
-    .filter(({ gain }) => gain > 0)
-    .sort((first, second) => second.gain - first.gain);
-  for (const { gesture } of gestures) {
+  const worthwhile = gesturesFor(best)
+    .filter(gesture => gesture.gain > 0)
+    .toSorted((first, second) => second.gain - first.gain);
+  for (const gesture of worthwhile) {
     if (best.reached.idleStaff === 0) break;
     const candidate = gesture.fittedTo(best);
     if (candidate && candidate.value.isGreaterThan(best.value)) best = candidate;
@@ -38,6 +37,13 @@ export function withStaffWork(outcome: Outcome): Outcome {
   return best;
 }
 
+function withQueueInBedroomsUnderRepair(outcome: Outcome): Outcome {
+  return outcome.reached.bedrooms
+    .filter(bedroom => bedroom.awaitsGuestAfterRepair())
+    .reduce((filling, bedroom) => withBestGuestIn(bedroom.id, filling) ?? filling, outcome);
+}
+
+/** Every gesture open to one staff member, each priced as if it were the only one. */
 function gesturesFor(outcome: Outcome): Gesture[] {
   const reached = outcome.reached;
   const priced = (fittedTo: (outcome: Outcome) => Outcome | null): Gesture => {
