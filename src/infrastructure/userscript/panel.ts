@@ -111,48 +111,43 @@ export function mountPanel(page: Document, services: PanelServices): void {
   const showPlan = (plan: ProposedPlan, gaps: Gap[], searchTime: Duration) => {
     previousPlan = plan;
     const searchLabel = plan.fromCache ? "retrouvé dans le cache ⚡" : searchTimeLabel(searchTime);
-    const content: Node[] = [
+    const summary: Node[] = [
       text(page, `Recettes restantes estimées : ${plan.revenueBefore.amount} C€ → ${plan.revenueAfter.amount} C€`, "cmo-total"),
+      ...(hasDepartureCosts(plan) ? [text(page, departureCostsLabel(plan.departureCosts), "cmo-total")] : []),
       text(page, `${searchStatusLabel(plan.optimality)}, ${searchLabel}.`, "cmo-status"),
+      ...(gaps.length > 0 ? [gapsList(page, gaps, services)] : []),
     ];
-    /** @spec panel.departure-costs */
-    if (Math.round(plan.departureCosts.amount) > 0) content.splice(1, 0, text(page, departureCostsLabel(plan.departureCosts), "cmo-total"));
-    if (gaps.length > 0) content.push(gapsList(page, gaps, services));
     const parcel = text(page, parcelAdvice(plan, services), "cmo-status");
-    if (plan.actions.length === 0) {
-      content.push(text(page, "Rien à faire : l'hôtel est déjà au mieux."), parcel);
-      return show(...content);
-    }
+    if (plan.actions.length === 0) return show(...summary, text(page, "Rien à faire : l'hôtel est déjà au mieux."), parcel);
     const steps = page.createElement("ol");
     for (const action of plan.actions) steps.append(item(page, describe(action, plan, services)));
-    /** @spec apply.deferred */
-    const sent = plan.actions.length - deferredPlacementsOf(plan.basis, plan.actions).size;
-    if (sent === 0) return show(...content, steps, parcel);
-    const apply = button(page, applyLabel(sent));
+    const sentNow = actionsSentNow(plan);
+    if (sentNow === 0) return show(...summary, steps, parcel);
+    const apply = button(page, applyLabel(sentNow));
     apply.addEventListener("click", async () => {
       apply.disabled = true;
       apply.textContent = "Application en cours…";
       await applyAndReport(plan);
     });
-    show(...content, steps, apply, parcel);
+    show(...summary, steps, apply, parcel);
   };
 
   const applyAndReport = async (plan: ProposedPlan) => {
-    let result: ApplyResult;
+    let report: ApplyResult;
     try {
-      result = await services.applyPlan(plan);
+      report = await services.applyPlan(plan);
     } catch (failure) {
       return show(warning(page, `Échec de l'application : ${messageOf(failure)}`));
     }
-    if (result.kind === "outdated") {
-      showPlan(result.newPlan, await services.compareWithServer(), Duration.ofMilliseconds(0));
+    if (report.kind === "outdated") {
+      showPlan(report.newPlan, await services.compareWithServer(), Duration.ofMilliseconds(0));
       return panel.prepend(warning(page, "L'hôtel a changé depuis le calcul : voici le nouveau plan. Rien n'a été envoyé."));
     }
     await services.refreshGame();
-    if (result.kind === "applied") return show(text(page, "Plan appliqué."));
+    if (report.kind === "applied") return show(text(page, "Plan appliqué."));
     show(
-      warning(page, `Le jeu a refusé : ${describe(result.refused, plan, services)} — « ${result.reason} »`),
-      text(page, `${result.done.length} action(s) faite(s) avant le refus. Rien d'autre n'a été envoyé.`),
+      warning(page, `Le jeu a refusé : ${describe(report.refused, plan, services)} — « ${report.reason} »`),
+      text(page, `${report.done.length} action(s) faite(s) avant le refus. Rien d'autre n'a été envoyé.`),
     );
   };
 
@@ -196,53 +191,63 @@ function numberSetting(page: Document, setting: NumberSetting, onChange: () => v
   return label;
 }
 
+/** @spec panel.departure-costs */
+function hasDepartureCosts(plan: ProposedPlan): boolean {
+  return Math.round(plan.departureCosts.amount) > 0;
+}
+
+/** @spec apply.deferred */
+function actionsSentNow(plan: ProposedPlan): number {
+  return plan.actions.length - deferredPlacementsOf(plan.basis, plan.actions).size;
+}
+
 function describe(action: Action, plan: ProposedPlan, services: PanelServices): string {
-  const where = `chambre ${services.roomNumber(action.bedroomId)}`;
-  if (action.kind === "collect") return `Ramasser l'objet oublié en ${where}`;
-  if (action.kind === "equip") {
-    const guestId = plan.basis.after(plan.actions).bedroom(action.bedroomId).guest!.id;
-    return equipLabel({
-      equipment: action.equipment,
-      roomNumber: services.roomNumber(action.bedroomId),
-      guestName: services.guestName(guestId),
-      satisfaction: plan.predictedSatisfactions.get(guestId)!.value,
-    });
+  const roomNumber = services.roomNumber(action.bedroomId);
+  const satisfactionOf = (guestId: string) => plan.predictedSatisfactions.get(guestId)!.value;
+  switch (action.kind) {
+    case "collect":
+      return `Ramasser l'objet oublié en chambre ${roomNumber}`;
+    case "equip": {
+      const guestId = guestLodgedBy(plan, action.bedroomId)!.id;
+      return equipLabel({ equipment: action.equipment, roomNumber, guestName: services.guestName(guestId), satisfaction: satisfactionOf(guestId) });
+    }
+    case "use": {
+      const guestId = guestLodgedBy(plan, action.bedroomId)?.id;
+      return useLabel({ item: action.item, roomNumber, guest: guestId ? { name: services.guestName(guestId), satisfaction: satisfactionOf(guestId) } : null });
+    }
+    case "move":
+      return moveLabel({
+        guestName: services.guestName(action.guestId),
+        fromRoomNumber: services.roomNumber(hotelBefore(action, plan).bedroomOf(action.guestId).id),
+        roomNumber,
+        satisfaction: satisfactionOf(action.guestId),
+      });
+    case "attend":
+      return attendLabel({
+        guestName: services.guestName(guestLodgedBy(plan, action.bedroomId)!.id),
+        roomNumber,
+        averageGain: plan.attentionGains.get(action.bedroomId)!.amount,
+      });
+    case "repair": {
+      const bedroom = hotelBefore(action, plan).bedroom(action.bedroomId);
+      return repairLabel({ roomNumber, points: action.points, cost: repairPriceOf(bedroom, plan.basis, action.points).amount });
+    }
+    case "assign": {
+      const placement = { guestName: services.guestName(action.guestId), roomNumber, satisfaction: satisfactionOf(action.guestId) };
+      const repairEnd = hotelBefore(action, plan).bedroom(action.bedroomId).repairEnd;
+      return repairEnd ? deferredPlacementLabel({ ...placement, repairEndHour: repairEnd.hours }) : placementLabel(placement);
+    }
   }
-  if (action.kind === "use") {
-    const guestId = plan.basis.after(plan.actions).bedroom(action.bedroomId).guest?.id;
-    return useLabel({
-      item: action.item,
-      roomNumber: services.roomNumber(action.bedroomId),
-      guest: guestId ? { name: services.guestName(guestId), satisfaction: plan.predictedSatisfactions.get(guestId)!.value } : null,
-    });
-  }
-  if (action.kind === "move") {
-    const before = plan.basis.after(plan.actions.slice(0, plan.actions.indexOf(action)));
-    return moveLabel({
-      guestName: services.guestName(action.guestId),
-      fromRoomNumber: services.roomNumber(before.bedroomOf(action.guestId).id),
-      roomNumber: services.roomNumber(action.bedroomId),
-      satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
-    });
-  }
-  if (action.kind === "attend") {
-    return attendLabel({
-      guestName: services.guestName(plan.basis.after(plan.actions).bedroom(action.bedroomId).guest!.id),
-      roomNumber: services.roomNumber(action.bedroomId),
-      averageGain: plan.attentionGains.get(action.bedroomId)!.amount,
-    });
-  }
-  if (action.kind === "repair") {
-    const bedroom = plan.basis.after(plan.actions.slice(0, plan.actions.indexOf(action))).bedroom(action.bedroomId);
-    return repairLabel({ roomNumber: services.roomNumber(action.bedroomId), points: action.points, cost: repairPriceOf(bedroom, plan.basis, action.points).amount });
-  }
-  const placement = {
-    guestName: services.guestName(action.guestId),
-    roomNumber: services.roomNumber(action.bedroomId),
-    satisfaction: plan.predictedSatisfactions.get(action.guestId)!.value,
-  };
-  const repairEnd = plan.basis.after(plan.actions.slice(0, plan.actions.indexOf(action))).bedroom(action.bedroomId).repairEnd;
-  return repairEnd ? deferredPlacementLabel({ ...placement, repairEndHour: repairEnd.hours }) : placementLabel(placement);
+}
+
+/** Who sleeps in this bedroom once the whole plan is applied. */
+function guestLodgedBy(plan: ProposedPlan, bedroomId: string) {
+  return plan.basis.after(plan.actions).bedroom(bedroomId).guest;
+}
+
+/** The hotel as this action of the plan finds it. */
+function hotelBefore(action: Action, plan: ProposedPlan) {
+  return plan.basis.after(plan.actions.slice(0, plan.actions.indexOf(action)));
 }
 
 function parcelAdvice(plan: ProposedPlan, services: PanelServices): string {
