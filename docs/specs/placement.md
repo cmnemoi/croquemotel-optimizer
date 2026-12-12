@@ -725,7 +725,10 @@ pas : trop lents pour être rejoués contre chaque mutant.
   local. Un envoi raté ne fait pas échouer la CI.
 - `{#ci.mutation}` À chaque push sur `main`, une campagne de mutation
   (Stryker, sur `src/core`) tourne à part de la CI, qu'elle ne retarde pas :
-  un push plus récent annule la campagne en cours. Son rapport part au
+  un push plus récent annule la campagne en cours. Elle est incrémentale :
+  elle ne rejoue que les mutants que le push a pu changer, et reprend les
+  autres résultats de la campagne précédente, gardés en cache. Chaque nuit,
+  une campagne complète rejoue tous les mutants. Son rapport part au
   tableau de bord Stryker, sous la version `main`.
 - `{#ci.badges}` Le README affiche, sous son titre, l'état de la CI, celui de
   la livraison continue, la couverture et le score de mutation, chacun lié à
