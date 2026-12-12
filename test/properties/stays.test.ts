@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Hotel } from "../../../src/core/domain/hotel.ts";
-import { AssignAction, EquipAction, UseAction, type Action } from "../../../src/core/domain/plan.ts";
-import { Outcome } from "../../../src/core/domain/objective.ts";
-import { StaysEvaluation } from "../../../src/core/domain/stays.ts";
-import { randomBusyHotel, seededRandom } from "../../support/random-hotels.ts";
-import { referenceForecast } from "../../support/reference-stays.ts";
+import type { Hotel } from "../../src/core/domain/hotel.ts";
+import { AssignAction, EquipAction, UseAction, type Action } from "../../src/core/domain/plan.ts";
+import { Outcome } from "../../src/core/domain/objective.ts";
+import { StaysEvaluation } from "../../src/core/domain/stays.ts";
+import { randomBusyHotel, seededRandom } from "../support/random-hotels.ts";
+import { referenceForecast } from "../support/reference-stays.ts";
 
 /** Any action the game would accept on this hotel. */
 function someAction(hotel: Hotel, random: () => number): Action | null {

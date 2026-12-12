@@ -584,7 +584,7 @@ scenarioTest("a liked effect from one neighbour adds 2", async ({ hotel }) => {
 ```
 
 `scenarioTest` enregistre chaque scénario une fois par driver, comme un test
-paramétré. `npm run test:unit` lance tous les tests sur le driver `unit`,
+paramétré. `npm run test:unit` lance les tests sur le driver `unit`,
 `npm run test:e2e` les scénarios sur le driver `e2e` ; `npm test` enchaîne les
 deux, comme la CI : les tests unitaires échouent vite, avant les e2e.
 
@@ -598,10 +598,19 @@ JSON réel d'une partie. Un scénario qui demande ce qu'un seul driver sait
 faire (déplacer l'horloge, faire refuser une action précise, cliquer dans le
 panneau) le dit, et l'autre driver l'ignore en affichant pourquoi.
 
+`{#ci.fast-unit}` Les tests unitaires restent rapides : ce sont eux qu'on
+lance à chaque modification. Les tests de propriétés (des centaines d'hôtels
+aléatoires comparés à une force brute ou à une simulation de référence) et le
+test du budget sur le plus gros hôtel vivent dans `test/properties/` et ont
+leur commande, `npm run test:properties`. `npm test` et la CI les lancent
+entre les tests unitaires et les e2e, et la campagne de mutation aussi : ce
+sont eux qui tuent les mutants de la recherche.
+
 ## Intégration et livraison continues
 
 - `{#ci.main}` GitHub Actions, développement trunk-based. À chaque push sur
-  `main` et sur chaque pull request : types, tests unitaires, puis build du
+  `main` et sur chaque pull request : types, tests unitaires, tests de
+  propriétés, puis build du
   userscript et tests e2e sur ce build. Un test unitaire en échec arrête la CI
   avant les e2e ; les e2e testent toujours le fichier qui sera publié.
 - `{#ci.deep-cache}` Avant les tests, le remake est cloné à un commit fixé,

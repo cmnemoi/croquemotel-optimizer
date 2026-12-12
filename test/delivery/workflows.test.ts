@@ -5,15 +5,25 @@ import { readFileSync } from "node:fs";
 const read = (path: string) => readFileSync(path, "utf8");
 
 /** @spec ci.main */
-test("CI checks types, runs the unit tests, then builds the userscript and runs the e2e tests on it, on every push to main and every pull request", () => {
+test("CI checks types, runs the unit tests, then the property tests, then builds the userscript and runs the e2e tests on it, on every push to main and every pull request", () => {
   const ci = read(".github/workflows/ci.yml");
 
   assert.match(ci, /push:\s*\n\s*branches:\s*\[main\]/);
   assert.match(ci, /pull_request:/);
-  const steps = ["npm ci", "npm run typecheck", "npm run test:unit", "npm run test:e2e"].map(step => ci.indexOf(`run: ${step}`));
+  const steps = ["npm ci", "npm run typecheck", "npm run test:unit", "npm run test:properties", "npm run test:e2e"].map(step => ci.indexOf(`run: ${step}`));
   assert.ok(steps.every(position => position >= 0), "every step is there");
-  assert.deepEqual(steps, [...steps].sort((first, second) => first - second), "unit tests fail fast, before the e2e ones");
+  assert.deepEqual(steps, [...steps].sort((first, second) => first - second), "the fast tests fail first, the e2e ones last");
   assert.match(JSON.parse(read("package.json")).scripts["test:e2e"], /^npm run build && /, "the e2e tests always run on a fresh build");
+});
+
+/** @spec ci.fast-unit */
+test("the unit tests leave out the property tests, which run on their own", () => {
+  const scripts = JSON.parse(read("package.json")).scripts;
+
+  assert.match(scripts["test:unit"], /"test\/!\(properties\)\/\*\*\/\*\.test\.ts"/);
+  assert.match(scripts["test:properties"], /"test\/properties\/\*\*\/\*\.test\.ts"/);
+  assert.match(scripts.test, /test:unit && npm run test:properties && npm run test:e2e/);
+  assert.ok(JSON.parse(read("stryker.config.json")).tap.testFiles.includes("test/properties/**/*.test.ts"), "the mutants of the search are killed by the property tests");
 });
 
 /** @spec cd.release */

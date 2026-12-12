@@ -1,4 +1,4 @@
-# @spec ci.main @spec ci.deep-cache
+# @spec ci.main @spec ci.deep-cache @spec ci.fast-unit
 name: CI
 
 on:
@@ -22,6 +22,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
+      - run: npm run test:properties
       - run: echo "REMAKE_DIR=$RUNNER_TEMP/croquemotel" >> "$GITHUB_ENV"
       - id: remake-cache
         uses: actions/cache/restore@v4

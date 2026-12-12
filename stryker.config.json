@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "tap",
   "tap": {
-    "testFiles": ["test/scenarios/**/*.test.ts", "test/core/**/*.test.ts"],
+    "testFiles": ["test/scenarios/**/*.test.ts", "test/core/**/*.test.ts", "test/properties/**/*.test.ts"],
     "nodeArgs": ["--test-reporter=tap"]
   },
   "mutate": ["src/core/**/*.ts"],

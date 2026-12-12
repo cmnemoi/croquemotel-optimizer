@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Outcome } from "../../../src/core/domain/objective.ts";
-import { searchBestPlan } from "../../../src/core/domain/search.ts";
-import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
-import { randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
+import { Outcome } from "../../src/core/domain/objective.ts";
+import { searchBestPlan } from "../../src/core/domain/search.ts";
+import { InMemoryHotelGateway } from "../drivers/unit/in-memory-gateway.ts";
+import { randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
 
 /** @spec plan.ordered */
 test("on 200 small random hotels, the game accepts every action of the plan, in order, and ends as predicted", async () => {
