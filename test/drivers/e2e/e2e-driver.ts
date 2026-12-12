@@ -32,7 +32,6 @@ const MOVE = /^Déménager (.+) de la chambre \d+ en chambre \d+ \(satisfaction 
 const USE = /^(Offrir|Utiliser) (.+) en chambre \d+(?: \((.+) : satisfaction (\d+)\/10\))?$/;
 const REPAIR = /^Réparer la chambre (\d+) \(\d+ points?, \d+ C€\)$/;
 const AFTER_REPAIR = /^(.+) après la réparation, vers \d+ h \d{2} : relance alors$/;
-const RECEPTION = "Renvoyer un larbin du hall à l'accueil";
 const ATTENTION = /^Petites attentions pour .+, chambre (\d+) \(\+\d+ C€ en moyenne\)$/;
 const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;
 const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
@@ -91,14 +90,6 @@ export class E2eDriver implements HotelDriver {
 
   declareIdleStaff(count: number): void {
     this.#server.declareIdleStaff(count);
-  }
-
-  declareReceptionStaff(count: number): void {
-    this.#server.declareReceptionStaff(count);
-  }
-
-  staffAtReception(): Promise<number> {
-    return this.#server.staffAtReception();
   }
 
   attendedRooms(): Promise<string[]> {
@@ -316,7 +307,6 @@ export class E2eDriver implements HotelDriver {
   }
 
   #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
-    if (step === RECEPTION) return { kind: "reception" };
     const attention = ATTENTION.exec(step);
     if (attention) return { kind: "attend", room: this.#server.bedroomAliasNumbered(Number(attention[1])) };
     const repair = REPAIR.exec(step);

@@ -38,8 +38,6 @@ const NEVER_OUT_OF_TIME = searchingWithin(SearchTime.UNLIMITED);
 
 const HOURS_PER_DAY = 24;
 const CHECKOUT_HOUR = 10;
-/** The seats of a reception at its first level, like the sandbox's. */
-const FIRST_LEVEL_RECEPTION_SEATS = 2;
 
 /** The unit driver: runs the core directly, with a hotel held in memory. Aliases are used as ids. */
 export class UnitDriver implements HotelDriver {
@@ -50,7 +48,6 @@ export class UnitDriver implements HotelDriver {
   #level = 1;
   #research: ResearchLevels = NO_RESEARCH;
   #idleStaff = 0;
-  #receptionStaff = 0;
   #game: InMemoryHotelGateway | null = null;
   #lastPlan: ProposedPlan | null = null;
   #valuation = ItemValuation.DEFAULT;
@@ -88,14 +85,6 @@ export class UnitDriver implements HotelDriver {
 
   declareIdleStaff(count: number): void {
     this.#idleStaff = count;
-  }
-
-  declareReceptionStaff(count: number): void {
-    this.#receptionStaff = count;
-  }
-
-  async staffAtReception(): Promise<number> {
-    return (await this.#gateway().snapshot()).receptionStaff;
   }
 
   declareStock(item: Item, count: number): void {
@@ -216,8 +205,6 @@ export class UnitDriver implements HotelDriver {
       waitingGuests: [...this.#waitingGuests],
       inventory: Inventory.of(this.#stock),
       idleStaff: this.#idleStaff,
-      receptionStaff: this.#receptionStaff,
-      receptionSeats: FIRST_LEVEL_RECEPTION_SEATS,
     });
   }
 }
@@ -258,7 +245,6 @@ function plannedAction(action: Action): PlannedAction {
   if (action.kind === "move") return { kind: "move", guest: action.guestId, room: action.bedroomId };
   if (action.kind === "attend") return { kind: "attend", room: action.bedroomId };
   if (action.kind === "repair") return { kind: "repair", room: action.bedroomId };
-  if (action.kind === "reception") return { kind: "reception" };
   return { kind: "assign", guest: action.guestId, room: action.bedroomId };
 }
 

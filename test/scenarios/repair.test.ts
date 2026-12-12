@@ -51,7 +51,7 @@ scenarioTest("a bedroom under repair takes its equipment right away, for the gue
   await hotel.thenGuestIsWaiting("Alice");
 });
 
-/** @spec repair.before-midnight @spec staff.back-to-reception */
+/** @spec repair.before-midnight */
 scenarioTest("a repair that would end after midnight is not started", { onlyOn: ["unit"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
   hotel.isAt({ hour: 23 + 50 / 60 });
   hotel.hasBedroom("A", { floor: 1, position: 0, damages: 5 });
@@ -60,5 +60,5 @@ scenarioTest("a repair that would end after midnight is not started", { onlyOn: 
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlanIs([{ kind: "assign", guest: "Alice", room: "A" }, { kind: "reception" }]);
+  await optimizer.thenPlanIs([{ kind: "assign", guest: "Alice", room: "A" }]);
 });

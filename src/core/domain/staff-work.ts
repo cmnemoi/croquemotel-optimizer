@@ -1,7 +1,7 @@
 import { mayAttend } from "./attention.ts";
 import type { Hotel } from "./hotel.ts";
 import type { Outcome } from "./objective.ts";
-import { AssignAction, AttendAction, EquipAction, ReceptionAction, RepairAction, UseAction, type Action } from "./plan.ts";
+import { AssignAction, AttendAction, EquipAction, RepairAction, UseAction, type Action } from "./plan.ts";
 import { mayRepair } from "./repair.ts";
 
 /** One thing a staff member from the hall can do, and how to fit it in a plan. */
@@ -25,28 +25,16 @@ type Gesture = { gain: number; fittedTo: (outcome: Outcome) => Outcome | null };
  */
 export function withStaffWork(outcome: Outcome): Outcome {
   let best = withQueueInBedroomsUnderRepair(outcome);
-  if (best.reached.availableStaff() === 0) return best;
+  if (best.reached.idleStaff === 0) return best;
   const worthwhile = gesturesFor(best)
     .filter(gesture => gesture.gain > 0)
     .toSorted((first, second) => second.gain - first.gain);
   for (const gesture of worthwhile) {
-    if (best.reached.availableStaff() === 0) break;
+    if (best.reached.idleStaff === 0) break;
     const candidate = gesture.fittedTo(best);
     if (candidate && candidate.value.isGreaterThan(best.value)) best = candidate;
   }
   return best;
-}
-
-/**
- * The plan ends by sending back to the reception the staff members it
- * leaves idle in the hall, as long as the reception has seats.
- *
- * @spec staff.back-to-reception
- */
-export function withIdleStaffBackAtReception(outcome: Outcome): Outcome {
-  let sentBack = outcome;
-  while (sentBack.reached.canSendIdleStaffToReception()) sentBack = sentBack.then(new ReceptionAction());
-  return sentBack;
 }
 
 function withQueueInBedroomsUnderRepair(outcome: Outcome): Outcome {

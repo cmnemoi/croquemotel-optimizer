@@ -122,10 +122,8 @@ ne se confondent donc jamais.
   et équipement en texte ou en objet, champs absents à leur valeur neutre.
   - I 🔥 : un JSON réel et anonymisé de `/api/hotel` donne la photo attendue.
 - `{#snapshot.staff}` La photo contient les larbins libres (`staffs` de
-  `/api/hotel` sans chambre), ceux de l'accueil (`job: "lobby"`), le nombre
-  de places de l'accueil (2 à son niveau 0, puis 3, 4, 5 et 6) et les
-  petites attentions en cours : la chambre et l'heure de fin
-  (`job: "attend"`, `jobEndHours`).
+  `/api/hotel` sans chambre) et les petites attentions en cours : la chambre
+  et l'heure de fin (`job: "attend"`, `jobEndHours`).
   - Z : pas de champ `staffs` → aucun larbin.
 - `{#snapshot.repairs}` La photo contient les réparations en cours
   (`job: "housework"`) : la chambre est propre à leur fin, soit
@@ -421,10 +419,10 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
   - B : talent « Vite fait, bien fait » au niveau 3 → 2 h.
 - `{#attend.too-late}` Pas d'attentions chez un client qui part avant leur
   fin : le serveur les refuse.
-- `{#attend.idle-staff}` Le plan envoie les larbins disponibles
-  (`staff.reception-available`), jamais ceux qui réparent ou font déjà une
-  attention. Une chambre qui a déjà un larbin n'en reçoit pas d'autre.
-  - Z : aucun larbin disponible → aucune attention.
+- `{#attend.idle-staff}` Le plan n'envoie que des larbins libres (dans le
+  hall), jamais ceux de l'accueil ni ceux qui réparent. Une chambre qui a
+  déjà un larbin n'en reçoit pas d'autre.
+  - Z : aucun larbin libre → aucune attention.
 - `{#attend.best-expected}` Avec n larbins libres, le plan envoie les n
   attentions de meilleure valeur moyenne, si elle est positive. Elles
   viennent en dernier dans le plan, dans la chambre où le client finit.
@@ -525,8 +523,8 @@ rapporte à ses voisins.
     réel) → placée avec lui, ce que la recherche des placements seule
     manquait.
   - 🔥 : un hôtel réel aux deux larbins à l'accueil, une chambre abîmée et
-    un humidificateur en stock → réparation et pose prouvées optimales
-    (183 C€), en un peu plus d'une seconde.
+    un humidificateur en stock → ni réparation ni attention, la pose de
+    l'humidificateur prouvée optimale (180 C€).
   - B : trop de dispositions pour les essayer toutes → pas de preuve,
     « meilleur plan trouvé ».
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
@@ -773,11 +771,11 @@ pas : trop lents pour être rejoués contre chaque mutant.
 - `{#repair.before-midnight}` Pas de réparation qui finirait après minuit :
   le client placé à la fin paierait une nuit plus tard.
   - B : 5 points à 23 h 50 → pas de réparation.
-- `{#repair.idle-staff}` Les réparations prennent des larbins disponibles,
-  comme les attentions : un larbin fait l'une ou l'autre. Avec n larbins, le
-  plan garde les n gestes de meilleure valeur, réparations et attentions
+- `{#repair.idle-staff}` Les réparations prennent des larbins libres, comme
+  les attentions : un larbin fait l'une ou l'autre. Avec n larbins, le plan
+  garde les n gestes de meilleure valeur, réparations et attentions
   confondues.
-  - Z : aucun larbin disponible → aucune réparation.
+  - Z : aucun larbin libre → aucune réparation.
 - `{#repair.deferred-placement}` Le client d'une chambre en réparation, par
   ce plan ou déjà en cours, y est placé à la fin de la réparation. Le plan
   compte ce placement, mais ne l'envoie pas : le serveur refuse un client
@@ -789,30 +787,6 @@ pas : trop lents pour être rejoués contre chaque mutant.
     y est prévu, à la fin.
   - S 🔥 : réparation en cours, Alice aime la chaleur, un radiateur en stock
     → le radiateur est posé tout de suite, Alice entre à la fin.
-
-## Accueil
-
-- `{#staff.reception-available}` Les larbins de l'accueil sont disponibles
-  pour les réparations et les attentions, après ceux du hall : le serveur
-  les envoie directement. Ce qu'ils apportent à l'accueil (des arrivées
-  plus rapides) n'est pas compté.
-  - S 🔥 : deux larbins à l'accueil, personne dans le hall, une chambre
-    abîmée, Alice en file → réparation puis placement d'Alice.
-  - B : un larbin dans le hall et un à l'accueil, une seule réparation →
-    celui du hall y va.
-- `{#staff.back-to-reception}` À la fin d'une tâche, le serveur laisse le
-  larbin dans le hall. Le plan finit donc en envoyant à l'accueil chaque
-  larbin du hall qu'il n'emploie pas, tant que l'accueil a de la place.
-  Ces envois ne changent pas la valeur du plan.
-  - S 🔥 : un larbin dans le hall, rien à réparer ni à soigner → il va à
-    l'accueil.
-  - B : l'accueil a ses 2 places prises → le larbin reste dans le hall.
-  - B : deux larbins dans le hall, une réparation → l'un répare, l'autre va
-    à l'accueil.
-- `{#apply.reception}` Un retour à l'accueil part par
-  `POST /api/staff/assign` vers l'accueil.
-- `{#panel.reception-label}` Le panneau l'affiche « Renvoyer un larbin du
-  hall à l'accueil ».
 
 ## Plus tard (planifié)
 
@@ -829,8 +803,7 @@ règles et IDs quand leur lot commencera :
 ## Hors périmètre
 
 - Décorations (plantes, tableaux, canapés) : purement cosmétiques en jeu.
-- La valeur des larbins à l'accueil : ils accélèrent les arrivées, une
-  valeur future (`staff.reception-available`).
+- Larbins à l'accueil : ils accélèrent les arrivées, une valeur future.
 - Construire, améliorer ou agrandir : des choix d'investissement.
 - Sacrifices à l'Institut du Bonheur : ils servent la recherche, pas l'argent.
   Un sacrifice fait par le joueur arrive dans la photo (`troubleCount`) et le

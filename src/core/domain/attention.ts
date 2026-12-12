@@ -51,7 +51,7 @@ export function attentionCost(research: ResearchBonuses): Money {
  */
 export function mayAttend(bedroom: Bedroom, hotel: Hotel): boolean {
   const guest = bedroom.guest;
-  if (hotel.availableStaff() === 0 || !guest || bedroom.hasStaff || guest.attentionEndsAt !== null) return false;
+  if (hotel.idleStaff === 0 || !guest || bedroom.hasStaff || guest.attentionEndsAt !== null) return false;
   const departure = guest.stay.departure;
   return departure === null || departure.isAfter(attentionEndFor(guest, hotel));
 }

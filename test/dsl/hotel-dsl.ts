@@ -61,14 +61,6 @@ export class HotelDsl {
     this.#driver.declareIdleStaff(count);
   }
 
-  hasReceptionStaff(count: number): void {
-    this.#driver.declareReceptionStaff(count);
-  }
-
-  async thenStaffAtReceptionIs(count: number): Promise<void> {
-    assert.equal(await this.#driver.staffAtReception(), count, "staff members at the reception");
-  }
-
   async thenStaffAttendsTo(rooms: string[]): Promise<void> {
     assert.deepEqual((await this.#driver.attendedRooms()).sort(), [...rooms].sort(), "bedrooms where a staff member gives attentions");
   }

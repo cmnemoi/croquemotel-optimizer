@@ -60,7 +60,7 @@ function bestFound(hotel: Hotel, time: SearchTime, options: SearchOptions): Sear
   const variants = repairVariants(start);
   if (variants.length === 0) {
     const placed = placedWithin(1);
-    const leavesNothingElseToTry = start.inventory.isEmpty() && start.availableStaff() === 0;
+    const leavesNothingElseToTry = start.inventory.isEmpty() && start.idleStaff === 0;
     return { best: finished(placed.best), optimality: placed.finished && leavesNothingElseToTry ? "proven" : "best-found" };
   }
   const asItIs = placedWithin(REPAIRLESS_SHARE).best;
@@ -100,7 +100,7 @@ function repairVariants(start: Hotel): RepairAction[][] {
     .toSorted((first, second) => second.damage.points - first.damage.points || (first.id < second.id ? -1 : 1))
     .map(bedroom => new RepairAction({ bedroom: bedroom.id, points: bedroom.damage.points }));
   const singles = repairs.slice(0, MAX_SINGLE_REPAIRS).map(repair => [repair]);
-  const together = repairs.slice(0, start.availableStaff());
+  const together = repairs.slice(0, start.idleStaff);
   return together.length >= 2 ? [...singles, together] : singles;
 }
 

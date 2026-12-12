@@ -28,7 +28,7 @@ function randomStockedHotel(random: () => number): Hotel {
 /** Every set of installations and uses the stock allows on these placements: slow, obviously right. */
 function bruteForceInstallations(hotel: Hotel, placements: readonly Action[]): Outcome {
   const placed = hotel.after(placements);
-  const candidates: (EquipAction | UseAction)[] = [];
+  const candidates: Action[] = [];
   for (const item of Object.keys(placed.inventory.copies) as Item[]) {
     for (const bedroom of placed.bedrooms) {
       candidates.push(isUsable(item) ? new UseAction({ item, bedroom: bedroom.id }) : new EquipAction({ equipment: item as Equipment, bedroom: bedroom.id }));

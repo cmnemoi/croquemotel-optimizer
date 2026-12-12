@@ -20,10 +20,6 @@ export type HotelState = {
   valuation?: ItemValuation;
   /** Staff members waiting in the hall, free to be sent anywhere. */
   idleStaff?: number;
-  /** Staff members at work at the reception, sent elsewhere after those of the hall. */
-  receptionStaff?: number;
-  /** How many staff members the reception takes. */
-  receptionSeats?: number;
 };
 
 /** The hotel at one instant: the aggregate every rule reads. Changing it gives a new hotel. */
@@ -36,8 +32,6 @@ export class Hotel {
   readonly inventory: Inventory;
   readonly valuation: ItemValuation;
   readonly idleStaff: number;
-  readonly receptionStaff: number;
-  readonly receptionSeats: number;
   /** Built on first use, and shared with the hotels derived from this one that keep every bedroom in its place. */
   #layout: Layout | null = null;
   #occupiedBedrooms: readonly Bedroom[] | null = null;
@@ -51,8 +45,6 @@ export class Hotel {
     this.inventory = state.inventory;
     this.valuation = state.valuation ?? ItemValuation.DEFAULT;
     this.idleStaff = Integer.from(0).require(state.idleStaff ?? 0, "A count of idle staff");
-    this.receptionStaff = Integer.from(0).require(state.receptionStaff ?? 0, "A count of staff at the reception");
-    this.receptionSeats = Integer.from(0).require(state.receptionSeats ?? 0, "A count of seats at the reception");
   }
 
   bedroom(bedroomId: string): Bedroom {
@@ -129,37 +121,6 @@ export class Hotel {
 
   withIdleStaff(idleStaff: number): Hotel {
     return this.#with({ idleStaff });
-  }
-
-  /** @spec staff.reception-available */
-  availableStaff(): number {
-    return this.idleStaff + this.receptionStaff;
-  }
-
-  /**
-   * One staff member leaves for a task: one of the hall if any, else one of
-   * the reception.
-   *
-   * @spec staff.reception-available
-   */
-  withStaffSentToWork(): Hotel {
-    if (this.idleStaff > 0) return this.#with({ idleStaff: this.idleStaff - 1 });
-    return this.#with({ receptionStaff: this.receptionStaff - 1 });
-  }
-
-  /** @spec staff.back-to-reception */
-  freeReceptionSeats(): number {
-    return Math.max(0, this.receptionSeats - this.receptionStaff);
-  }
-
-  /** @spec staff.back-to-reception */
-  canSendIdleStaffToReception(): boolean {
-    return this.idleStaff > 0 && this.freeReceptionSeats() > 0;
-  }
-
-  /** @spec staff.back-to-reception */
-  withStaffBackAtReception(): Hotel {
-    return this.#with({ idleStaff: this.idleStaff - 1, receptionStaff: this.receptionStaff + 1 });
   }
 
   withValuation(valuation: ItemValuation): Hotel {

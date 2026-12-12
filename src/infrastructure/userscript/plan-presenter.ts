@@ -21,7 +21,7 @@ import {
   searchStatusLabel,
   searchTimeLabel,
   useLabel,
-RECEPTION_LABEL } from "./wording.ts";
+} from "./wording.ts";
 
 /** The names and numbers the game shows the player, where the plan only knows ids. */
 export type Directory = {
@@ -66,7 +66,6 @@ export class PlanPresenter {
   }
 
   describe(action: Action, plan: ProposedPlan): string {
-    if (action.kind === "reception") return RECEPTION_LABEL;
     const guestName = (guestId: string) => this.#directory.guestName(guestId);
     const roomNumber = this.#directory.roomNumber(action.bedroomId);
     const satisfactionOf = (guestId: string) => plan.predictedSatisfactions.get(guestId)!.value;

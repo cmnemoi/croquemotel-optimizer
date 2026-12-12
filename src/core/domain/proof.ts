@@ -54,7 +54,7 @@ class Proof {
 
   run(): Outcome | null {
     const start = this.#hotel.after(this.#collects);
-    for (const repaired of subsetsUpTo(repairableBy(start), start.availableStaff())) {
+    for (const repaired of subsetsUpTo(repairableBy(start), start.idleStaff)) {
       if (!this.#finished) break;
       this.#tryDispositions(repaired.map(bedroom => new RepairAction({ bedroom: bedroom.id, points: bedroom.damage.points })));
     }
@@ -103,7 +103,7 @@ class Proof {
   /** Each set of attentions the staff can give, the plan without any more being tried too. */
   #tryEveryAttentionSet(outcome: Outcome, bedrooms: readonly string[]): void {
     this.#consider(outcome);
-    if (outcome.reached.availableStaff() === 0) return;
+    if (outcome.reached.idleStaff === 0) return;
     bedrooms.forEach((bedroom, index) => {
       if (mayAttend(outcome.reached.bedroom(bedroom), outcome.reached)) this.#tryEveryAttentionSet(outcome.then(new AttendAction(bedroom)), bedrooms.slice(index + 1));
     });
@@ -121,7 +121,7 @@ function withBestAttentions(outcome: Outcome, bedrooms: readonly string[]): Outc
     .map(bedroom => ({ bedroom, gain: outcome.then(new AttendAction(bedroom)).value.minus(outcome.value).amount }))
     .filter(attention => attention.gain > 0)
     .toSorted((first, second) => second.gain - first.gain);
-  return gains.slice(0, outcome.reached.availableStaff()).reduce((attended, attention) => attended.then(new AttendAction(attention.bedroom)), outcome);
+  return gains.slice(0, outcome.reached.idleStaff).reduce((attended, attention) => attended.then(new AttendAction(attention.bedroom)), outcome);
 }
 
 /** The bedrooms that may receive something: those with a guest, and the damaged ones when a repair kit is in stock. */

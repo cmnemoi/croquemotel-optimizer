@@ -16,7 +16,7 @@ scenarioTest("a staff member in the hall goes to the guest whose stay the attent
   await hotel.thenStaffAttendsTo(["B"]);
 });
 
-/** @spec attend.best-expected @spec attend.expected-value @spec staff.back-to-reception */
+/** @spec attend.best-expected @spec attend.expected-value */
 scenarioTest("a guest leaving tomorrow gets no attentions: the +1 does not make up for their cost", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Bob", { room: "A", bonus: 6, leavesAfterNights: 1 });
@@ -24,7 +24,7 @@ scenarioTest("a guest leaving tomorrow gets no attentions: the +1 does not make 
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlanIs([{ kind: "reception" }]);
+  await optimizer.thenPlanIs([]);
 });
 
 /** @spec attend.idle-staff */
