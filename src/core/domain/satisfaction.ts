@@ -1,7 +1,7 @@
 import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
-import type { Effect } from "./values/effects.ts";
+import { EVERY_EFFECT, type Effect } from "./values/effects.ts";
 import { RawScore } from "./values/raw-score.ts";
 import type { Satisfaction } from "./values/satisfaction.ts";
 
@@ -16,7 +16,6 @@ const DAMAGE_COST = 1;
 const VIP_DAMAGE_COST = 2;
 const SCREAM_PENALTY = 3;
 const SCREAM_THRESHOLD = 4;
-const TASTES: readonly Effect[] = ["neighborhood", "humidity", "heat", "noise", "smells", "food"];
 
 /** What every lodged guest feels, screams of the hysterics included. */
 export function satisfactionsIn(hotel: Hotel): Map<string, Satisfaction> {
@@ -126,7 +125,7 @@ function effectSources(bedroom: Bedroom, neighbours: Guest[]): Effect[] {
  * @spec satisfaction.disliked-absent
  */
 function tastesScore(guest: Guest, sources: Effect[]): number {
-  return TASTES.reduce((score, taste) => {
+  return EVERY_EFFECT.reduce((score, taste) => {
     const count = sources.filter(source => source === taste).length;
     const liked = guest.likes.has(taste) ? (count > 0 ? LIKED_PRESENT * count : LIKED_ABSENT) : 0;
     const disliked = guest.dislikes.has(taste) ? (count > 0 ? DISLIKED_PRESENT * count : DISLIKED_ABSENT) : 0;

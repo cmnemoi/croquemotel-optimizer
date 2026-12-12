@@ -11,6 +11,8 @@ const SERVER_BITS: ReadonlyArray<readonly [Effect, number]> = [
   ["smells", 16],
   ["food", 32],
 ];
+/** Every effect a bedroom may receive and a guest may like or dislike, in a stable order. */
+export const EVERY_EFFECT: readonly Effect[] = SERVER_BITS.map(([effect]) => effect);
 const KNOWN_BITS = SERVER_BITS.reduce((mask, [, bit]) => mask | bit, 0);
 
 /** @spec value.effects */
@@ -37,6 +39,6 @@ export class Effects {
   }
 
   list(): Effect[] {
-    return SERVER_BITS.map(([effect]) => effect).filter(effect => this.#effects.has(effect));
+    return EVERY_EFFECT.filter(effect => this.#effects.has(effect));
   }
 }
