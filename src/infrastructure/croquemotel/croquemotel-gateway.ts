@@ -108,56 +108,25 @@ export class CroquemotelGateway implements HotelGateway {
   async snapshotWithServerFigures(): Promise<{ hotel: Hotel; figures: ServerFigures[] }> {
     const game = (await this.#read("/api/hotel")) as GameHotel;
     const research = (await this.#read("/api/research/bonuses")) as GameResearch;
-    const clock = new ServerClock(game.gameTime);
-    const staffedRoomIds = new Set((game.staffs ?? []).flatMap(staff => (staff.room ? [staff.room.id] : [])));
-    const idleStaffIds = (game.staffs ?? []).filter(staff => !staff.room).map(staff => staff.id);
-    this.#idleStaffIds = idleStaffIds;
-    const attentions = new Map(
-      (game.staffs ?? []).flatMap(staff => (staff.room && staff.job === "attend" && typeof staff.jobEndHours === "number" ? [[staff.room.id, GameHour.of(staff.jobEndHours)] as const] : [])),
-    );
-    const repairs = new Map(
-      (game.staffs ?? []).flatMap(staff => (staff.room && staff.job === "housework" && typeof staff.jobEndHours === "number" ? [[staff.room.id, staff.jobEndHours] as const] : [])),
-    );
-    const bedrooms = game.floors.flatMap(floor =>
-      floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staffedRoomIds, attentions, repairs)),
-    );
-    const hotel = new Hotel({
-      now: clock.now(),
-      level: HotelLevel.of(game.level),
-      research: new ResearchBonuses({
-        satisfactionBonus: research.satisfaction_bonus ?? 0,
-        bombMastery: research.spec_bomb ?? 0,
-        deafFishMastery: research.spec_aqua ?? 0,
-        plantMastery: research.spec_vegetal ?? 0,
-        repairCost: research.repair_cost ?? 0,
-        damageResistance: research.damage_resist ?? 0,
-        fireMastery: research.spec_fire ?? 0,
-        itemDrop: research.item_drop ?? 0,
-        adaptability: research.adaptability ?? 0,
-        attendCost: research.attend_cost ?? 0,
-        attendChance: research.attend_chance ?? 0,
-        attendDuration: research.attend_duration ?? 0,
-      }),
-      idleStaff: idleStaffIds.length,
-      bedrooms,
-      waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
-      inventory: inventoryFrom(game.items ?? {}),
-    });
-    const figures = game.floors.flatMap(floor =>
-      floor.rooms.flatMap(room =>
-        room.guest && room.satisfaction !== undefined && room.gain !== undefined
-          ? [{ guestId: String(room.guest.id), satisfaction: room.satisfaction, gain: room.gain }]
-          : [],
-      ),
-    );
-    const firstColumn = Math.min(0, ...game.floors.flatMap(floor => floor.rooms.map(room => room.position)));
+    const staff = new StaffAtRead(game.staffs ?? []);
+    this.#idleStaffIds = staff.idleIds();
+    const hotel = hotelFrom(game, research, staff);
+    this.#rememberRoomNumbers(game);
+    this.#rememberGuestNames(game);
+    return { hotel, figures: serverFiguresIn(game) };
+  }
+
+  #rememberRoomNumbers(game: GameHotel): void {
+    const firstColumn = Math.min(0, ...roomsOf(game).map(room => room.position));
     for (const floor of game.floors) {
-      for (const room of floor.rooms) this.#roomNumbers.set(String(room.id), floor.level * 100 + (room.position - firstColumn) + 1);
+      for (const room of floor.rooms) this.#roomNumbers.set(String(room.id), floor.level * ROOM_NUMBERS_PER_FLOOR + (room.position - firstColumn) + 1);
     }
-    for (const guest of [...(game.waitingList ?? []), ...game.floors.flatMap(floor => floor.rooms.flatMap(room => room.guest ?? []))]) {
+  }
+
+  #rememberGuestNames(game: GameHotel): void {
+    for (const guest of [...(game.waitingList ?? []), ...roomsOf(game).flatMap(room => room.guest ?? [])]) {
       if (guest.name) this.#guestNames.set(String(guest.id), guest.name);
     }
-    return { hotel, figures };
   }
 
   /** The name the game shows for a guest seen in the last read, for the player's eyes only. */
@@ -205,6 +174,83 @@ export class CroquemotelGateway implements HotelGateway {
   }
 }
 
+/** A room's number starts with its floor: 203 is the third room of the second floor. */
+const ROOM_NUMBERS_PER_FLOOR = 100;
+
+type GameStaff = NonNullable<GameHotel["staffs"]>[number];
+
+/** The staff as the game sent them: who waits in the hall, and what the others do, in which room. */
+class StaffAtRead {
+  readonly #staff: readonly GameStaff[];
+
+  constructor(staff: readonly GameStaff[]) {
+    this.#staff = staff;
+  }
+
+  idleIds(): number[] {
+    return this.#staff.filter(member => !member.room).map(member => member.id);
+  }
+
+  isIn(roomId: number): boolean {
+    return this.#staff.some(member => member.room?.id === roomId);
+  }
+
+  attentionEndIn(roomId: number): GameHour | null {
+    const jobEnd = this.#jobEndHoursIn(roomId, "attend");
+    return jobEnd === null ? null : GameHour.of(jobEnd);
+  }
+
+  /** When the point of damage under repair ends, not the whole repair. */
+  repairedPointEndHoursIn(roomId: number): number | null {
+    return this.#jobEndHoursIn(roomId, "housework");
+  }
+
+  #jobEndHoursIn(roomId: number, job: string): number | null {
+    const working = this.#staff.findLast(member => member.room?.id === roomId && member.job === job && typeof member.jobEndHours === "number");
+    return working?.jobEndHours ?? null;
+  }
+}
+
+function roomsOf(game: GameHotel): GameRoom[] {
+  return game.floors.flatMap(floor => floor.rooms);
+}
+
+function hotelFrom(game: GameHotel, research: GameResearch, staff: StaffAtRead): Hotel {
+  const clock = new ServerClock(game.gameTime);
+  return new Hotel({
+    now: clock.now(),
+    level: HotelLevel.of(game.level),
+    research: researchFrom(research),
+    idleStaff: staff.idleIds().length,
+    bedrooms: game.floors.flatMap(floor => floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staff))),
+    waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
+    inventory: inventoryFrom(game.items ?? {}),
+  });
+}
+
+function researchFrom(research: GameResearch): ResearchBonuses {
+  return new ResearchBonuses({
+    satisfactionBonus: research.satisfaction_bonus ?? 0,
+    bombMastery: research.spec_bomb ?? 0,
+    deafFishMastery: research.spec_aqua ?? 0,
+    plantMastery: research.spec_vegetal ?? 0,
+    repairCost: research.repair_cost ?? 0,
+    damageResistance: research.damage_resist ?? 0,
+    fireMastery: research.spec_fire ?? 0,
+    itemDrop: research.item_drop ?? 0,
+    adaptability: research.adaptability ?? 0,
+    attendCost: research.attend_cost ?? 0,
+    attendChance: research.attend_chance ?? 0,
+    attendDuration: research.attend_duration ?? 0,
+  });
+}
+
+function serverFiguresIn(game: GameHotel): ServerFigures[] {
+  return roomsOf(game).flatMap(room =>
+    room.guest && room.satisfaction !== undefined && room.gain !== undefined ? [{ guestId: String(room.guest.id), satisfaction: room.satisfaction, gain: room.gain }] : [],
+  );
+}
+
 /** Converts the server's dates to game hours with the server's own clock, never the browser's. */
 class ServerClock {
   readonly #gameTime: GameHotel["gameTime"];
@@ -223,17 +269,9 @@ class ServerClock {
   }
 }
 
-function bedroomFrom(
-  room: GameRoom,
-  floor: number,
-  clock: ServerClock,
-  staffedRoomIds: ReadonlySet<number>,
-  attentions: ReadonlyMap<number, GameHour>,
-  repairs: ReadonlyMap<number, number>,
-): Bedroom {
+function bedroomFrom(room: GameRoom, floor: number, clock: ServerClock, staff: StaffAtRead): Bedroom {
   const lodged = room.guest ? guestFrom(room.guest, Stay.lodgedUntil(departureOf(room.guest, room, clock))) : null;
-  const attentionEnd = attentions.get(room.id);
-  const guest = lodged && attentionEnd ? lodged.withAttentionUntil(attentionEnd) : lodged;
+  const attentionEnd = staff.attentionEndIn(room.id);
   const bedroom = new Bedroom({
     id: String(room.id),
     floor,
@@ -241,13 +279,13 @@ function bedroomFrom(
     level: RoomLevel.of(typeof room.level === "object" ? room.level.level : (room.level ?? 1)),
     damage: Damage.boundedFrom(room.damages ?? 0),
     equipment: [room.equipment1, room.equipment2].flatMap(equipmentFrom),
-    guest,
+    guest: lodged && attentionEnd ? lodged.withAttentionUntil(attentionEnd) : lodged,
     constructionEnd: room.buildingEndAt ? clock.at(room.buildingEndAt) : null,
     forgottenItem: room.itemToTake ?? null,
-    hasStaff: staffedRoomIds.has(room.id),
+    hasStaff: staff.isIn(room.id),
   });
-  const pointEnd = repairs.get(room.id);
-  return pointEnd === undefined ? bedroom : bedroom.withRepairUntil(repairEndOf(pointEnd, bedroom.damage.points));
+  const repairedPointEnd = staff.repairedPointEndHoursIn(room.id);
+  return repairedPointEnd === null ? bedroom : bedroom.withRepairUntil(repairEndOf(repairedPointEnd, bedroom.damage.points));
 }
 
 /**
