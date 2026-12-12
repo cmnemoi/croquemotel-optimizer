@@ -1,3 +1,4 @@
+import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dispositionsOf } from "../../../src/core/domain/dispositions.ts";
@@ -12,14 +13,14 @@ import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 import { maxHotel } from "../../support/max-hotel.ts";
 import { randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
 
-const NEVER_OUT_OF_TIME = () => false;
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 
 /** @spec search.exact-first */
 test("a search that runs out of time keeps a plan but does not claim it is optimal", () => {
   const hotel = randomSmallHotel(seededRandom(7));
   const withGuests = hotel.withWaitingGuest(randomSmallHotel(seededRandom(11)).waitingGuests[0]!);
 
-  const { optimality } = searchBestPlan(withGuests, () => true);
+  const { optimality } = searchBestPlan(withGuests, SearchTime.SPENT);
 
   assert.equal(optimality, "best-found");
 });
@@ -46,7 +47,7 @@ test("one disposition more than the threshold, and the plan is no longer tried e
 test("a search that runs out of time at once still places an obvious guest", () => {
   const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")]);
 
-  const { best, optimality } = searchBestPlan(hotel, () => true);
+  const { best, optimality } = searchBestPlan(hotel, SearchTime.SPENT);
 
   assert.equal(optimality, "best-found");
   assert.deepEqual(best.actions.map(action => action.describe()), ["assign Bob A"]);

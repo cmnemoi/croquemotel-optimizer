@@ -1,3 +1,4 @@
+import { SearchTime } from "../search-time.ts";
 import { mayBecomeBeginnerHotel } from "../departure.ts";
 import type { Hotel } from "../hotel.ts";
 import type { Outcome } from "../objective.ts";
@@ -19,10 +20,10 @@ import { isWorthInstalling } from "./worth.ts";
  * @spec item.present
  * @spec item.repair-kit
  */
-export function greedyInstallations(hotel: Hotel, placed: Outcome, isOutOfTime: () => boolean = () => false): Outcome {
+export function greedyInstallations(hotel: Hotel, placed: Outcome, time: SearchTime = SearchTime.UNLIMITED): Outcome {
   const knownGains = new KnownGains({ mayKeep: !mayBecomeBeginnerHotel(hotel) });
   let best = placed;
-  while (!isOutOfTime()) {
+  while (!time.isOver()) {
     const chosen = bestGainAfter(best, knownGains);
     if (!chosen) return best;
     best = best.then(chosen.action);

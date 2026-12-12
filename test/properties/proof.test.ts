@@ -1,3 +1,4 @@
+import { SearchTime } from "../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mayAttend } from "../../src/core/domain/attention.ts";
@@ -13,7 +14,7 @@ import { searchBestPlan } from "../../src/core/domain/search.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
 import { randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
 
-const NEVER_OUT_OF_TIME = () => false;
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 const NO_MOVES = { moveCap: 0 };
 const ITEMS: readonly Item[] = [...PLACEABLE_EQUIPMENT, ...USABLE_ITEMS];
 

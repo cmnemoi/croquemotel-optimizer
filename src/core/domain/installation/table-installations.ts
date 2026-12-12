@@ -1,3 +1,4 @@
+import { SearchTime } from "../search-time.ts";
 import type { Bedroom } from "../bedroom.ts";
 import type { Equipment } from "../equipment.ts";
 import type { Hotel } from "../hotel.ts";
@@ -25,15 +26,15 @@ const SEED = 20261212;
  * @spec equip.no-duplicate
  * @spec equip.from-inventory
  */
-export function tableInstallations(hotel: Hotel, placed: Outcome, isOutOfTime: () => boolean): Outcome | null {
-  const rows = rowsOf(placed, isOutOfTime);
+export function tableInstallations(hotel: Hotel, placed: Outcome, time: SearchTime): Outcome | null {
+  const rows = rowsOf(placed, time);
   if (rows === null || rows.length === 0) return null;
   const table = new GainsTable(rows, placed.reached);
   const random = seededRandom(SEED);
 
   table.climb(random);
   let best = table.choices();
-  for (let restart = 0; restart < RESTARTS && !isOutOfTime(); restart++) {
+  for (let restart = 0; restart < RESTARTS && !time.isOver(); restart++) {
     for (let change = 0; change < CHANGES_PER_RESTART; change++) table.changeAtRandom(random);
     table.climb(random);
     if (table.total > best.total) best = table.choices();
@@ -56,10 +57,10 @@ const NOTHING = -1;
 const NO_KIND: readonly number[] = [];
 
 /** The rows of the occupied bedrooms where something is worth installing; null when out of time. */
-function rowsOf(placed: Outcome, isOutOfTime: () => boolean): Row[] | null {
+function rowsOf(placed: Outcome, time: SearchTime): Row[] | null {
   const rows: Row[] = [];
   for (const bedroom of placed.reached.occupiedBedrooms()) {
-    if (isOutOfTime()) return null;
+    if (time.isOver()) return null;
     const options = optionsIn(bedroom, placed).filter(option => option.gain > 0);
     if (options.length > 0) rows.push({ bedroomId: bedroom.id, options });
   }

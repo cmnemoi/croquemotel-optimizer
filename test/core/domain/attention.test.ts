@@ -1,3 +1,4 @@
+import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attentionChance, attentionCost, attentionEndFor, mayAttend } from "../../../src/core/domain/attention.ts";
@@ -13,7 +14,7 @@ import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 const NOON = 5000 * 24 + 12;
 const TOMORROW_AT_TEN = Stay.lodgedUntil(GameHour.of(5001 * 24 + 10));
 const IN_FIVE_NIGHTS = Stay.lodgedUntil(GameHour.of(5005 * 24 + 10));
-const NEVER_OUT_OF_TIME = () => false;
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 
 function hotelWith(guests: { id: string; bonus?: number; family?: "witch" | "deafFish"; stay?: Stay }[], idleStaff = 1, at = NOON): Hotel {
   const bedrooms = guests.map((guest, index) => aBedroom(`R${index}`, index * 2, aGuest(guest.id, { bonus: guest.bonus ?? 0, family: guest.family ?? "witch", stay: guest.stay ?? TOMORROW_AT_TEN })));

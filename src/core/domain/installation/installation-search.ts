@@ -1,3 +1,4 @@
+import { SearchTime } from "../search-time.ts";
 import type { Bedroom } from "../bedroom.ts";
 import { canChangeAnythingWith } from "../equipment.ts";
 import type { Hotel } from "../hotel.ts";
@@ -45,10 +46,10 @@ type State = { outcome: Outcome; installs: Installs };
  * @spec equip.slots
  * @spec search.deterministic
  */
-export function installationSearch(hotel: Hotel, placed: Outcome, seed: Outcome, isOutOfTime: () => boolean): Outcome {
+export function installationSearch(hotel: Hotel, placed: Outcome, seed: Outcome, time: SearchTime): Outcome {
   const search = new InstallationSearch(placed);
   if (search.hasNothingToTry()) return seed;
-  const best = search.bestFrom(seed, isOutOfTime);
+  const best = search.bestFrom(seed, time);
   return best && improves(best, seed) ? Outcome.of(hotel, best.actions) : seed;
 }
 
@@ -73,7 +74,7 @@ class InstallationSearch {
   }
 
   /** Null when the game would refuse the installations to start from. */
-  bestFrom(seed: Outcome, isOutOfTime: () => boolean): Outcome | null {
+  bestFrom(seed: Outcome, time: SearchTime): Outcome | null {
     const start = this.#applied({ outcome: seed, installs: this.#installsOf(seed) }, new Map());
     if (!start) return null;
     let best = start;
@@ -83,7 +84,7 @@ class InstallationSearch {
     let step = 0;
     let stale = 0;
     let rounds = 0;
-    while (rounds < ROUNDS && !isOutOfTime()) {
+    while (rounds < ROUNDS && !time.isOver()) {
       step++;
       const chosen = this.#bestStepFrom(current, best, resting, step);
       if (chosen) {

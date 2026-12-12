@@ -1,3 +1,4 @@
+import { SearchTime } from "./search-time.ts";
 import type { Outcome } from "./objective.ts";
 import { withoutMovableGuests, type PlacementSpace } from "./placement-space.ts";
 import { MoveAction } from "./plan.ts";
@@ -49,7 +50,7 @@ function arrangements(among: number, chosen: number): number {
  * @spec move.cap
  * @spec repair.deferred-placement
  */
-export function forEachDisposition(space: PlacementSpace, isOutOfTime: () => boolean, visit: (partial: Outcome, settled: readonly Settlement[]) => void): boolean {
+export function forEachDisposition(space: PlacementSpace, time: SearchTime, visit: (partial: Outcome, settled: readonly Settlement[]) => void): boolean {
   const { collected, freeBedrooms, afterRepair, movable, moveCap } = space;
   const emptied = withoutMovableGuests(space);
   const origins = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
@@ -59,7 +60,7 @@ export function forEachDisposition(space: PlacementSpace, isOutOfTime: () => boo
   let finished = true;
   const explore = (index: number, partial: Outcome, settled: Settlement[], used: ReadonlySet<string>, moves: number): void => {
     if (!finished) return;
-    if (isOutOfTime()) {
+    if (time.isOver()) {
       finished = false;
       return;
     }

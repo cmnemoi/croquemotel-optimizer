@@ -1,3 +1,4 @@
+import { SearchTime } from "../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Hotel } from "../../src/core/domain/hotel.ts";
@@ -9,7 +10,7 @@ import { Damage } from "../../src/core/domain/values/damage.ts";
 import { InMemoryHotelGateway } from "../drivers/unit/in-memory-gateway.ts";
 import { randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
 
-const NEVER_OUT_OF_TIME = () => false;
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 
 /** A small random hotel whose empty bedrooms are often damaged, with one or two staff members in the hall. */
 function damagedHotel(random: () => number): Hotel {

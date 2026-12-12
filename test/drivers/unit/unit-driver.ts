@@ -1,3 +1,4 @@
+import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { assessHotel } from "../../../src/core/application/assess-hotel.ts";
 import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { proposePlan, searchingWithin, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
@@ -32,7 +33,7 @@ import type {
 } from "../../dsl/hotel-driver.ts";
 import { InMemoryHotelGateway } from "./in-memory-gateway.ts";
 
-const NEVER_OUT_OF_TIME = searchingWithin({ hasSpent: () => false });
+const NEVER_OUT_OF_TIME = searchingWithin(SearchTime.UNLIMITED);
 
 const HOURS_PER_DAY = 24;
 const CHECKOUT_HOUR = 10;

@@ -7,7 +7,7 @@ import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { messageOf } from "../../core/application/failure-message.ts";
 import { encodeFoundPlan, type FoundPlanData } from "./plan-codec.ts";
 import { replayedHttp, type GameAnswers } from "./recording-http.ts";
-import { SearchBudget } from "./search-budget.ts";
+import { searchTimeWithin } from "./search-budget.ts";
 
 /** What the page sends the worker: the game's answers to rebuild the hotel, and how to search it. */
 export type SearchRequest = {
@@ -33,7 +33,7 @@ export async function answer(request: SearchRequest): Promise<SearchReply> {
     const game = new CroquemotelGateway(replayedHttp(request.answers));
     const hotel = await valuedAt(game, ItemValuation.atRate(Money.of(request.tokenRate))).snapshot();
     if (hotel.fingerprint() !== request.fingerprint) return { id: request.id, failure: "The game's answers are not those of the hotel read" };
-    const budget = new SearchBudget(Duration.ofMilliseconds(request.budgetMilliseconds));
+    const budget = searchTimeWithin(Duration.ofMilliseconds(request.budgetMilliseconds));
     return { id: request.id, found: encodeFoundPlan(searchPlan(hotel, budget, { moveCap: request.moveCap })) };
   } catch (failure) {
     return { id: request.id, failure: messageOf(failure) };

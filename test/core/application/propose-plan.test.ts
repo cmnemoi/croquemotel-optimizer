@@ -1,3 +1,4 @@
+import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { proposePlan, searchingWithin } from "../../../src/core/application/propose-plan.ts";
@@ -9,7 +10,7 @@ import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
 import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 
-const unlimited = searchingWithin({ hasSpent: () => false });
+const unlimited = searchingWithin(SearchTime.UNLIMITED);
 const mustReuse = async () => assert.fail("the search ran again");
 
 /** @spec panel.plan-cache */
@@ -87,7 +88,7 @@ test("a bedroom whose construction ends triggers a new plan", async () => {
 test("when the budget runs out before every parcel is tried, the plan says so", async () => {
   const hotel = aHotel([aBedroom("A", 0, aGuest("Alice", { stay: Stay.lodgedUntil(GameHour.of(5002 * 24)) }))], [aGuest("Bob")]);
 
-  const plan = await proposePlan(new InMemoryHotelGateway(hotel), searchingWithin({ hasSpent: () => true }));
+  const plan = await proposePlan(new InMemoryHotelGateway(hotel), searchingWithin(SearchTime.SPENT));
 
   assert.equal(plan.parcelSearchFinished, false);
 });

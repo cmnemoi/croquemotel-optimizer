@@ -3,11 +3,11 @@ import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
 import { idealParcel, parcelsWaitingIn, type ParcelSuggestion } from "../domain/parcel.ts";
 import { searchBestPlan, type Optimality } from "../domain/search.ts";
+import type { SearchTime } from "../domain/search-time.ts";
 import { DEFAULT_MOVE_CAP, type SearchOptions } from "../domain/search-options.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
-import type { TimeBudget } from "./time-budget.ts";
 
 export type ProposedPlan = {
   /** The latest snapshot on which the plan is valid. */
@@ -55,17 +55,16 @@ export type PlanSearcher = (hotel: Hotel, options: SearchOptions) => Promise<Fou
  *
  * @spec search.budget
  */
-export function searchPlan(hotel: Hotel, search: TimeBudget, options: SearchOptions): FoundPlan {
-  const hasSpent = (share = 1) => search.hasSpent(SEARCH_SHARE * share);
-  const isOutOfTime = () => hasSpent();
-  const { best, optimality } = searchBestPlan(hotel, hasSpent, options);
-  const parcel = idealParcel(hotel, best, isOutOfTime, options);
+export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOptions): FoundPlan {
+  const time = budget.first(SEARCH_SHARE);
+  const { best, optimality } = searchBestPlan(hotel, time, options);
+  const parcel = idealParcel(hotel, best, time, options);
   return { actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
 }
 
 /** A searcher that runs the search right here, within this budget. */
-export function searchingWithin(search: TimeBudget): PlanSearcher {
-  return async (hotel, options) => searchPlan(hotel, search, options);
+export function searchingWithin(budget: SearchTime): PlanSearcher {
+  return async (hotel, options) => searchPlan(hotel, budget, options);
 }
 
 /**

@@ -7,7 +7,7 @@ import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { browserHttp } from "./browser-http.ts";
 import { mountPanel } from "./panel.ts";
 import { RecordingHttp } from "./recording-http.ts";
-import { SearchBudget } from "./search-budget.ts";
+import { searchTimeWithin } from "./search-budget.ts";
 import { Settings } from "./settings.ts";
 import { workerSearcher, type SearchWorker } from "./worker-searcher.ts";
 
@@ -18,10 +18,6 @@ type NuxtWindow = Window & { $nuxt?: { $store?: { dispatch(action: string): Prom
 
 /** Read again at each use: the player may change them between two plans. */
 const settings = new Settings(localStorage);
-
-function withinBudget(): SearchBudget {
-  return new SearchBudget(settings.searchBudget());
-}
 
 function searchOptions() {
   return { moveCap: settings.moveCap.value() };
@@ -63,7 +59,7 @@ const searcher: PlanSearcher = workerSearcher({
   answers: () => recorder.answers(),
   tokenRate: () => settings.tokenRate.value(),
   budget: () => settings.searchBudget(),
-  fallback: (hotel, options) => searchingWithin(withinBudget())(hotel, options),
+  fallback: (hotel, options) => searchingWithin(searchTimeWithin(settings.searchBudget()))(hotel, options),
 });
 mountPanel(document, {
   proposePlan: previousPlan => proposePlan(valued(), searcher, previousPlan, searchOptions()),

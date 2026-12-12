@@ -1,3 +1,4 @@
+import { SearchTime } from "./search-time.ts";
 import { mayAttend } from "./attention.ts";
 import { EQUIPMENT_SLOTS, type Bedroom } from "./bedroom.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
@@ -60,22 +61,22 @@ function offersBound(guest: Guest, bedroom: Bedroom | null, hotel: Hotel): numbe
  *
  * @spec search.whole-proof
  */
-export function provenBest(hotel: Hotel, isOutOfTime: () => boolean, options: SearchOptions): Outcome | null {
-  return new Proof(hotel, isOutOfTime, options).run();
+export function provenBest(hotel: Hotel, time: SearchTime, options: SearchOptions): Outcome | null {
+  return new Proof(hotel, time, options).run();
 }
 
 /** A depth-first walk of every plan, each step extending the outcome of the previous one instead of evaluating it again. */
 class Proof {
   readonly #hotel: Hotel;
-  readonly #isOutOfTime: () => boolean;
+  readonly #time: SearchTime;
   readonly #options: SearchOptions;
   readonly #collects: readonly Action[];
   #best: Outcome | null = null;
   #finished = true;
 
-  constructor(hotel: Hotel, isOutOfTime: () => boolean, options: SearchOptions) {
+  constructor(hotel: Hotel, time: SearchTime, options: SearchOptions) {
     this.#hotel = hotel;
-    this.#isOutOfTime = isOutOfTime;
+    this.#time = time;
     this.#options = options;
     this.#collects = collectsOf(hotel);
   }
@@ -91,7 +92,7 @@ class Proof {
 
   #tryDispositions(repairs: readonly RepairAction[]): void {
     const space = placementSpace(this.#hotel, repairs, this.#options.moveCap);
-    const finished = forEachDisposition(space, this.#isOutOfTime, (_, settled) => {
+    const finished = forEachDisposition(space, this.#time, (_, settled) => {
       const placements = actionsReaching(settled, space.freeBedrooms, space.moveCap);
       if (!placements) return;
       const placed = Outcome.of(this.#hotel, [...space.collected.actions, ...placements]);
@@ -103,7 +104,7 @@ class Proof {
   /** Each bedroom in turn receives one of its offers; once they all have, the attentions are tried. */
   #tryReceptions(outcome: Outcome, bedrooms: readonly string[]): void {
     if (!this.#finished) return;
-    if (this.#isOutOfTime()) {
+    if (this.#time.isOver()) {
       this.#finished = false;
       return;
     }

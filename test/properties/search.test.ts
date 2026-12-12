@@ -1,3 +1,4 @@
+import { SearchTime } from "../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Hotel } from "../../src/core/domain/hotel.ts";
@@ -9,7 +10,7 @@ import { DEFAULT_MOVE_CAP } from "../../src/core/domain/search-options.ts";
 import { randomBusyHotel, randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
 
 const HOTELS = 200;
-const NEVER_OUT_OF_TIME = () => false;
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 
 /**
  * Tries every layout, without any pruning: slow, obviously right. Each
@@ -152,7 +153,7 @@ test("on 300 busy hotels out of time, the installations are those of a greedy pa
   const random = seededRandom(5);
   for (let index = 0; index < 300; index++) {
     const hotel = randomBusyHotel(random);
-    const { best } = searchBestPlan(hotel, () => true);
+    const { best } = searchBestPlan(hotel, SearchTime.SPENT);
     const placements = best.actions.filter(action => action.kind !== "equip" && action.kind !== "use");
 
     const expected = referenceInstallation(Outcome.of(hotel, placements));

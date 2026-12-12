@@ -1,3 +1,4 @@
+import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -17,7 +18,7 @@ import { FakeGameServer } from "../croquemotel/fake-game-server.ts";
 const REAL = JSON.parse(readFileSync(new URL("../croquemotel/fixtures/real-hotel.json", import.meta.url), "utf8"));
 const ANSWERS = { "/api/hotel": REAL.hotel, "/api/research/bonuses": REAL.research };
 const TOKEN_RATE = 3;
-const NEVER_OUT_OF_TIME = { hasSpent: () => false };
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 
 async function realHotel() {
   return valuedAt(new CroquemotelGateway(replayedHttp(ANSWERS)), ItemValuation.atRate(Money.of(TOKEN_RATE))).snapshot();

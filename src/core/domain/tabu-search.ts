@@ -1,3 +1,4 @@
+import { SearchTime } from "./search-time.ts";
 import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
@@ -39,11 +40,11 @@ const SEED = 20261211;
  * @spec move.cap
  * @spec repair.deferred-placement
  */
-export function tabuSearch(space: PlacementSpace, seed: Outcome, isOutOfTime: () => boolean, run = 0): Outcome {
+export function tabuSearch(space: PlacementSpace, seed: Outcome, time: SearchTime, run = 0): Outcome {
   const movers = new Movers(space);
   const hasNothingToTry = movers.ids.length === 0 || space.freeBedrooms.length + space.movable.length + space.afterRepair.length === 0;
   if (hasNothingToTry) return seed;
-  return new TabuSearch(space, movers, seededRandom(SEED + run)).betterThan(seed, isOutOfTime);
+  return new TabuSearch(space, movers, seededRandom(SEED + run)).betterThan(seed, time);
 }
 
 /** A guest the search may place: waiting, or lodged and allowed to move. `moved`: the lodged guest once in another bedroom. */
@@ -188,14 +189,14 @@ class TabuSearch {
     this.#openRoomIds = this.#roomIds.filter(roomId => !this.#queueOnly.has(roomId));
   }
 
-  betterThan(seed: Outcome, isOutOfTime: () => boolean): Outcome {
+  betterThan(seed: Outcome, time: SearchTime): Outcome {
     const patience = Math.max(PATIENCE, Math.ceil((this.#movers.ids.length * DRAWS_PER_GUEST) / GUESTS_PER_STEP));
     const tabu = new TabuList();
     let best = { plan: seed, layout: Layout.reachedBy(seed, this.#movers.ids, this.#roomIds) };
     let current = this.#positionAt(best.layout);
     let stale = 0;
     let rounds = 0;
-    for (let step = 1; rounds < ROUNDS && !isOutOfTime(); step++) {
+    for (let step = 1; rounds < ROUNDS && !time.isOver(); step++) {
       const chosen = this.#bestStepFrom(current, best.plan, tabu, step);
       if (chosen) {
         current = chosen.position;

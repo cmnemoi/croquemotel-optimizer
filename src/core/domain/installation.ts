@@ -1,3 +1,4 @@
+import { SearchTime } from "./search-time.ts";
 import type { Hotel } from "./hotel.ts";
 import { greedyInstallations } from "./installation/greedy-installations.ts";
 import { installationSearch } from "./installation/installation-search.ts";
@@ -13,10 +14,10 @@ import type { Outcome } from "./objective.ts";
  * @spec equip.greedy
  * @spec equip.local-search
  */
-export function withInstallations(hotel: Hotel, placed: Outcome, isOutOfTime: () => boolean): Outcome {
+export function withInstallations(hotel: Hotel, placed: Outcome, time: SearchTime): Outcome {
   const greedy = greedyInstallations(hotel, placed);
-  const tabled = isOutOfTime() ? null : tableInstallations(hotel, placed, isOutOfTime);
-  const completed = tabled && !isOutOfTime() ? greedyInstallations(hotel, tabled, isOutOfTime) : tabled;
+  const tabled = time.isOver() ? null : tableInstallations(hotel, placed, time);
+  const completed = tabled && !time.isOver() ? greedyInstallations(hotel, tabled, time) : tabled;
   const seed = completed && improves(completed, greedy) ? completed : greedy;
-  return installationSearch(hotel, placed, seed, isOutOfTime);
+  return installationSearch(hotel, placed, seed, time);
 }

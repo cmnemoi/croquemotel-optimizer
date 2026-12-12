@@ -1,3 +1,4 @@
+import { SearchTime } from "../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PLACEABLE_EQUIPMENT, type Equipment } from "../../src/core/domain/equipment.ts";
@@ -10,7 +11,7 @@ import { searchBestPlan } from "../../src/core/domain/search.ts";
 import { randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
 
 const HOTELS = 200;
-const NEVER_OUT_OF_TIME = () => false;
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 const ITEMS: readonly Item[] = [...PLACEABLE_EQUIPMENT, ...USABLE_ITEMS];
 
 /** A small hotel with two to four items, of up to four kinds. */

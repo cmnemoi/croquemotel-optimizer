@@ -1,3 +1,4 @@
+import { SearchTime } from "./search-time.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { AssignAction, RepairAction } from "./plan.ts";
@@ -22,9 +23,6 @@ const TABU_RUNS = 4;
 /** The share of the search's time the placements may take when there is something to install: the installations get the rest. */
 const PLACEMENT_SHARE = 0.85;
 
-/** Whether this share of the search's time is spent; all of it when no share is named. */
-export type HasSpent = (share?: number) => boolean;
-
 /**
  * A greedy plan, bettered by tabu searches; then, for a small hotel, every
  * disposition, which proves the plan or finds better. The placements take
@@ -44,20 +42,20 @@ export type HasSpent = (share?: number) => boolean;
  * @spec assign.from-queue
  * @spec assign.unplaced-worth-nothing
  */
-export function searchBestPlan(hotel: Hotel, hasSpent: HasSpent, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
-  const found = bestFound(hotel, hasSpent, options);
-  if (found.optimality === "proven" || hasSpent() || plansToProve(hotel, options) > MAX_PROOF_PLANS) return found;
-  const proven = provenBest(hotel, () => hasSpent(), options);
+export function searchBestPlan(hotel: Hotel, time: SearchTime, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
+  const found = bestFound(hotel, time, options);
+  if (found.optimality === "proven" || time.isOver() || plansToProve(hotel, options) > MAX_PROOF_PLANS) return found;
+  const proven = provenBest(hotel, time, options);
   if (!proven) return found;
   return { best: proven.isBetterThan(found.best) ? proven : found.best, optimality: "proven" };
 }
 
 /** The plan the searches find, proven only when nothing is left to install or send. */
-function bestFound(hotel: Hotel, hasSpent: HasSpent, options: SearchOptions): SearchResult {
+function bestFound(hotel: Hotel, time: SearchTime, options: SearchOptions): SearchResult {
   const start = hotel.after(collectsOf(hotel));
   const placementShare = start.inventory.isEmpty() ? 1 : PLACEMENT_SHARE;
-  const placedWithin = (share: number, repairs: readonly RepairAction[] = []) => placementsFrom(hotel, repairs, () => hasSpent(placementShare * share), options);
-  const finished = (placed: Outcome) => withStaffWork(withInstallations(hotel, placed, () => hasSpent()));
+  const placedWithin = (share: number, repairs: readonly RepairAction[] = []) => placementsFrom(hotel, repairs, time.first(placementShare * share), options);
+  const finished = (placed: Outcome) => withStaffWork(withInstallations(hotel, placed, time));
 
   const variants = repairVariants(start);
   if (variants.length === 0) {
@@ -118,18 +116,18 @@ function withoutIdleRepairs(hotel: Hotel, outcome: Outcome): Outcome {
  * bettered by tabu searches; then, for a small hotel, every disposition,
  * which proves the plan or finds better.
  */
-function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], isOutOfTime: () => boolean, options: SearchOptions): { best: Outcome; finished: boolean } {
+function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], time: SearchTime, options: SearchOptions): { best: Outcome; finished: boolean } {
   const space = placementSpace(hotel, repairs, options.moveCap);
   const seed = greedyPlacements(space);
 
   let best = seed;
-  for (let run = 0; run < TABU_RUNS && !isOutOfTime(); run++) {
-    const found = tabuSearch(space, seed, isOutOfTime, run);
+  for (let run = 0; run < TABU_RUNS && !time.isOver(); run++) {
+    const found = tabuSearch(space, seed, time, run);
     if (found.isBetterThan(best)) best = found;
   }
   const mayTryEveryDisposition = dispositionsIn(space) <= (options.maxDispositions ?? MAX_DISPOSITIONS);
   if (mayTryEveryDisposition) {
-    const tried = everyDisposition(space, best, isOutOfTime);
+    const tried = everyDisposition(space, best, time);
     if (tried.finished) return { best: tried.best, finished: true };
   }
   return { best, finished: false };
@@ -144,9 +142,9 @@ function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], isOutOfT
  * @spec move.worth-for-neighbors
  * @spec move.cap
  */
-function everyDisposition(space: PlacementSpace, seed: Outcome, isOutOfTime: () => boolean): { best: Outcome; finished: boolean } {
+function everyDisposition(space: PlacementSpace, seed: Outcome, time: SearchTime): { best: Outcome; finished: boolean } {
   let best = seed;
-  const finished = forEachDisposition(space, isOutOfTime, (partial, settled) => {
+  const finished = forEachDisposition(space, time, (partial, settled) => {
     if (best.value.isGreaterThan(partial.value)) return;
     const actions = actionsReaching(settled, space.freeBedrooms, space.moveCap);
     if (!actions) return;

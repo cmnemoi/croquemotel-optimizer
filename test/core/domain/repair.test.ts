@@ -1,3 +1,4 @@
+import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Bedroom } from "../../../src/core/domain/bedroom.ts";
@@ -14,7 +15,7 @@ import { RoomLevel } from "../../../src/core/domain/values/room-level.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
 
 const NOON = 5000 * 24 + 12;
-const NEVER_OUT_OF_TIME = () => false;
+const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 const IN_FIVE_NIGHTS = Stay.lodgedUntil(GameHour.of(5005 * 24 + 10));
 
 function damaged(id: string, position: number, points: number): Bedroom {

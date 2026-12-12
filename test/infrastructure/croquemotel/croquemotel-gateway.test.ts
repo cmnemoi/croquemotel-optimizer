@@ -1,3 +1,4 @@
+import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -324,7 +325,7 @@ test("on a real hotel with items in stock, the proof finds the guest worth placi
   const stocked = JSON.parse(readFileSync(new URL("./fixtures/stocked-hotel.json", import.meta.url), "utf8"));
   const hotel = await new CroquemotelGateway(serverWith(stocked).http).snapshot();
 
-  const { best, optimality } = searchBestPlan(hotel, () => false);
+  const { best, optimality } = searchBestPlan(hotel, SearchTime.UNLIMITED);
 
   assert.equal(optimality, "proven");
   assert.deepEqual(best.actions.map(action => action.describe()), ["assign 17140 3759", "equip humidifier 3759"]);
