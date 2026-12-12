@@ -1,4 +1,6 @@
 import { SearchTime } from "./search-time.ts";
+import type { Bedroom } from "./bedroom.ts";
+import type { Guest } from "./guest.ts";
 import type { Outcome } from "./objective.ts";
 import { withoutMovableGuests, type PlacementSpace } from "./placement-space.ts";
 import type { Settlement } from "./reaching.ts";
@@ -50,32 +52,65 @@ function arrangements(among: number, chosen: number): number {
  * @spec repair.deferred-placement
  */
 export function forEachDisposition(space: PlacementSpace, time: SearchTime, visit: (partial: Outcome, settled: readonly Settlement[]) => void): boolean {
-  const { collected, freeBedrooms, afterRepair, movable, moveCap } = space;
-  const emptied = withoutMovableGuests(space);
-  const origins = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
-  const guests = [...collected.reached.waitingGuests, ...movable.map(bedroom => bedroom.guest!)];
-  const bedrooms = [...freeBedrooms, ...movable, ...afterRepair].map(bedroom => emptied.bedroom(bedroom.id));
+  return new DispositionsWalk(space, time, visit).reachesTheEnd();
+}
 
-  let finished = true;
-  const explore = (index: number, partial: Outcome, settled: Settlement[], used: ReadonlySet<string>, moves: number): void => {
-    if (!finished) return;
-    if (time.isOver()) {
-      finished = false;
+/** The guests settled so far, one after the other, and the hotel that gives. */
+type PartialDisposition = { outcome: Outcome; settled: readonly Settlement[]; takenBedrooms: ReadonlySet<string>; moves: number };
+
+class DispositionsWalk {
+  readonly #space: PlacementSpace;
+  readonly #time: SearchTime;
+  readonly #visit: (partial: Outcome, settled: readonly Settlement[]) => void;
+  readonly #guests: readonly Guest[];
+  readonly #originOf: ReadonlyMap<string, Bedroom>;
+  /** The bedrooms the guests may end up in, as they are once the guests who may move are out. */
+  readonly #bedrooms: readonly Bedroom[];
+  readonly #everyoneOut: Outcome;
+  #isOutOfTime = false;
+
+  constructor(space: PlacementSpace, time: SearchTime, visit: (partial: Outcome, settled: readonly Settlement[]) => void) {
+    const { collected, freeBedrooms, afterRepair, movable } = space;
+    const emptied = withoutMovableGuests(space);
+    this.#space = space;
+    this.#time = time;
+    this.#visit = visit;
+    this.#guests = [...collected.reached.waitingGuests, ...movable.map(bedroom => bedroom.guest!)];
+    this.#originOf = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
+    this.#bedrooms = [...freeBedrooms, ...movable, ...afterRepair].map(bedroom => emptied.bedroom(bedroom.id));
+    this.#everyoneOut = collected.reshapedTo(emptied);
+  }
+
+  reachesTheEnd(): boolean {
+    this.#settleFrom(0, { outcome: this.#everyoneOut, settled: [], takenBedrooms: new Set(), moves: 0 });
+    return !this.#isOutOfTime;
+  }
+
+  /** Settles the guests from this one on, in every way; a waiting guest may also stay in the queue. */
+  #settleFrom(index: number, partial: PartialDisposition): void {
+    if (this.#isOutOfTime) return;
+    if (this.#time.isOver()) {
+      this.#isOutOfTime = true;
       return;
     }
-    if (index === guests.length) return visit(partial, settled);
-    const guest = guests[index]!;
-    const origin = origins.get(guest.id) ?? null;
-    if (!origin) explore(index + 1, partial, settled, used, moves);
-    for (const bedroom of bedrooms.filter(free => !used.has(free.id) && !(origin && free.isUnderRepair()))) {
+    const guest = this.#guests[index];
+    if (guest === undefined) return this.#visit(partial.outcome, partial.settled);
+    const origin = this.#originOf.get(guest.id) ?? null;
+    if (!origin) this.#settleFrom(index + 1, partial);
+    for (const bedroom of this.#bedrooms) {
+      const isOpenToThem = !partial.takenBedrooms.has(bedroom.id) && !(origin && bedroom.isUnderRepair());
+      if (!isOpenToThem) continue;
       const isMove = origin !== null && bedroom.id !== origin.id;
-      if (isMove && moves >= moveCap) continue;
+      if (isMove && partial.moves >= this.#space.moveCap) continue;
       const settlement = { guest, origin, bedroomId: bedroom.id };
-      explore(index + 1, withSettled(partial, settlement), [...settled, settlement], new Set([...used, bedroom.id]), moves + (isMove ? 1 : 0));
+      this.#settleFrom(index + 1, {
+        outcome: withSettled(partial.outcome, settlement),
+        settled: [...partial.settled, settlement],
+        takenBedrooms: new Set([...partial.takenBedrooms, bedroom.id]),
+        moves: partial.moves + (isMove ? 1 : 0),
+      });
     }
-  };
-  explore(0, collected.reshapedTo(emptied), [], new Set(), 0);
-  return finished;
+  }
 }
 
 /** The outcome once this guest is settled: back in their bedroom, moved to another, or come in from the queue. */
