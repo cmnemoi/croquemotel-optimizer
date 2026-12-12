@@ -41,8 +41,8 @@ type Tastes = { likes: Effect[]; dislikes: Effect[] };
 export function idealParcel(hotel: Hotel, proposed: Outcome, isOutOfTime: () => boolean, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): ParcelAdvice {
   const fittingPlan = bestParcel(hotel.after(proposed.actions));
   const { suggestion: unlockingQueue, triedEveryEffect } = parcelUnlockingQueue(hotel, proposed, isOutOfTime, options);
-  const betterOne = !unlockingQueue || (fittingPlan && !unlockingQueue.gain.isGreaterThan(fittingPlan.gain)) ? fittingPlan : unlockingQueue;
-  return { suggestion: betterOne, triedEveryEffect };
+  const unlockingGainsMore = unlockingQueue !== null && (!fittingPlan || unlockingQueue.gain.isGreaterThan(fittingPlan.gain));
+  return { suggestion: unlockingGainsMore ? unlockingQueue : fittingPlan, triedEveryEffect };
 }
 
 /**
