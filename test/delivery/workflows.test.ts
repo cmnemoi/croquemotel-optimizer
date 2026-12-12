@@ -23,7 +23,7 @@ test("the unit tests leave out the property tests, which run on their own", () =
   assert.match(scripts["test:unit"], /"test\/!\(properties\)\/\*\*\/\*\.test\.ts"/);
   assert.match(scripts["test:properties"], /"test\/properties\/\*\*\/\*\.test\.ts"/);
   assert.match(scripts.test, /test:unit && npm run test:properties && npm run test:e2e/);
-  assert.ok(JSON.parse(read("stryker.config.json")).tap.testFiles.includes("test/properties/**/*.test.ts"), "the mutants of the search are killed by the property tests");
+  assert.deepEqual(JSON.parse(read("stryker.config.json")).tap.testFiles, ["test/scenarios/**/*.test.ts", "test/core/**/*.test.ts"], "the property tests are too slow to run against every mutant");
 });
 
 /** @spec cd.release */

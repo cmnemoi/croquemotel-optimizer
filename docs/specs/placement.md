@@ -703,8 +703,8 @@ lance à chaque modification. Les tests de propriétés (des centaines d'hôtels
 aléatoires comparés à une force brute ou à une simulation de référence) et le
 test du budget sur le plus gros hôtel vivent dans `test/properties/` et ont
 leur commande, `npm run test:properties`. `npm test` et la CI les lancent
-entre les tests unitaires et les e2e, et la campagne de mutation aussi : ce
-sont eux qui tuent les mutants de la recherche.
+entre les tests unitaires et les e2e. La campagne de mutation ne les lance
+pas : trop lents pour être rejoués contre chaque mutant.
 
 ## Intégration et livraison continues
 
