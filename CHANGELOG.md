@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.11.0...croquemotel-optimizer-v0.11.1) (2026-12-12)
+
+
+### Divers
+
+* publier les refactorings en 0.11.1 ([6b934ff](https://github.com/cmnemoi/croquemotel-optimizer/commit/6b934ff9e768bf0a9f37c018f14ebc145b2da710))
+
 ## [0.11.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.10.0...croquemotel-optimizer-v0.11.0) (2026-12-12)
 
 
