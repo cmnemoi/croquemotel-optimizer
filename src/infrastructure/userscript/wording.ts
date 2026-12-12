@@ -32,7 +32,7 @@ export function departureCostsLabel(costs: Money): string {
 export function searchTimeLabel(searchTime: Duration): string {
   if (searchTime.isShorterThan(ONE_MILLISECOND)) return "calculé en moins d'1 ms";
   if (searchTime.isShorterThan(ONE_SECOND)) return `calculé en ${Math.round(searchTime.milliseconds)} ms`;
-  return `calculé en ${searchTime.seconds.toFixed(1).replace(".", ",")} s`;
+  return `calculé en ${withOneDecimal(searchTime.seconds)} s`;
 }
 
 const TASTE_NAMES: Readonly<Record<Effect, string>> = {
@@ -85,9 +85,18 @@ export function repairLabel(repair: { roomNumber: number; points: number; cost: 
  * @spec panel.repair-label
  */
 export function deferredPlacementLabel(placement: { guestName: string; roomNumber: number; satisfaction: number; repairEndHour: number }): string {
-  const minutes = Math.ceil((((placement.repairEndHour % 24) + 24) % 24) * 60 - 1e-9);
-  const clock = `${Math.floor(minutes / 60) % 24} h ${String(minutes % 60).padStart(2, "0")}`;
-  return `${placementLabel(placement)} après la réparation, vers ${clock} : relance alors`;
+  return `${placementLabel(placement)} après la réparation, vers ${clockAtOrAfter(placement.repairEndHour)} : relance alors`;
+}
+
+const HOURS_PER_DAY = 24;
+const MINUTES_PER_HOUR = 60;
+/** Game hours are computed: without it, 14 h 30 could round up to 14 h 31. */
+const ROUNDING_TOLERANCE = 1e-9;
+
+function clockAtOrAfter(gameHour: number): string {
+  const hourOfDay = ((gameHour % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY;
+  const minutes = Math.ceil(hourOfDay * MINUTES_PER_HOUR - ROUNDING_TOLERANCE);
+  return `${Math.floor(minutes / MINUTES_PER_HOUR) % HOURS_PER_DAY} h ${String(minutes % MINUTES_PER_HOUR).padStart(2, "0")}`;
 }
 
 /** The names the game shows: `ITEM_NAMES` of the remake. */
@@ -107,7 +116,6 @@ export const EQUIPMENT_NAMES: Readonly<Record<Equipment, string>> = {
   cupboard: "Armoire labyrinthique",
 };
 
-/** The names the game gives the items used at once. */
 /** @spec panel.token-rate */
 export const TOKEN_RATE_LABEL = "Valeur d'un jeton :";
 
@@ -117,6 +125,7 @@ export const SEARCH_BUDGET_LABEL = "Temps de calcul :";
 /** @spec panel.settings */
 export const MOVE_CAP_LABEL = "Déménagements au plus :";
 
+/** The names the game gives the items used at once. */
 export const USABLE_ITEM_NAMES: Readonly<Record<UsableItem, string>> = {
   present: "Cadeau de bienvenue",
   bigPresent: "Super pack de bienvenue",
@@ -173,6 +182,11 @@ export function parcelsWaitingLabel(waiting: number): string {
 }
 
 function signed(money: Money): string {
-  const amount = Number.isInteger(money.amount) ? String(money.amount) : money.amount.toFixed(1).replace(".", ",");
+  const amount = Number.isInteger(money.amount) ? String(money.amount) : withOneDecimal(money.amount);
   return `${money.amount >= 0 ? "+" : ""}${amount} C€`;
+}
+
+/** The French way: a comma before the decimal. */
+function withOneDecimal(number: number): string {
+  return number.toFixed(1).replace(".", ",");
 }
