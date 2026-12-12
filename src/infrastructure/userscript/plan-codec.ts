@@ -31,12 +31,12 @@ export function encodeFoundPlan(found: FoundPlan): FoundPlanData {
   };
 }
 
-export function decodeFoundPlan(data: FoundPlanData): FoundPlan {
+export function decodeFoundPlan(plain: FoundPlanData): FoundPlan {
   return {
-    actions: data.actions.map(decodeAction),
-    optimality: data.optimality,
-    bestParcel: data.bestParcel && { ...data.bestParcel, gain: Money.of(data.bestParcel.gain) },
-    parcelSearchFinished: data.parcelSearchFinished,
+    actions: plain.actions.map(decodeAction),
+    optimality: plain.optimality,
+    bestParcel: plain.bestParcel && { ...plain.bestParcel, gain: Money.of(plain.bestParcel.gain) },
+    parcelSearchFinished: plain.parcelSearchFinished,
   };
 }
 
@@ -58,21 +58,21 @@ function encodeAction(action: Action): ActionData {
   }
 }
 
-function decodeAction(data: ActionData): Action {
-  switch (data.kind) {
+function decodeAction(plain: ActionData): Action {
+  switch (plain.kind) {
     case "collect":
-      return new CollectAction(data.bedroom);
+      return new CollectAction(plain.bedroom);
     case "assign":
-      return new AssignAction({ guest: data.guest, bedroom: data.bedroom });
+      return new AssignAction({ guest: plain.guest, bedroom: plain.bedroom });
     case "move":
-      return new MoveAction({ guest: data.guest, bedroom: data.bedroom });
+      return new MoveAction({ guest: plain.guest, bedroom: plain.bedroom });
     case "equip":
-      return new EquipAction({ equipment: data.equipment, bedroom: data.bedroom });
+      return new EquipAction({ equipment: plain.equipment, bedroom: plain.bedroom });
     case "use":
-      return new UseAction({ item: data.item, bedroom: data.bedroom });
+      return new UseAction({ item: plain.item, bedroom: plain.bedroom });
     case "attend":
-      return new AttendAction(data.bedroom);
+      return new AttendAction(plain.bedroom);
     case "repair":
-      return new RepairAction({ bedroom: data.bedroom, points: data.points });
+      return new RepairAction({ bedroom: plain.bedroom, points: plain.points });
   }
 }

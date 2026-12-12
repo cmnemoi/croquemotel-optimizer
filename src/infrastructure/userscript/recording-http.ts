@@ -19,7 +19,7 @@ export class RecordingHttp {
 
   readonly http: Http = async (path, init) => {
     const response = await this.#http(path, init);
-    if ((init?.method ?? "GET") !== "GET" || !response.ok) return response;
+    if (!isRead(init) || !response.ok) return response;
     const body = await response.json();
     this.#answers.set(path, body);
     return { ok: response.ok, status: response.status, json: async () => body };
@@ -33,7 +33,11 @@ export class RecordingHttp {
 /** Answers every read as the game did, and refuses everything else. */
 export function replayedHttp(answers: GameAnswers): Http {
   return async (path, init) => {
-    const isRead = (init?.method ?? "GET") === "GET" && path in answers;
-    return { ok: isRead, status: isRead ? 200 : 404, json: async () => (isRead ? answers[path] : { error: `Not recorded: ${path}` }) };
+    const isRecorded = isRead(init) && path in answers;
+    return { ok: isRecorded, status: isRecorded ? 200 : 404, json: async () => (isRecorded ? answers[path] : { error: `Not recorded: ${path}` }) };
   };
+}
+
+function isRead(init: Parameters<Http>[1]): boolean {
+  return (init?.method ?? "GET") === "GET";
 }

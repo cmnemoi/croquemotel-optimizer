@@ -47,11 +47,13 @@ async function refreshGame(): Promise<void> {
   window.location.reload();
 }
 
+const ROUTE_CHECK_MILLISECONDS = 500;
+
 /** The game is a single-page app: it reaches /game without loading a page, so the userscript runs everywhere and hides off /game. */
 function showOnlyOnGamePage(): void {
   const followRoute = () => document.documentElement.classList.toggle("cmo-off", !location.pathname.startsWith("/game"));
   followRoute();
-  setInterval(followRoute, 500);
+  setInterval(followRoute, ROUTE_CHECK_MILLISECONDS);
 }
 
 const recorder = new RecordingHttp(browserHttp);
