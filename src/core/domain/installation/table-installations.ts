@@ -71,7 +71,7 @@ function optionsIn(bedroom: Bedroom, placed: Outcome): Option[] {
   const reached = placed.reached;
   const kinds = reached.inventory.equipment().filter(equipment => isWorthInstalling(equipment, bedroom, reached));
   const gainOf = (outcome: Outcome) => outcome.value.minus(placed.value).amount;
-  const hasRoomForAPair = bedroom.equipment.length === 0;
+  const hasRoomForAPair = bedroom.freeEquipmentSlots() >= 2;
   const options: Option[] = [];
   kinds.forEach((first, index) => {
     const single = placed.then(new EquipAction({ equipment: first, bedroom: bedroom.id }));

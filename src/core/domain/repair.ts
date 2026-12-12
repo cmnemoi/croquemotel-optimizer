@@ -28,6 +28,6 @@ export function repairPriceOf(bedroom: Bedroom, hotel: Hotel, points: number): M
  */
 export function mayRepair(bedroom: Bedroom, hotel: Hotel): boolean {
   if (hotel.idleStaff === 0 || bedroom.guest !== null || bedroom.hasStaff || bedroom.damage.points === 0) return false;
-  if (bedroom.constructionEnd !== null && bedroom.constructionEnd.isAfter(hotel.now)) return false;
+  if (bedroom.isUnderConstructionAt(hotel.now)) return false;
   return hotel.now.midnightsUntil(repairEndFor(bedroom, hotel)) === 0;
 }

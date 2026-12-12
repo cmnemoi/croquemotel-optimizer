@@ -24,7 +24,8 @@ export type BedroomState = {
 };
 
 const LAST_HOTEL_LEVEL_WHERE_LEVEL_2_IS_LUXURY = 3;
-const EQUIPMENT_SLOTS = 2;
+/** A bedroom holds at most two pieces of equipment. @spec equip.slots */
+export const EQUIPMENT_SLOTS = 2;
 
 export class Bedroom {
   readonly id: string;
@@ -74,7 +75,7 @@ export class Bedroom {
    * @spec room.damaged-accepts
    */
   acceptsGuestAt(now: GameHour): boolean {
-    return !this.guest && !this.#isUnderConstructionAt(now) && !this.forgottenItem && !this.hasStaff;
+    return !this.guest && !this.isUnderConstructionAt(now) && !this.forgottenItem && !this.hasStaff;
   }
 
   /**
@@ -85,7 +86,7 @@ export class Bedroom {
    * @spec equip.not-under-construction
    */
   acceptsEquipmentAt(equipment: Equipment, now: GameHour): boolean {
-    return this.equipment.length < EQUIPMENT_SLOTS && !this.has(equipment) && !this.#isUnderConstructionAt(now) && !this.isUnderRepair();
+    return this.freeEquipmentSlots() > 0 && !this.has(equipment) && !this.isUnderConstructionAt(now) && !this.isUnderRepair();
   }
 
   /**
@@ -96,7 +97,7 @@ export class Bedroom {
    * @spec item.repair-kit
    */
   acceptsUseOf(item: UsableItem, now: GameHour): boolean {
-    if (this.#isUnderConstructionAt(now) || this.isUnderRepair()) return false;
+    if (this.isUnderConstructionAt(now) || this.isUnderRepair()) return false;
     if (item === "repairKit") return this.damage.points > 0;
     return this.guest !== null && this.guest.bonus === 0;
   }
@@ -121,8 +122,12 @@ export class Bedroom {
     return this.isUnderRepair() && this.guest === null;
   }
 
-  #isUnderConstructionAt(now: GameHour): boolean {
+  isUnderConstructionAt(now: GameHour): boolean {
     return this.constructionEnd !== null && this.constructionEnd.isAfter(now);
+  }
+
+  freeEquipmentSlots(): number {
+    return EQUIPMENT_SLOTS - this.equipment.length;
   }
 
   /** @spec satisfaction.vip-luxury */
