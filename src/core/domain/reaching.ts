@@ -28,27 +28,46 @@ export function actionsReaching(settled: readonly Settlement[], freeBedrooms: re
 type Journey = { guestId: string; from: string; to: string };
 
 function movesReaching(settled: readonly Settlement[], freeBedrooms: readonly Bedroom[]): MoveAction[] {
-  const free = new Set(freeBedrooms.map(bedroom => bedroom.id));
-  const moves: MoveAction[] = [];
-  const move = (guestId: string, from: string, to: string) => {
-    moves.push(new MoveAction({ guest: guestId, bedroom: to }));
-    free.delete(to);
-    free.add(from);
-  };
+  const moving = new MovingDay(freeBedrooms);
   let pending = settled.flatMap(journeyOf);
   while (pending.length > 0) {
-    const ready = pending.find(journey => free.has(journey.to));
+    const ready = pending.find(journey => moving.isFree(journey.to));
     if (ready) {
-      move(ready.guestId, ready.from, ready.to);
+      moving.move(ready, ready.to);
       pending = pending.filter(journey => journey !== ready);
       continue;
     }
     const [stuckInACycle, ...others] = pending;
-    const buffer = [...free].toSorted()[0]!;
-    move(stuckInACycle!.guestId, stuckInACycle!.from, buffer);
+    const buffer = moving.firstFreeBedroom();
+    moving.move(stuckInACycle!, buffer);
     pending = [{ ...stuckInACycle!, from: buffer }, ...others];
   }
-  return moves;
+  return moving.moves;
+}
+
+/** The moves made so far, and the bedrooms they leave free. */
+class MovingDay {
+  readonly moves: MoveAction[] = [];
+  readonly #free: Set<string>;
+
+  constructor(freeBedrooms: readonly Bedroom[]) {
+    this.#free = new Set(freeBedrooms.map(bedroom => bedroom.id));
+  }
+
+  isFree(bedroomId: string): boolean {
+    return this.#free.has(bedroomId);
+  }
+
+  firstFreeBedroom(): string {
+    return [...this.#free].toSorted()[0]!;
+  }
+
+  /** The guest leaves the bedroom they are in for this one, which frees theirs. */
+  move(journey: Journey, bedroomId: string): void {
+    this.moves.push(new MoveAction({ guest: journey.guestId, bedroom: bedroomId }));
+    this.#free.delete(bedroomId);
+    this.#free.add(journey.from);
+  }
 }
 
 function journeyOf(settlement: Settlement): Journey[] {
