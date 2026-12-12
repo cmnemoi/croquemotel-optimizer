@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.10.0...croquemotel-optimizer-v0.11.0) (2026-12-12)
+
+
+### Nouveautés
+
+* la preuve d'optimalité couvre les poses et les larbins ([e50e677](https://github.com/cmnemoi/croquemotel-optimizer/commit/e50e677dcdb6464b6b3ccceb0fac8cf71b6aae7e))
+
 ## [0.10.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.9.0...croquemotel-optimizer-v0.10.0) (2026-12-12)
 
 
