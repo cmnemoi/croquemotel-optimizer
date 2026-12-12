@@ -388,7 +388,8 @@ sans objet (aucun des 200 hôtels chargés 3×4 prouvé en 3 s), et dès un 3×5
 la recherche tabou seule trouvait la même valeur.
 
 **IDs.** `search.exact-first` (réécrit : énumération des petits hôtels),
-`search.fallback`, `search.equipment-not-guaranteed`, `panel.search-status`
+`search.fallback`, `search.equipment-not-guaranteed` (devenu
+`search.whole-proof`), `panel.search-status`
 (deux statuts).
 
 **Étapes.**
@@ -490,7 +491,7 @@ le reste du séjour. Le plan dit chez qui l'envoyer, en valeur moyenne.
 **IDs.** `attend.expected-value`, `attend.too-late`, `attend.idle-staff`,
 `attend.best-expected`, `attend.ongoing`, `snapshot.staff`, `apply.attend`,
 `panel.attend-label`, `plan.ordered` et `search.equipment-not-guaranteed`
-(étendus), `snapshot.research-bonuses` (trois talents).
+(étendus, devenu `search.whole-proof`), `snapshot.research-bonuses` (trois talents).
 
 **Étapes.**
 1. Spec, plan, scénarios rouges.
@@ -543,7 +544,7 @@ placement attend le plan suivant.
 **IDs.** `repair.value`, `repair.before-midnight`, `repair.idle-staff`,
 `repair.deferred-placement`, `snapshot.repairs`, `apply.repair`,
 `apply.deferred`, `panel.repair-label`, `plan.ordered` et
-`search.equipment-not-guaranteed` (étendus).
+`search.equipment-not-guaranteed` (étendus, devenu `search.whole-proof`).
 
 **Étapes.**
 1. Spec, plan, scénarios rouges.
@@ -576,6 +577,29 @@ une force brute sur les réparations est mesurée sur de petits hôtels.
 - Un client à satisfaction 0 détruit sa chambre au départ : une chambre
   réparée lui coûte alors plus cher (5 points au lieu de 5 moins ses
   dégâts). Le plan ne la répare donc pas pour lui.
+
+## Lot 12 — Preuve sur tout le plan ✅
+
+Un seul objet en stock suffisait à dire « Meilleur plan trouvé », même sur
+un petit hôtel calculé en 241 ms. La preuve essaie désormais tout le plan :
+chaque ensemble de réparations, chaque disposition, puis pour chaque
+chambre chaque pose d'objets qui peuvent changer quelque chose pour son
+client, chaque cadeau et chaque kit, puis chaque ensemble d'attentions.
+Elle tourne après la recherche, dans le temps qui reste, et n'est pas
+tentée au-delà de 50 000 plans comptés d'avance.
+
+**IDs.** `search.whole-proof` (remplace `search.equipment-not-guaranteed`),
+`search.exact-first`, `panel.search-status`.
+
+**Mesures.**
+- 40 000 à 140 000 plans essayés par seconde : chaque étape prolonge
+  l'évaluation de la précédente au lieu de tout recalculer.
+- Sur 100 petits hôtels avec objets et larbins, la preuve vaut une force
+  brute indépendante ; cinq mutations (cadeaux, paires d'objets,
+  réparations, kits, attentions) font échouer le test.
+- L'hôtel réel qui a motivé le lot : 32 plans à essayer, prouvé en 70 ms,
+  175 C€ au lieu de 153 — Sorcemou placé avec le Climatiseur, que la
+  recherche gloutonne des poses manquait.
 
 ## Lots suivants — à spécifier
 

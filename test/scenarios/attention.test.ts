@@ -1,6 +1,6 @@
 import { scenarioTest } from "../dsl/scenario.ts";
 
-/** @spec attend.best-expected @spec attend.expected-value @spec snapshot.staff @spec apply.attend @spec attend.idle-staff */
+/** @spec attend.best-expected @spec attend.expected-value @spec snapshot.staff @spec apply.attend @spec attend.idle-staff @spec search.whole-proof */
 scenarioTest("a staff member in the hall goes to the guest whose stay the attentions help most", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasBedroom("B", { floor: 1, position: 2 });
@@ -10,7 +10,7 @@ scenarioTest("a staff member in the hall goes to the guest whose stay the attent
 
   await optimizer.proposesPlan();
   await optimizer.thenPlanIs([{ kind: "attend", room: "B" }]);
-  await optimizer.thenPlanIsOnlyTheBestFound();
+  await optimizer.thenPlanIsOptimal();
   await optimizer.appliesPlan();
 
   await hotel.thenStaffAttendsTo(["B"]);

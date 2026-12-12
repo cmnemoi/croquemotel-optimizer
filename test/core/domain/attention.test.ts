@@ -107,7 +107,7 @@ test("with one staff member for two guests, the plan sends them where the attent
 
   assert.ok(gainIn("R1") > gainIn("R0") && gainIn("R0") > 0, `${gainIn("R0")} for Ann, ${gainIn("R1")} for Bob`);
   assert.deepEqual(best.actions.map(action => action.describe()), ["attend R1"]);
-  assert.equal(optimality, "best-found");
+  assert.equal(optimality, "proven");
 });
 
 /** @spec attend.best-expected */

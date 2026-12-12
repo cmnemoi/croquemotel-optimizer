@@ -1,11 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
+import { MAX_PROOF_PLANS, plansToProve } from "../../../src/core/domain/proof.ts";
 import { DEFAULT_MOVE_CAP, dispositionsOf, searchBestPlan } from "../../../src/core/domain/search.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
 import { Effects } from "../../../src/core/domain/values/effects.ts";
 import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
 import { aBedroom, aGuest, aHotel } from "../../support/hotels.ts";
+import { maxHotel } from "../../support/max-hotel.ts";
 import { randomSmallHotel, seededRandom } from "../../support/random-hotels.ts";
 
 const NEVER_OUT_OF_TIME = () => false;
@@ -48,13 +50,21 @@ test("a search that runs out of time at once still places an obvious guest", () 
   assert.deepEqual(best.actions.map(action => action.describe()), ["assign Bob A"]);
 });
 
-/** @spec search.equipment-not-guaranteed */
-test("with equipment in stock, even every disposition tried leaves the plan only the best found", () => {
+/** @spec search.whole-proof */
+test("with equipment in stock in a small hotel, every installation is tried and the plan is optimal", () => {
   const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")], Inventory.of({ radiator: 1 }));
 
   const { optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
 
-  assert.equal(optimality, "best-found");
+  assert.equal(optimality, "proven");
+});
+
+/** @spec search.whole-proof */
+test("the plans a proof would try are counted before: too many on the biggest hotel, few on a small stocked one", () => {
+  const small = aHotel([aBedroom("A", 0)], [aGuest("Bob")], Inventory.of({ radiator: 1 }));
+
+  assert.ok(plansToProve(maxHotel(1), { moveCap: DEFAULT_MOVE_CAP }) > MAX_PROOF_PLANS);
+  assert.ok(plansToProve(small, { moveCap: DEFAULT_MOVE_CAP }) <= 10);
 });
 
 /** @spec move.cap */

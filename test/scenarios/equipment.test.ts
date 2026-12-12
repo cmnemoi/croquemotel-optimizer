@@ -132,15 +132,16 @@ scenarioTest("the radiator calms a hysteric rather than pleasing a guest who wou
   await optimizer.thenPlanValueIs(60);
 });
 
-/** @spec search.equipment-not-guaranteed */
-scenarioTest("with equipment in stock, the plan is only the best found", async ({ hotel, optimizer }) => {
+/** @spec search.whole-proof @spec panel.search-status */
+scenarioTest("with a radiator in stock in a small hotel, every installation is tried and the plan is optimal", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"] });
   hotel.hasInStock("radiator");
 
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlanIsOnlyTheBestFound();
+  await optimizer.thenPlanEquips("A", ["radiator"]);
+  await optimizer.thenPlanIsOptimal();
 });
 
 /** @spec equip.greedy @spec apply.sequential */

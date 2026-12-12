@@ -485,8 +485,9 @@ rapporte à ses voisins.
   file (une chambre libre ou la file) et chaque client déplaçable (sa
   chambre ou une autre). Une disposition devient un plan si des
   déménagements, chacun vers une chambre libre à ce moment, y mènent, dans
-  la limite du plafond. S'il les a toutes essayées dans le budget, et que
-  l'inventaire est vide, le plan est « optimal ».
+  la limite du plafond. S'il les a toutes essayées dans le budget, sans
+  objet à poser ni larbin libre, le plan est « optimal » ; sinon, voir
+  `search.whole-proof`.
   - M 🔥 : sur 200 petits hôtels aléatoires, plan = force brute, marqué
     optimal.
   - B : une disposition de plus que le seuil → pas d'énumération, « meilleur
@@ -500,16 +501,29 @@ rapporte à ses voisins.
   repartent du meilleur plan après quelques changements au hasard ; chacune
   s'arrête après plusieurs relances sans progrès, ou quand le budget est
   épuisé. Leur meilleur plan est proposé, marqué « meilleur plan trouvé »,
-  sauf si l'énumération (`search.exact-first`) le prouve ou fait mieux.
+  sauf si l'énumération (`search.exact-first`, `search.whole-proof`) le
+  prouve ou fait mieux.
   - M : sur 200 petits hôtels aléatoires, les recherches tabou seules
     trouvent le plan de la force brute au moins 95 fois.
   - B : les mêmes tirages d'une fois à l'autre → le même plan.
-- `{#search.equipment-not-guaranteed}` Si l'inventaire contient un
-  équipement que le plan sait poser ou un objet qu'il sait utiliser, le plan
-  n'est jamais marqué « optimal » : la pose des équipements et l'usage des
-  objets ne sont pas essayés de toutes les façons. De même avec un larbin
-  libre : les attentions et les réparations sont choisies une fois les
-  clients placés.
+- `{#search.whole-proof}` Avec un objet en stock ou un larbin libre, le plan
+  n'est « optimal » que si tout a été essayé : chaque ensemble de
+  réparations, chaque disposition des clients, et pour chacune, chaque
+  façon de poser et d'utiliser les objets du stock, puis chaque ensemble
+  d'attentions. Un équipement n'est essayé que chez un client qu'il peut
+  changer : ailleurs, il ne fait que coûter. Cette preuve vient après le
+  plan proposé, dans le temps qui reste. Elle n'est pas tentée quand le
+  nombre de plans à essayer, compté avant, dépasse 50 000 (un peu plus
+  d'une seconde) ; ni menée à son terme hors du budget : le plan est alors
+  le meilleur trouvé.
+  - M 🔥 : sur 100 petits hôtels avec objets et larbins, le plan prouvé
+    vaut la force brute, et la force brute ne fait jamais mieux.
+  - B 🔥 : un radiateur en stock dans un petit hôtel → « Plan optimal ».
+  - 🔥 : une cliente qui ne rapporte qu'avec le Climatiseur du stock (hôtel
+    réel) → placée avec lui, ce que la recherche des placements seule
+    manquait.
+  - B : plus de 50 000 plans à essayer → « meilleur plan trouvé », sans
+    attendre la fin du budget.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
 - `{#search.in-worker}` Dans le userscript, la recherche tourne dans un Web
@@ -598,10 +612,8 @@ rapporte à ses voisins.
   - B : une pièce en position −1 → la position 2 de l'étage 1 est la 104.
 - `{#panel.search-status}` Le statut de la recherche répond à une seule
   question, le plan est-il optimal :
-  - prouvé (`search.exact-first`) → « Plan optimal » ;
+  - prouvé (`search.exact-first`, `search.whole-proof`) → « Plan optimal » ;
   - sinon → « Meilleur plan trouvé, sans garantie qu'il soit optimal ».
-  - B 🔥 : un équipement en stock dans un hôtel où l'énumération a fini en
-    quelques millisecondes → « Meilleur plan trouvé », pas « temps écoulé ».
 - `{#panel.attend-label}` Une attention nomme le client, sa chambre et ce
   qu'elle rapporte en moyenne : « Petites attentions pour Alice, chambre 101
   (+4 C€ en moyenne) ».

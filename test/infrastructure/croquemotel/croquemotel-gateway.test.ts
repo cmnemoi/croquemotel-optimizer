@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
 import { AssignAction, AttendAction, CollectAction, EquipAction, RepairAction } from "../../../src/core/domain/plan.ts";
+import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import { FakeGameServer } from "./fake-game-server.ts";
 
@@ -316,4 +317,15 @@ test("the hotel's money is not read: an empty till plans like a full one", async
   const wealthy = await new CroquemotelGateway(serverWith({ ...gameHotel({ rooms }), money: 5000 }).http).snapshot();
 
   assert.equal(inDebt.planningFingerprint(), wealthy.planningFingerprint());
+});
+
+/** @spec search.whole-proof */
+test("on a real hotel with items in stock, the proof finds the guest worth placing only with the humidifier", async () => {
+  const stocked = JSON.parse(readFileSync(new URL("./fixtures/stocked-hotel.json", import.meta.url), "utf8"));
+  const hotel = await new CroquemotelGateway(serverWith(stocked).http).snapshot();
+
+  const { best, optimality } = searchBestPlan(hotel, () => false);
+
+  assert.equal(optimality, "proven");
+  assert.deepEqual(best.actions.map(action => action.describe()), ["assign 17140 3759", "equip humidifier 3759"]);
 });
