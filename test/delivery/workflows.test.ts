@@ -77,12 +77,29 @@ test("CI measures the coverage of src by the unit tests with Node's own runner a
 });
 
 /** @spec ci.badges */
-test("the README shows the state of CI, of the release workflow and the coverage right under its title", () => {
+test("the README shows the state of CI, of the release workflow, the coverage and the mutation score right under its title", () => {
   const [title, , badges] = read("README.md").split("\n");
   const repository = "https://github.com/cmnemoi/croquemotel-optimizer";
 
   assert.equal(title, "# CroqueMotel Optimizer");
   assert.ok(badges!.includes(`[![CI](${repository}/actions/workflows/ci.yml/badge.svg?branch=main)](${repository}/actions/workflows/ci.yml)`));
   assert.ok(badges!.includes(`[![Release](${repository}/actions/workflows/release.yml/badge.svg?branch=main)](${repository}/actions/workflows/release.yml)`));
+  assert.ok(badges!.includes("[![Mutation](https://img.shields.io/endpoint?style=flat&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Fcmnemoi%2Fcroquemotel-optimizer%2Fmain)](https://dashboard.stryker-mutator.io/reports/github.com/cmnemoi/croquemotel-optimizer/main)"));
   assert.ok(badges!.includes("[![Couverture](https://codecov.io/gh/cmnemoi/croquemotel-optimizer/graph/badge.svg)](https://codecov.io/gh/cmnemoi/croquemotel-optimizer)"));
+});
+
+/** @spec ci.mutation */
+test("every push to main starts a mutation campaign of its own, which a newer push cancels, and sends its report to the Stryker dashboard as main", () => {
+  const mutation = read(".github/workflows/mutation.yml");
+  const stryker = JSON.parse(read("stryker.config.json"));
+
+  assert.match(mutation, /push:\s*\n\s*branches:\s*\[main\]/);
+  assert.doesNotMatch(mutation, /pull_request/, "a pull request has no access to the dashboard's key");
+  assert.match(mutation, /concurrency:\s*\n\s*group: mutation\s*\n\s*cancel-in-progress: true/);
+  assert.ok(mutation.includes("run: npm run test:mutation -- --dashboard.version main"));
+  assert.ok(mutation.includes("STRYKER_DASHBOARD_API_KEY: ${{ secrets.STRYKER_DASHBOARD_API_KEY }}"));
+  assert.ok(stryker.reporters.includes("dashboard"));
+  assert.deepEqual(stryker.dashboard, { project: "github.com/cmnemoi/croquemotel-optimizer", reportType: "full" });
+  assert.deepEqual(stryker.mutate, ["src/core/**/*.ts"]);
+  assert.doesNotMatch(read(".github/workflows/ci.yml"), /test:mutation/, "CI does not wait for the mutants");
 });

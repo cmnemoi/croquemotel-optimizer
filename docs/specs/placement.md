@@ -723,8 +723,13 @@ sont eux qui tuent les mutants de la recherche.
   unitaires, avec le lanceur de tests de Node lui-même (rapport lcov, limité
   à `src/`), et l'envoie à Codecov. `npm run test:coverage` la mesure en
   local. Un envoi raté ne fait pas échouer la CI.
+- `{#ci.mutation}` À chaque push sur `main`, une campagne de mutation
+  (Stryker, sur `src/core`) tourne à part de la CI, qu'elle ne retarde pas :
+  un push plus récent annule la campagne en cours. Son rapport part au
+  tableau de bord Stryker, sous la version `main`.
 - `{#ci.badges}` Le README affiche, sous son titre, l'état de la CI, celui de
-  la livraison continue et la couverture, chacun lié à sa page.
+  la livraison continue, la couverture et le score de mutation, chacun lié à
+  sa page.
 - `{#cd.release}` À chaque push sur `main`, release-please tient à jour une
   pull request de release : la version suit les commits conventionnels
   (`feat` → mineure, `fix` → correctif, `!` → majeure ; avant 1.0.0, `feat`

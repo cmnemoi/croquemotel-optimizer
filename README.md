@@ -1,6 +1,6 @@
 # CroqueMotel Optimizer
 
-[![CI](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/ci.yml) [![Release](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/release.yml) [![Couverture](https://codecov.io/gh/cmnemoi/croquemotel-optimizer/graph/badge.svg)](https://codecov.io/gh/cmnemoi/croquemotel-optimizer)
+[![CI](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/ci.yml) [![Release](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/cmnemoi/croquemotel-optimizer/actions/workflows/release.yml) [![Couverture](https://codecov.io/gh/cmnemoi/croquemotel-optimizer/graph/badge.svg)](https://codecov.io/gh/cmnemoi/croquemotel-optimizer) [![Mutation](https://img.shields.io/endpoint?style=flat&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2Fcmnemoi%2Fcroquemotel-optimizer%2Fmain)](https://dashboard.stryker-mutator.io/reports/github.com/cmnemoi/croquemotel-optimizer/main)
 
 Un userscript Tampermonkey pour [CroqueMotel](https://croquemotel.eternaltwin.org/game) :
 il place les clients de la file d'attente là où ils rapportent le plus, sur tout
@@ -32,7 +32,9 @@ confiance au plan.
   (rapport dans `coverage/lcov.info`, envoyé à Codecov par la CI).
 - `npm run typecheck` : types.
 - `npm run build` : construit `dist/croquemotel-optimizer.user.js`.
-- `npm run test:mutation` : mutation testing (Stryker).
+- `npm run test:mutation` : mutation testing (Stryker) ; à chaque push sur
+  `main`, la campagne tourne à part et son rapport part au tableau de bord
+  Stryker.
 - `docs/specs/placement.md` : les règles ; `docs/plan.md` : les lots.
 
 Les commits suivent [Conventional Commits](https://www.conventionalcommits.org/) :

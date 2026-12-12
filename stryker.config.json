@@ -7,7 +7,8 @@
   },
   "mutate": ["src/core/**/*.ts"],
   "coverageAnalysis": "perTest",
-  "reporters": ["clear-text", "progress", "html"],
+  "reporters": ["clear-text", "progress", "html", "dashboard"],
+  "dashboard": { "project": "github.com/cmnemoi/croquemotel-optimizer", "reportType": "full" },
   "concurrency": 4,
   "tempDirName": ".cache/stryker-tmp",
   "ignorePatterns": [".cache"]
