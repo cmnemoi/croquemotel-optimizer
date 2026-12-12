@@ -6,7 +6,7 @@ import type { ResearchBonuses } from "./research.ts";
 import { Damage } from "./values/damage.ts";
 import type { GameHour } from "./values/game-hour.ts";
 import { Money } from "./values/money.ts";
-import { Satisfaction } from "./values/satisfaction.ts";
+import type { Satisfaction } from "./values/satisfaction.ts";
 import type { Departure } from "./stays.ts";
 
 /** `Const.REPAIR_COST`, raised by half at the second bedroom level and doubled at the third. */
@@ -87,12 +87,6 @@ export function wardrobeGainOf(departure: Departure, hotel: Hotel): Money {
   const chance = BASE_DROP_CHANCE + ITEM_DROP_BONUS * hotel.research.ratioOf("itemDrop") + capitalist;
   const added = Math.min(PERCENT, chance + CUPBOARD_DROP_BONUS) - Math.min(PERCENT, chance);
   return hotel.valuation.expectedForgottenItem().times(added / PERCENT);
-}
-
-/** The most a Labyrinthine Wardrobe can add for the guest of this bedroom: as if they never blew up. */
-export function wardrobeCeilingOf(bedroom: Bedroom, hotel: Hotel): Money {
-  if (!bedroom.has("cupboard") || !bedroom.guest) return Money.ZERO;
-  return wardrobeGainOf({ bedroom, satisfaction: Satisfaction.of(Satisfaction.HIGHEST), explodes: false, lostAtNight: [] }, hotel);
 }
 
 /** A beginner's guests forget nothing: a small hotel with almost empty pockets. */

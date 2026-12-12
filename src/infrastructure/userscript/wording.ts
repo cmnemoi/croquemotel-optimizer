@@ -14,10 +14,8 @@ export function applyLabel(actionCount: number): string {
 }
 
 const SEARCH_STATUS: Readonly<Record<Optimality, string>> = {
-  proven: "Plan optimal garanti",
-  "out-of-time": "Temps écoulé avant la fin de la recherche : meilleur plan trouvé, sans garantie d'optimalité",
-  "placements-only": "Placements optimaux garantis, équipements et objets au mieux sans garantie",
-  "moves-unproven": "Placements optimaux garantis sans déménager ; déménagements au mieux, sans garantie",
+  proven: "Plan optimal",
+  "best-found": "Meilleur plan trouvé, sans garantie qu'il soit optimal",
 };
 
 /** @spec panel.search-status */

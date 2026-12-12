@@ -414,35 +414,35 @@ rapporte à ses voisins.
 
 ## Recherche
 
-- `{#search.exact-first}` L'outil tente ensuite de prouver le plan par une
-  recherche exacte, qui part du meilleur plan de la recherche tabou
-  (`search.fallback`). S'il la termine dans le budget, le plan est marqué
-  « optimal garanti ». Elle cherche d'abord les placements sans
-  déménagement, puis, avec le budget restant, où chaque client finit,
-  déménagements compris : un client déplaçable quitte sa chambre et la
-  recherche le replace, chez lui ou ailleurs. Une disposition devient un
-  plan si des déménagements, chacun vers une chambre libre à ce moment, y
-  mènent.
-  - M 🔥 : sur 200 petits hôtels aléatoires, recherche exacte = force brute.
-- `{#search.fallback}` Avant la recherche exacte, une recherche tabou avec
-  perturbations part du plan glouton et cherche où chaque client finit,
-  déménagements compris. À chaque pas, elle essaie quelques clients tirés
-  au hasard dans chaque chambre, garde le meilleur changement même s'il
-  fait perdre, et laisse un temps en paix les clients qu'elle vient de
-  bouger. Quand elle ne trouve plus mieux, elle repart du meilleur plan
-  après quelques changements au hasard ; elle s'arrête après plusieurs
-  relances sans progrès, ou quand le budget est épuisé. Si la recherche
-  exacte ne finit pas, c'est son meilleur plan qui est proposé, marqué
-  « meilleur trouvé en X s ».
-  - M : sur 200 petits hôtels aléatoires, la recherche tabou seule trouve le
-    plan de la force brute au moins 95 fois.
+- `{#search.exact-first}` Quand l'hôtel compte au plus 50 000 dispositions
+  (comptées avant de chercher), l'outil les essaie toutes, après la
+  recherche tabou et en partant de son plan : où finit chaque client de la
+  file (une chambre libre ou la file) et chaque client déplaçable (sa
+  chambre ou une autre). Une disposition devient un plan si des
+  déménagements, chacun vers une chambre libre à ce moment, y mènent, dans
+  la limite du plafond. S'il les a toutes essayées dans le budget, et que
+  l'inventaire est vide, le plan est « optimal ».
+  - M 🔥 : sur 200 petits hôtels aléatoires, plan = force brute, marqué
+    optimal.
+  - B : une disposition de plus que le seuil → pas d'énumération, « meilleur
+    plan trouvé ».
+- `{#search.fallback}` D'abord, quatre recherches tabou avec perturbations,
+  chacune avec ses propres tirages, partent du plan glouton et cherchent où
+  chaque client finit, déménagements compris. À chaque pas, elles essaient
+  quelques clients tirés au hasard dans chaque chambre, gardent le meilleur
+  changement même s'il fait perdre, et laissent un temps en paix les clients
+  qu'elles viennent de bouger. Quand elles ne trouvent plus mieux, elles
+  repartent du meilleur plan après quelques changements au hasard ; chacune
+  s'arrête après plusieurs relances sans progrès, ou quand le budget est
+  épuisé. Leur meilleur plan est proposé, marqué « meilleur plan trouvé »,
+  sauf si l'énumération (`search.exact-first`) le prouve ou fait mieux.
+  - M : sur 200 petits hôtels aléatoires, les recherches tabou seules
+    trouvent le plan de la force brute au moins 95 fois.
   - B : les mêmes tirages d'une fois à l'autre → le même plan.
 - `{#search.equipment-not-guaranteed}` Si l'inventaire contient un
   équipement que le plan sait poser ou un objet qu'il sait utiliser, le plan
-  n'est jamais marqué « optimal garanti » : la pose des équipements et
-  l'usage des objets ne sont pas une recherche exacte. Si la
-  recherche exacte des placements a fini dans le budget, seuls les placements
-  sont marqués optimaux.
+  n'est jamais marqué « optimal » : la pose des équipements et l'usage des
+  objets ne sont pas essayés de toutes les façons.
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
 - `{#search.in-worker}` Dans le userscript, la recherche tourne dans un Web
@@ -515,18 +515,12 @@ rapporte à ses voisins.
   première colonne est la plus petite position de toutes les pièces de
   l'hôtel, plafonnée à 0 (`_Room.getNumber`).
   - B : une pièce en position −1 → la position 2 de l'étage 1 est la 104.
-- `{#panel.search-status}` Le statut de la recherche dit pourquoi le plan
-  est, ou n'est pas, garanti optimal :
-  - recherche exacte finie, sans équipement → « Plan optimal garanti » ;
-  - budget épuisé avant la fin de la recherche → « Temps écoulé avant la fin
-    de la recherche : meilleur plan trouvé, sans garantie d'optimalité » ;
-  - recherche exacte finie, avec équipement ou objet → « Placements optimaux garantis,
-    équipements et objets au mieux sans garantie » ;
-  - recherche exacte des placements finie, mais pas celle des déménagements
-    → « Placements optimaux garantis sans déménager ; déménagements au mieux,
-    sans garantie ».
-  - B 🔥 : un équipement en stock ne fait pas dire « temps écoulé » à une
-    recherche qui a fini en quelques millisecondes.
+- `{#panel.search-status}` Le statut de la recherche répond à une seule
+  question, le plan est-il optimal :
+  - prouvé (`search.exact-first`) → « Plan optimal » ;
+  - sinon → « Meilleur plan trouvé, sans garantie qu'il soit optimal ».
+  - B 🔥 : un équipement en stock dans un hôtel où l'énumération a fini en
+    quelques millisecondes → « Meilleur plan trouvé », pas « temps écoulé ».
 - `{#panel.move-label}` Un déménagement nomme le client, la chambre qu'il
   quitte et celle où il va : « Déménager Alice de la chambre 101 en chambre
   203 (satisfaction 6/10) ».

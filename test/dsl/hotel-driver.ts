@@ -55,7 +55,7 @@ export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: 
 export type PlanView = {
   actions: PlannedAction[];
   /** How far the plan is known to be the best, as the panel would tell it. */
-  optimality: "proven" | "out-of-time" | "moves-unproven" | "placements-only";
+  optimality: "proven" | "best-found";
   valueBefore: number;
   valueAfter: number;
   /** Repairs and lost equipment the departures will cost, rounded to the C€. */

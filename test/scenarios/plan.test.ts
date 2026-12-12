@@ -1,13 +1,13 @@
 import { scenarioTest } from "../dsl/scenario.ts";
 
 /** @spec assign.from-queue */
-scenarioTest("with nobody waiting, the plan does nothing and is guaranteed optimal", async ({ hotel, optimizer }) => {
+scenarioTest("with nobody waiting, the plan does nothing and is optimal", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
 
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanHasNoAction();
-  await optimizer.thenPlanIsGuaranteedOptimal();
+  await optimizer.thenPlanIsOptimal();
 });
 
 /** @spec assign.from-queue */

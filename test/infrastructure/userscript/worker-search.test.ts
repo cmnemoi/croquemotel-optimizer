@@ -67,7 +67,7 @@ test("every kind of action and the parcel cross over to the page unchanged", () 
       new EquipAction({ equipment: "radiator", bedroom: "C" }),
       new UseAction({ item: "repairKit", bedroom: "A" }),
     ],
-    optimality: "moves-unproven" as const,
+    optimality: "best-found" as const,
     bestParcel: { bedroomId: "D", emits: "heat" as const, likes: ["noise" as const], dislikes: [], unlockedGuestIds: ["Carol"], gain: Money.of(12.5) },
     parcelSearchFinished: false,
   };
@@ -76,7 +76,7 @@ test("every kind of action and the parcel cross over to the page unchanged", () 
 
   assert.deepEqual(crossed.actions.map(action => action.describe()), found.actions.map(action => action.describe()));
   assert.deepEqual({ ...crossed.bestParcel, gain: crossed.bestParcel!.gain.amount }, { ...found.bestParcel, gain: 12.5 });
-  assert.equal(crossed.optimality, "moves-unproven");
+  assert.equal(crossed.optimality, "best-found");
   assert.equal(crossed.parcelSearchFinished, false);
 });
 

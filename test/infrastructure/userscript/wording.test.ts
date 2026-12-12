@@ -121,23 +121,13 @@ test("waiting parcels are counted in the singular and the plural", () => {
 });
 
 /** @spec panel.search-status */
-test("a finished exact search says the plan is guaranteed optimal", () => {
-  assert.equal(searchStatusLabel("proven"), "Plan optimal garanti");
+test("a proven plan is said optimal", () => {
+  assert.equal(searchStatusLabel("proven"), "Plan optimal");
 });
 
 /** @spec panel.search-status */
-test("a search cut by the budget says the plan is the best found, not proven", () => {
-  assert.equal(searchStatusLabel("out-of-time"), "Temps écoulé avant la fin de la recherche : meilleur plan trouvé, sans garantie d'optimalité");
-});
-
-/** @spec panel.search-status */
-test("with equipment, the status says only the placements are proven", () => {
-  assert.equal(searchStatusLabel("placements-only"), "Placements optimaux garantis, équipements et objets au mieux sans garantie");
-});
-
-/** @spec panel.search-status */
-test("when the search with moves runs out of time, the status says only the placements without moves are proven", () => {
-  assert.equal(searchStatusLabel("moves-unproven"), "Placements optimaux garantis sans déménager ; déménagements au mieux, sans garantie");
+test("any other plan is the best found, without a guarantee", () => {
+  assert.equal(searchStatusLabel("best-found"), "Meilleur plan trouvé, sans garantie qu'il soit optimal");
 });
 
 /** @spec panel.move-label */

@@ -378,23 +378,68 @@ et la recherche tabou donne un bien meilleur plan aux grands hôtels.
 
 ---
 
+## Lot 8 bis — Une seule recherche, une preuve minimale ✅
+
+**But.** Le panneau répond à une seule question : le plan est-il optimal ?
+Oui seulement quand c'est prouvé, sinon « meilleur plan trouvé ». La
+machinerie de preuve du lot 8 (branch and bound, bornes supérieures, quatre
+niveaux d'optimalité) disparaît : elle ne finissait que sur de petits hôtels
+sans objet (aucun des 200 hôtels chargés 3×4 prouvé en 3 s), et dès un 3×5
+la recherche tabou seule trouvait la même valeur.
+
+**IDs.** `search.exact-first` (réécrit : énumération des petits hôtels),
+`search.fallback`, `search.equipment-not-guaranteed`, `panel.search-status`
+(deux statuts).
+
+**Étapes.**
+1. ✅ Spec et panneau : deux statuts, « Plan optimal » et « Meilleur plan
+   trouvé, sans garantie qu'il soit optimal ». `Optimality` devient
+   `"proven" | "best-found"`.
+2. ✅ Preuve minimale : au plus 50 000 dispositions (≈ 25 µs chacune, soit
+   ≈ 1,1 s au seuil), comptées avant de chercher, et un inventaire vide →
+   le plan les essaie toutes, déménagements compris, et se dit optimal s'il
+   finit dans le budget. L'énumération passe après la recherche tabou et
+   part de son plan : si elle déborde sur une machine lente, le plan de la
+   tabou reste.
+3. ✅ Suppression du branch and bound des placements et des déménagements,
+   de `upperBound`, `satisfactionCeiling`, `wardrobeCeilingOf` et de leur
+   test : 80 lignes de moins au total.
+4. ✅ Quatre recherches tabou, chacune avec ses tirages, au lieu d'une : la
+   tabou seule retrouve la force brute sur les 200 petits hôtels (197 avec
+   une seule), en ≈ 0,1 à 0,25 s sur un 2×4.
+
+**Mesures** (budget 2 s, hôtels synthétiques à 70 % logés, 3 en file).
+
+| Hôtel | Lot 8 | Lot 8 bis |
+|---|---|---|
+| 2×4 #1 | 396 | 384 (−3 %) |
+| 2×4 #2 | 279, prouvé | 279 |
+| 3×5 #1 / #2 | 691 / 1005 | 743 / 1005 |
+| 3×7 #1 / #2 | 1258 / 1303 | 1258 / 1347 |
+| 5×10 #1 / #2 | 3270 / 3609 | 3270 / 3609 |
+
+**Limites connues.**
+- Un 2×4 avec 4 clients déplaçables et 3 en file compte 122 640
+  dispositions : au-dessus du seuil, il n'est plus prouvé, et la tabou peut
+  y perdre quelques pour cent (−3 % sur le #1).
+- Avec un inventaire, aucun plan n'est jamais « optimal » (lot 9).
+
 ## Lots suivants — à spécifier
 
 Chacun commence par ajouter ses règles et ses IDs à la spec, avec ses cas
 ZOMBIES, avant tout code.
 
-- **Lot 9 — Pose exacte des équipements.** Pour des placements donnés, la
-  meilleure pose des équipements de l'inventaire, prouvée : chaque chambre
-  occupée reçoit rien, un objet ou une paire, dans la limite du stock
-  (branch and bound avec une borne de relaxation linéaire ; glouton actuel si
-  le budget s'épuise). Le Caisson d'isolation (il coupe aussi les voisins) et
-  les Hystériques (leurs cris touchent tout l'hôtel) se traitent en branchant
-  d'abord sur eux. Le panneau dit « optimal pour ces placements », pas
-  « optimal garanti ». Après le lot 8 : il s'appuie sur l'évaluation
-  incrémentale. Mesure sur des hôtels maximaux synthétiques : le glouton
-  laisse jusqu'à 30 % du gain des équipements, faute de voir les paires (un
-  client sous 0 a besoin de deux objets pour remonter) ; la résolution exacte
-  prend de l'ordre de 10 ms.
+- **Lot 9 — Équipements dans la recherche locale.** La pose des équipements
+  et l'usage des objets entrent dans la recherche tabou, comme les
+  placements et les déménagements : un changement peut poser un objet ou une
+  paire dans une chambre, ou en retirer un posé par le plan. La pose
+  gloutonne disparaît. Mesure sur des hôtels maximaux synthétiques : le
+  glouton laisse jusqu'à 30 % du gain des équipements, faute de voir les
+  paires (un client sous 0 a besoin de deux objets pour remonter). Pas de
+  preuve : un plan avec un inventaire reste « meilleur plan trouvé ». Le
+  Caisson d'isolation (il coupe aussi les voisins) et les Hystériques
+  (leurs cris touchent tout l'hôtel) demandent des changements qui
+  regardent au-delà de la chambre.
 - **Lot 10 — Machines de service.** Quelles demandes servir, dans quel ordre.
 - **Lot 11 — Petites attentions.** Quel larbin chez quel client, en valeur
   moyenne.

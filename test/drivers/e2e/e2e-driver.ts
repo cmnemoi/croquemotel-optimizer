@@ -324,10 +324,8 @@ export class E2eDriver implements HotelDriver {
 }
 
 function optimalityFrom(panel: string): PlanView["optimality"] {
-  if (panel.includes("Plan optimal garanti")) return "proven";
-  if (panel.includes("déménagements au mieux, sans garantie")) return "moves-unproven";
-  if (panel.includes("Placements optimaux garantis")) return "placements-only";
-  if (panel.includes("Temps écoulé avant la fin de la recherche")) return "out-of-time";
+  if (panel.includes("Meilleur plan trouvé, sans garantie")) return "best-found";
+  if (panel.includes("Plan optimal")) return "proven";
   throw new Error(`The panel shows no search status: ${panel}`);
 }
 

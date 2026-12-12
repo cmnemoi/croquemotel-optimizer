@@ -41,15 +41,16 @@ export type TabuSearch = {
  * worse one, the guests just changed being left alone for a while so the
  * search does not go round in circles. When it stops finding better plans,
  * it jumps from the best one by a few random changes. The draws come from a
- * fixed seed: the same hotel gives the same plan.
+ * fixed seed, shifted by the run: the same hotel gives the same plan, and
+ * each run draws differently.
  *
  * @spec search.fallback
  * @spec search.deterministic
  * @spec move.cap
  */
-export function tabuSearch(search: TabuSearch, isOutOfTime: () => boolean): Outcome {
+export function tabuSearch(search: TabuSearch, isOutOfTime: () => boolean, run = 0): Outcome {
   const { hotel, collected, freeBedrooms, movable, moveCap, seed } = search;
-  const random = seededRandom(SEED);
+  const random = seededRandom(SEED + run);
   const start = collected.reached;
   const emptied = movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.withGuest(null).withStaff(false)), start);
   const movers = new Map<string, Mover>();

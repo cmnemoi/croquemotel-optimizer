@@ -5,7 +5,7 @@ import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
 import { canChangeAnythingWith } from "../../../src/core/domain/equipment.ts";
 import { CollectAction, EquipAction, UseAction } from "../../../src/core/domain/plan.ts";
-import { DEFAULT_MOVE_CAP, searchBestPlan } from "../../../src/core/domain/search.ts";
+import { DEFAULT_MOVE_CAP, dispositionsOf, searchBestPlan } from "../../../src/core/domain/search.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
 import { Effects } from "../../../src/core/domain/values/effects.ts";
 import { GameHour } from "../../../src/core/domain/values/game-hour.ts";
@@ -59,13 +59,16 @@ function bruteForceBest(hotel: Hotel): Outcome {
   return best!;
 }
 
-function eachRandomHotel(check: (hotel: Hotel, label: string) => void): void {
+function eachRandomHotel(check: (hotel: Hotel, label: string) => void, hotels = HOTELS): void {
   const random = seededRandom(20261201);
-  for (let index = 0; index < HOTELS; index++) check(randomSmallHotel(random), `random hotel #${index}`);
+  for (let index = 0; index < hotels; index++) check(randomSmallHotel(random), `random hotel #${index}`);
 }
 
+/** Each hotel is searched twice: fewer of them are enough to show the draws repeat. */
+const REPEATED_HOTELS = 50;
+
 /** @spec search.exact-first @spec move.free-destination @spec move.sets-penalty @spec move.staff-follows @spec plan.cycle-buffer */
-test("on 200 small random hotels, the exact search finds the brute-force plan, moves included", () => {
+test("on 200 small random hotels, trying every disposition finds the brute-force plan, moves included, and says it is optimal", () => {
   eachRandomHotel((hotel, label) => {
     const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
     const expected = bruteForceBest(hotel);
@@ -90,14 +93,14 @@ test("on 200 small random hotels, the plan is never worth less than collecting o
 test("the same hotel always gives the same plan", () => {
   eachRandomHotel((hotel, label) => {
     assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions, label);
-  });
+  }, REPEATED_HOTELS);
 });
 
-/** The exact searches give up at once: only the local search is left. */
-const LOCAL_ONLY = { moveCap: DEFAULT_MOVE_CAP, exactNodes: 0 };
+/** No disposition is tried: only the local search is left. */
+const LOCAL_ONLY = { moveCap: DEFAULT_MOVE_CAP, maxDispositions: 0 };
 
 /** @spec search.fallback */
-test("when the exact search gives up, the tabu search finds the brute-force plan on nearly every small hotel", () => {
+test("with no disposition tried, the tabu search finds the brute-force plan on nearly every small hotel", () => {
   let matches = 0;
   eachRandomHotel((hotel, label) => {
     const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY);
@@ -105,7 +108,7 @@ test("when the exact search gives up, the tabu search finds the brute-force plan
 
     assert.ok(!best.value.isGreaterThan(expected.value), label);
     if (best.value.isSameAs(expected.value)) matches++;
-    if (hotel.waitingGuests.length > 0) assert.equal(optimality, "out-of-time", label);
+    assert.equal(optimality, "best-found", label);
   });
   assert.ok(matches >= HOTELS * 0.95, `${matches} plans out of ${HOTELS} as good as the brute force`);
 });
@@ -114,13 +117,13 @@ test("when the exact search gives up, the tabu search finds the brute-force plan
 test("the tabu search always gives the same plan", () => {
   eachRandomHotel((hotel, label) => {
     assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions, label);
-  });
+  }, REPEATED_HOTELS);
 });
 
 /** @spec search.fallback @spec move.cap */
 test("the tabu search keeps to the move cap", () => {
   eachRandomHotel((hotel, label) => {
-    const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 1, exactNodes: 0 });
+    const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 1, maxDispositions: 0 });
     assert.ok(best.actions.filter(action => action.kind === "move").length <= 1, label);
   });
 });
@@ -132,7 +135,25 @@ test("a search that runs out of time keeps a plan but does not claim it is optim
 
   const { optimality } = searchBestPlan(withGuests, () => true);
 
-  assert.equal(optimality, "out-of-time");
+  assert.equal(optimality, "best-found");
+});
+
+/** @spec search.exact-first */
+test("the dispositions count each way the waiting guests may stay or settle, and the movable ones settle", () => {
+  assert.equal(dispositionsOf(0, 3, 0), 1);
+  assert.equal(dispositionsOf(1, 1, 0), 2);
+  assert.equal(dispositionsOf(2, 1, 0), 3);
+  assert.equal(dispositionsOf(1, 1, 1), 2 + 2);
+  assert.equal(dispositionsOf(3, 4, 4), 122_640);
+});
+
+/** @spec search.exact-first */
+test("one disposition more than the threshold, and the plan is no longer tried every way", () => {
+  const hotel = aHotel([aBedroom("A", 0), aBedroom("B", 1)], [aGuest("Bob"), aGuest("Carol")]);
+  const dispositions = dispositionsOf(2, 2, 0);
+
+  assert.equal(searchBestPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: DEFAULT_MOVE_CAP, maxDispositions: dispositions }).optimality, "proven");
+  assert.equal(searchBestPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: DEFAULT_MOVE_CAP, maxDispositions: dispositions - 1 }).optimality, "best-found");
 });
 
 /** @spec search.exact-first */
@@ -141,26 +162,17 @@ test("a search that runs out of time at once still places an obvious guest", () 
 
   const { best, optimality } = searchBestPlan(hotel, () => true);
 
-  assert.equal(optimality, "out-of-time");
+  assert.equal(optimality, "best-found");
   assert.deepEqual(best.actions.map(action => action.describe()), ["assign Bob A"]);
 });
 
 /** @spec search.equipment-not-guaranteed */
-test("with equipment in stock and time to spare, only the placements are proven optimal", () => {
+test("with equipment in stock, even every disposition tried leaves the plan only the best found", () => {
   const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")], Inventory.of({ radiator: 1 }));
 
   const { optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
 
-  assert.equal(optimality, "placements-only");
-});
-
-/** @spec search.exact-first @spec search.equipment-not-guaranteed */
-test("with equipment in stock, a search that runs out of time says so", () => {
-  const hotel = aHotel([aBedroom("A", 0)], [aGuest("Bob")], Inventory.of({ radiator: 1 }));
-
-  const { optimality } = searchBestPlan(hotel, () => true);
-
-  assert.equal(optimality, "out-of-time");
+  assert.equal(optimality, "best-found");
 });
 
 /** @spec move.cap */

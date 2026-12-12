@@ -16,8 +16,6 @@ const DAMAGE_COST = 1;
 const VIP_DAMAGE_COST = 2;
 const SCREAM_PENALTY = 3;
 const SCREAM_THRESHOLD = 4;
-/** What Fireworks add to their bedroom's guest at the first midnight. */
-const NIGHT_FIREWORKS_BONUS = 6;
 const TASTES: readonly Effect[] = ["neighborhood", "humidity", "heat", "noise", "smells", "food"];
 
 /** What every lodged guest feels, screams of the hysterics included. */
@@ -88,52 +86,6 @@ export function satisfactionAmong(bedroom: Bedroom, neighbourBedrooms: readonly 
     -SCREAM_PENALTY * screamsHeard,
   ];
   return terms.reduce((total, term) => total.plus(RawScore.of(term)), RawScore.of(0)).bounded();
-}
-
-/**
- * The most this guest can feel in this bedroom on any night of the stay. The
- * neighbours already there count as they are; an adjacent bedroom still open
- * counts as the best neighbour the guest could get; no Hysteric screams; the
- * night items of the bedroom play every night. A search may not cut a branch
- * below it.
- */
-export function satisfactionCeiling(guest: Guest, bedroom: Bedroom, hotel: Hotel, movePenalty: number, isOpen: (bedroom: Bedroom) => boolean): number {
-  /** Fireworks take every piece of equipment away at midnight, an isolation included. */
-  const mayHear = (room: Bedroom) => !room.isIsolated() || room.has("fireworks");
-  const around = mayHear(bedroom) ? hotel.neighboursOf(bedroom).filter(mayHear) : [];
-  const open = around.filter(isOpen).length;
-  const settled = around.filter(neighbour => !isOpen(neighbour)).flatMap(neighbour => (neighbour.guest ? [neighbour.guest] : []));
-  const fromNeighbours = effectSources(bedroom.withDamageAndNoEquipment(bedroom.damage), settled);
-  const fromEquipment = bedroom.emittedEffects();
-  const tastes = TASTES.reduce((score, taste) => {
-    const inEquipment = fromEquipment.filter(source => source === taste).length;
-    const fewest = fromNeighbours.filter(source => source === taste).length + (bedroom.has("fireworks") ? 0 : inEquipment);
-    const most = fewest + (bedroom.has("fireworks") ? inEquipment : 0) + open * sourcesPerNeighbour(taste);
-    const liked = guest.likes.has(taste) ? (most > 0 ? LIKED_PRESENT * most : LIKED_ABSENT) : 0;
-    const disliked = guest.dislikes.has(taste) ? (fewest > 0 ? DISLIKED_PRESENT * fewest : DISLIKED_ABSENT) : 0;
-    return score + liked + disliked;
-  }, 0);
-  const nights = guest.paymentsLeftAt(hotel.now) - 1;
-  const nightItems = (bedroom.has("mattress") ? nights : 0) + (bedroom.has("fireworks") ? NIGHT_FIREWORKS_BONUS : 0);
-  const ceiling =
-    baseOf(guest) +
-    guest.masteryBonus +
-    tastes +
-    zombieJoy(settled) +
-    ZOMBIE_JOY * open +
-    luxuryScore(guest, bedroom, hotel) +
-    guest.bonus +
-    hotel.research.satisfactionBonus -
-    guest.troubles +
-    movePenalty -
-    damageCost(guest, bedroom) +
-    nightItems;
-  return Math.max(0, Math.min(10, ceiling));
-}
-
-/** A neighbour brings the neighbourhood by being there, and once more if they give it off. */
-function sourcesPerNeighbour(taste: Effect): number {
-  return taste === "neighborhood" ? 2 : 1;
 }
 
 /** @spec satisfaction.base @spec satisfaction.vip-base @spec satisfaction.mastery-base */

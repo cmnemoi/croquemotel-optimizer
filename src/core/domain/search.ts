@@ -1,116 +1,100 @@
 import type { Bedroom } from "./bedroom.ts";
-import { mayBecomeBeginnerHotel, wardrobeCeilingOf } from "./departure.ts";
+import { mayBecomeBeginnerHotel } from "./departure.ts";
 import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
-import { paymentOf } from "./gain.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { AssignAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "./plan.ts";
 import { actionsReaching, type Settlement } from "./reaching.ts";
-import { satisfactionCeiling } from "./satisfaction.ts";
 import { tabuSearch } from "./tabu-search.ts";
 import { Money } from "./values/money.ts";
-import { Satisfaction } from "./values/satisfaction.ts";
 
 /** `move.cap`: the default ceiling on moves in one plan. */
 export const DEFAULT_MOVE_CAP = 10;
 
-/**
- * How far the plan is known to be the best: proven; cut short by the time
- * budget; proven for the placements without moves, the moves being the best
- * found in time; or proven for the placements and moves, the equipment and
- * items being used greedily on top of them.
- */
-export type Optimality = "proven" | "out-of-time" | "moves-unproven" | "placements-only";
+/** Proven: every disposition was tried and nothing was left to install; otherwise the best plan found. */
+export type Optimality = "proven" | "best-found";
 
 export type SearchResult = { best: Outcome; optimality: Optimality };
 
 /**
- * `moveCap`: the most moves in one plan. `exactNodes`: how many branches each
- * exact search may explore before it gives up, so that the tabu search can
- * be judged on its own.
+ * `moveCap`: the most moves in one plan. `maxDispositions`: up to how many
+ * dispositions the search tries them all; 0 leaves the tabu search alone.
  */
-export type SearchOptions = { moveCap: number; exactNodes?: number };
+export type SearchOptions = { moveCap: number; maxDispositions?: number };
 
-/** No limit by default: the exact searches stop only when the budget runs out. */
-export const DEFAULT_EXACT_NODES = Number.POSITIVE_INFINITY;
+/** Tabu searches from the greedy plan, each with its own draws: one may miss what another finds. */
+const TABU_RUNS = 4;
+
+/** Few enough to try them all in a fraction of the budget. */
+export const MAX_DISPOSITIONS = 50_000;
 
 /**
- * A greedy plan, bettered by a tabu search, then branch and bound over every
- * way to place the waiting guests, and over where every guest ends up, to
- * prove it or find better: running out of time still leaves a good answer.
+ * A greedy plan, bettered by tabu searches; then, for a small hotel, every
+ * disposition, which proves the plan or finds better.
  *
  * @spec search.exact-first
  * @spec search.fallback
  * @spec search.deterministic
+ * @spec search.equipment-not-guaranteed
  * @spec objective.never-worse
  * @spec collect.always
  * @spec assign.from-queue
  * @spec assign.unplaced-worth-nothing
- * @spec search.equipment-not-guaranteed
  */
 export function searchBestPlan(hotel: Hotel, isOutOfTime: () => boolean, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
-  const exactNodes = options.exactNodes ?? DEFAULT_EXACT_NODES;
-  let nodes = 0;
-  const exactGivesUp = () => nodes++ >= exactNodes || isOutOfTime();
   const collects: Action[] = hotel.bedroomsWithForgottenItems().map(bedroom => new CollectAction(bedroom.id));
   const start = hotel.after(collects);
-  const guests = [...start.waitingGuests];
   const freeBedrooms = start.freeBedrooms();
-
   const collected = Outcome.of(hotel, collects);
-  let best = collected;
-  const consider = (candidate: Outcome) => {
-    if (candidate.isBetterThan(best)) best = candidate;
-  };
-  consider(greedyPlacements(start, guests, freeBedrooms).reduce((outcome, placement) => outcome.then(placement), collected));
+  const greedy = greedyPlacements(start, [...start.waitingGuests], freeBedrooms).reduce((outcome, placement) => outcome.then(placement), collected);
+  const seed = greedy.isBetterThan(collected) ? greedy : collected;
   const movable = options.moveCap === 0 || freeBedrooms.length === 0 ? [] : start.occupiedBedrooms().filter(bedroom => bedroom.guest!.canMoveAt(start.now));
-  best = tabuSearch({ hotel, collected, freeBedrooms, movable, moveCap: options.moveCap, seed: best }, isOutOfTime);
+  const search = { hotel, collected, freeBedrooms, movable, moveCap: options.moveCap, seed };
 
-  let explorationFinished = true;
-  /** Each branch extends the outcome of its parent: only the bedrooms around the new guest are worked out again. */
-  const explore = (guestIndex: number, partial: Outcome, used: ReadonlySet<string>): void => {
-    if (!explorationFinished) return;
-    if (exactGivesUp()) {
-      explorationFinished = false;
-      return;
-    }
-    if (guestIndex === guests.length) {
-      consider(partial);
-      return;
-    }
-    const remainingBedrooms = freeBedrooms.filter(bedroom => !used.has(bedroom.id));
-    if (best.value.isGreaterThan(upperBound(partial, guests.slice(guestIndex), remainingBedrooms))) return;
-    const guest = guests[guestIndex]!;
-    explore(guestIndex + 1, partial, used);
-    for (const bedroom of remainingBedrooms) {
-      const placement = new AssignAction({ guest: guest.id, bedroom: bedroom.id });
-      explore(guestIndex + 1, partial.then(placement), new Set([...used, bedroom.id]));
-    }
-  };
-  explore(0, collected, new Set());
-
-  let movesFinished = true;
-  if (explorationFinished) {
-    nodes = 0;
-    const withMoves = searchWithMoves({ hotel, collected, freeBedrooms, movable, best, moveCap: options.moveCap }, exactGivesUp);
-    best = withMoves.best;
-    movesFinished = withMoves.finished;
+  let best = seed;
+  for (let run = 0; run < TABU_RUNS && !isOutOfTime(); run++) {
+    const found = tabuSearch(search, isOutOfTime, run);
+    if (found.isBetterThan(best)) best = found;
   }
-  return { best: withEquipmentInstalled(hotel, best), optimality: optimalityOf(explorationFinished, movesFinished, start) };
-}
-
-function optimalityOf(explorationFinished: boolean, movesFinished: boolean, start: Hotel): Optimality {
-  if (!explorationFinished) return "out-of-time";
-  if (!movesFinished) return "moves-unproven";
-  return start.inventory.isEmpty() ? "proven" : "placements-only";
+  if (dispositionsOf(start.waitingGuests.length, freeBedrooms.length, movable.length) <= (options.maxDispositions ?? MAX_DISPOSITIONS)) {
+    const tried = everyDisposition({ ...search, seed: best }, isOutOfTime);
+    if (tried.finished) return { best: withEquipmentInstalled(hotel, tried.best), optimality: start.inventory.isEmpty() ? "proven" : "best-found" };
+  }
+  return { best: withEquipmentInstalled(hotel, best), optimality: "best-found" };
 }
 
 /**
- * Branch and bound over where every guest ends up, the lodged guests who may
- * move included: each of them leaves their bedroom, and the search settles
- * them back, at home or elsewhere. A leaf is a layout of the hotel; it
- * becomes a plan only if moves can reach it, one free bedroom at a time.
+ * How many ways the guests can end up: some of the waiting guests in the
+ * free bedrooms, and each lodged guest who may move in their own or another.
+ *
+ * @spec search.exact-first
+ */
+export function dispositionsOf(waiting: number, free: number, movable: number): number {
+  let total = 0;
+  for (let placed = 0; placed <= Math.min(waiting, free); placed++) {
+    total += combinations(waiting, placed) * arrangements(free + movable, movable + placed);
+  }
+  return total;
+}
+
+function combinations(among: number, chosen: number): number {
+  let total = 1;
+  for (let index = 0; index < chosen; index++) total = (total * (among - index)) / (index + 1);
+  return total;
+}
+
+function arrangements(among: number, chosen: number): number {
+  let total = 1;
+  for (let index = 0; index < chosen; index++) total *= among - index;
+  return total;
+}
+
+/**
+ * Tries where every guest ends up: each waiting guest in a free bedroom or
+ * still waiting; each lodged guest who may move in their own bedroom or in
+ * another. A disposition becomes a plan only if moves can reach it, one free
+ * bedroom at a time, within the cap.
  *
  * @spec search.exact-first
  * @spec move.not-last-day
@@ -118,22 +102,21 @@ function optimalityOf(explorationFinished: boolean, movesFinished: boolean, star
  * @spec move.worth-for-neighbors
  * @spec move.cap
  */
-function searchWithMoves(
-  search: { hotel: Hotel; collected: Outcome; freeBedrooms: readonly Bedroom[]; movable: readonly Bedroom[]; best: Outcome; moveCap: number },
+function everyDisposition(
+  search: { hotel: Hotel; collected: Outcome; freeBedrooms: readonly Bedroom[]; movable: readonly Bedroom[]; moveCap: number; seed: Outcome },
   isOutOfTime: () => boolean,
 ): { best: Outcome; finished: boolean } {
   const { hotel, collected, freeBedrooms, movable, moveCap } = search;
   const start = collected.reached;
-  if (movable.length === 0) return { best: search.best, finished: true };
-
   const emptied = movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.withGuest(null).withStaff(false)), start);
   const origins = new Map(movable.map(bedroom => [bedroom.guest!.id, bedroom]));
   const guests = [...start.waitingGuests, ...movable.map(bedroom => bedroom.guest!)];
   const bedrooms = [...freeBedrooms, ...movable].map(bedroom => emptied.bedroom(bedroom.id));
   const collects = collected.actions;
 
-  let best = search.best;
+  let best = search.seed;
   let finished = true;
+  /** Each disposition extends its parent's outcome: only the bedrooms around the guest just settled are worked out again. */
   const settle = (partial: Outcome, settlement: Settlement): Outcome => {
     const { guest, origin, bedroomId } = settlement;
     const reached = partial.reached;
@@ -156,13 +139,10 @@ function searchWithMoves(
       if (candidate.isBetterThan(best)) best = candidate;
       return;
     }
-    const remaining = bedrooms.filter(bedroom => !used.has(bedroom.id));
-    if (best.value.isGreaterThan(upperBound(partial, guests.slice(index), remaining, origins))) return;
     const guest = guests[index]!;
     const origin = origins.get(guest.id) ?? null;
     if (!origin) explore(index + 1, partial, settled, used, moves);
-    const choices = origin && !used.has(origin.id) ? [origin, ...remaining.filter(bedroom => bedroom.id !== origin.id)] : remaining;
-    for (const bedroom of choices) {
+    for (const bedroom of bedrooms.filter(free => !used.has(free.id))) {
       const isMove = origin !== null && bedroom.id !== origin.id;
       if (isMove && moves >= moveCap) continue;
       const settlement = { guest, origin, bedroomId: bedroom.id };
@@ -273,39 +253,4 @@ function greedyPlacements(start: Hotel, guests: Guest[], freeBedrooms: Bedroom[]
     }
   }
   return placements;
-}
-
-/**
- * No plan from here can be worth more. A lodged guest whose surroundings
- * cannot change any more brings what their stay brings; any other guest, at
- * most what the most they can feel would pay, in the best bedroom left for
- * them. Departure costs only lower a plan, so they are left out.
- */
-function upperBound(outcome: Outcome, remainingGuests: readonly Guest[], remainingBedrooms: readonly Bedroom[], origins: ReadonlyMap<string, Bedroom> = new Map()): Money {
-  const partial = outcome.reached;
-  const remainingIds = new Set(remainingBedrooms.map(free => free.id));
-  const isOpen = (bedroom: Bedroom) => remainingIds.has(bedroom.id);
-  const mayStillChange = (bedroom: Bedroom) => partial.neighboursOf(bedroom).some(isOpen);
-  const screamsMayChange =
-    remainingGuests.some(guest => guest.isHysteric()) ||
-    partial.occupiedBedrooms().some(bedroom => bedroom.guest!.isHysteric() && mayStillChange(bedroom));
-
-  let total = outcome.actionsValue;
-  for (const bedroom of partial.occupiedBedrooms()) {
-    const guest = bedroom.guest!;
-    total += screamsMayChange || mayStillChange(bedroom) ? mostBroughtBy(guest, bedroom, partial, guest.movePenalty, isOpen) : outcome.stayValueIn(bedroom.id);
-  }
-  for (const guest of remainingGuests) {
-    const origin = origins.get(guest.id);
-    const movedPenalty = new MoveAction({ guest: guest.id, bedroom: "" }).movedGuest(guest, partial).movePenalty;
-    total += Math.max(0, ...remainingBedrooms.map(bedroom => mostBroughtBy(guest, bedroom, partial, !origin || origin.id === bedroom.id ? guest.movePenalty : movedPenalty, isOpen)));
-  }
-  return Money.of(total);
-}
-
-/** What the guest would bring in this bedroom at the most they can feel there. */
-function mostBroughtBy(guest: Guest, bedroom: Bedroom, hotel: Hotel, movePenalty: number, isOpen: (bedroom: Bedroom) => boolean): number {
-  const satisfaction = Satisfaction.of(satisfactionCeiling(guest, bedroom, hotel, movePenalty, isOpen));
-  const stay = paymentOf(guest, bedroom, satisfaction, hotel.research).times(guest.paymentsLeftAt(hotel.now));
-  return stay.plus(wardrobeCeilingOf(bedroom.withGuest(guest), hotel)).amount;
 }

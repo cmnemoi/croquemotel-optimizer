@@ -15,7 +15,7 @@ scenarioTest("the panel shows the stay value before and after, and each placemen
   await optimizer.thenPlanValueIs(44);
   await optimizer.thenPlanPlaces("Bob", "B");
   await optimizer.thenPredictedSatisfactionIs("Bob", 5);
-  await optimizer.thenPlanIsGuaranteedOptimal();
+  await optimizer.thenPlanIsOptimal();
   await optimizer.thenNoGapIsShown();
   await optimizer.thenSearchTimeIsShown();
   await optimizer.thenApplyButtonSays("Appliquer cette action");
