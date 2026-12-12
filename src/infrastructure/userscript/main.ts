@@ -8,8 +8,7 @@ import { browserHttp } from "./browser-http.ts";
 import { mountPanel } from "./panel.ts";
 import { RecordingHttp } from "./recording-http.ts";
 import { SearchBudget } from "./search-budget.ts";
-import { SearchSettings } from "./search-settings.ts";
-import { TokenRateSetting } from "./token-rate-setting.ts";
+import { Settings } from "./settings.ts";
 import { workerSearcher, type SearchWorker } from "./worker-searcher.ts";
 
 /** The search worker's bundle, inlined by the build. */
@@ -17,15 +16,15 @@ declare const SEARCH_WORKER_SOURCE: string;
 
 type NuxtWindow = Window & { $nuxt?: { $store?: { dispatch(action: string): Promise<unknown> } } };
 
-const searchSettings = new SearchSettings(localStorage);
+/** Read again at each use: the player may change them between two plans. */
+const settings = new Settings(localStorage);
 
-/** Read again at each search: the player may change the settings between two plans. */
 function withinBudget(): SearchBudget {
-  return new SearchBudget(searchSettings.budget());
+  return new SearchBudget(settings.searchBudget());
 }
 
 function searchOptions() {
-  return { moveCap: searchSettings.moveCap() };
+  return { moveCap: settings.moveCap.value() };
 }
 
 function startWorker(): SearchWorker {
@@ -58,14 +57,12 @@ function showOnlyOnGamePage(): void {
 
 const recorder = new RecordingHttp(browserHttp);
 const game = new CroquemotelGateway(recorder.http);
-const tokenRate = new TokenRateSetting(localStorage);
-/** Read again at each use: the player may change the rate between two plans. */
-const valued = (): HotelGateway => valuedAt(game, tokenRate.valuation());
+const valued = (): HotelGateway => valuedAt(game, settings.valuation());
 const searcher: PlanSearcher = workerSearcher({
   startWorker,
   answers: () => recorder.answers(),
-  tokenRate: () => tokenRate.rate(),
-  budget: () => searchSettings.budget(),
+  tokenRate: () => settings.tokenRate.value(),
+  budget: () => settings.searchBudget(),
   fallback: (hotel, options) => searchingWithin(withinBudget())(hotel, options),
 });
 mountPanel(document, {
@@ -75,11 +72,6 @@ mountPanel(document, {
   guestName: guestId => game.guestName(guestId),
   roomNumber: bedroomId => game.roomNumber(bedroomId),
   refreshGame,
-  tokenRate: () => tokenRate.rate(),
-  saveTokenRate: rate => tokenRate.save(rate),
-  searchBudget: () => searchSettings.budgetSeconds(),
-  saveSearchBudget: seconds => searchSettings.saveBudget(seconds),
-  moveCap: () => searchSettings.moveCap(),
-  saveMoveCap: moves => searchSettings.saveMoveCap(moves),
+  settings,
 });
 showOnlyOnGamePage();

@@ -36,7 +36,7 @@ export function warning(content: string): Line {
 }
 
 /** A number the player types in the panel, with where it is read and saved. */
-export type NumberField = { id: string; label: string; unit: string; min: number; step: number; read: () => number; save: (value: number) => boolean };
+export type NumberField = { id: string; label: string; unit: string; min: number; step: number; setting: { value(): number; save(value: number): boolean } };
 
 /** What the player does on the panel. */
 export type PanelEvents = { onOpen(): void; onSettingChanged(): void };
@@ -133,10 +133,10 @@ export class PanelView {
     input.type = "number";
     input.min = String(field.min);
     input.step = String(field.step);
-    input.value = String(field.read());
+    input.value = String(field.setting.value());
     input.addEventListener("change", () => {
-      if (field.save(input.valueAsNumber)) this.#events.onSettingChanged();
-      else input.value = String(field.read());
+      if (field.setting.save(input.valueAsNumber)) this.#events.onSettingChanged();
+      else input.value = String(field.setting.value());
     });
     label.append(field.label, input, field.unit);
     return label;

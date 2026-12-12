@@ -6,6 +6,18 @@ import { note, PanelView, warning, type NumberField } from "./panel-view.ts";
 import { PlanPresenter } from "./plan-presenter.ts";
 import { MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
 
+/** A number the player sets on the panel; saving returns false when the value is not a valid one. */
+type NumberSetting = { value(): number; save(value: number): boolean };
+
+export type PanelSettings = {
+  /** C€ per token. */
+  tokenRate: NumberSetting;
+  /** How long the search may run. */
+  searchBudgetSeconds: NumberSetting;
+  /** The most guests a plan may move. */
+  moveCap: NumberSetting;
+};
+
 /** What the panel needs from the rest of the userscript. */
 export type PanelServices = {
   proposePlan(previousPlan?: ProposedPlan): Promise<ProposedPlan>;
@@ -14,18 +26,7 @@ export type PanelServices = {
   guestName(guestId: string): string;
   roomNumber(bedroomId: string): number;
   refreshGame(): Promise<void>;
-  /** C€ per token, as the player set it. */
-  tokenRate(): number;
-  /** Returns false when the rate is not one. */
-  saveTokenRate(rate: number): boolean;
-  /** How long the search may run, in seconds. */
-  searchBudget(): number;
-  /** Returns false when the budget is not one. */
-  saveSearchBudget(seconds: number): boolean;
-  /** The most guests a plan may move. */
-  moveCap(): number;
-  /** Returns false when the cap is not one. */
-  saveMoveCap(moves: number): boolean;
+  settings: PanelSettings;
 };
 
 /**
@@ -52,7 +53,7 @@ class PanelController {
     this.#services = services;
     this.#presenter = new PlanPresenter(services);
     const propose = () => void this.#propose();
-    this.#view = new PanelView(page, settingFields(services), { onOpen: propose, onSettingChanged: propose });
+    this.#view = new PanelView(page, settingFields(services.settings), { onOpen: propose, onSettingChanged: propose });
   }
 
   async #propose(): Promise<void> {
@@ -96,11 +97,11 @@ class PanelController {
  * @spec panel.token-rate
  * @spec panel.settings
  */
-function settingFields(services: PanelServices): NumberField[] {
+function settingFields(settings: PanelSettings): NumberField[] {
   return [
-    { id: "cmo-token-rate", label: TOKEN_RATE_LABEL, unit: "C€", min: 0, step: 0.5, read: services.tokenRate, save: services.saveTokenRate },
-    { id: "cmo-search-budget", label: SEARCH_BUDGET_LABEL, unit: "s", min: 0.5, step: 0.5, read: services.searchBudget, save: services.saveSearchBudget },
-    { id: "cmo-move-cap", label: MOVE_CAP_LABEL, unit: "", min: 0, step: 1, read: services.moveCap, save: services.saveMoveCap },
+    { id: "cmo-token-rate", label: TOKEN_RATE_LABEL, unit: "C€", min: 0, step: 0.5, setting: settings.tokenRate },
+    { id: "cmo-search-budget", label: SEARCH_BUDGET_LABEL, unit: "s", min: 0.5, step: 0.5, setting: settings.searchBudgetSeconds },
+    { id: "cmo-move-cap", label: MOVE_CAP_LABEL, unit: "", min: 0, step: 1, setting: settings.moveCap },
   ];
 }
 
