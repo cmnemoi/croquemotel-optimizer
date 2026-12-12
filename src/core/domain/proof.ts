@@ -86,18 +86,42 @@ class Proof {
     }
   }
 
-  /** Each set of attentions the idle staff can give, the plan without any more being tried too. */
+  /**
+   * The attentions the staff can give. Without a Hysteric, an attention only
+   * changes its own guest, so the best ones are the best set; with one, it
+   * may calm her and spare everybody her screams, so every set is tried.
+   *
+   * @spec attend.best-expected
+   * @spec hysteria.penalty
+   */
   #tryAttentions(outcome: Outcome, bedrooms: readonly string[]): void {
+    const nobodyCanScream = !outcome.reached.occupiedBedrooms().some(bedroom => bedroom.guest!.isHysteric());
+    if (nobodyCanScream) return this.#consider(withBestAttentions(outcome, bedrooms));
+    this.#tryEveryAttentionSet(outcome, bedrooms);
+  }
+
+  /** Each set of attentions the staff can give, the plan without any more being tried too. */
+  #tryEveryAttentionSet(outcome: Outcome, bedrooms: readonly string[]): void {
     this.#consider(outcome);
     if (outcome.reached.availableStaff() === 0) return;
     bedrooms.forEach((bedroom, index) => {
-      if (mayAttend(outcome.reached.bedroom(bedroom), outcome.reached)) this.#tryAttentions(outcome.then(new AttendAction(bedroom)), bedrooms.slice(index + 1));
+      if (mayAttend(outcome.reached.bedroom(bedroom), outcome.reached)) this.#tryEveryAttentionSet(outcome.then(new AttendAction(bedroom)), bedrooms.slice(index + 1));
     });
   }
 
   #consider(outcome: Outcome): void {
     if (!this.#best || outcome.isBetterThan(this.#best)) this.#best = outcome;
   }
+}
+
+/** The attentions worth most, one per staff member, as long as each adds to the plan on its own. */
+function withBestAttentions(outcome: Outcome, bedrooms: readonly string[]): Outcome {
+  const gains = bedrooms
+    .filter(bedroom => mayAttend(outcome.reached.bedroom(bedroom), outcome.reached))
+    .map(bedroom => ({ bedroom, gain: outcome.then(new AttendAction(bedroom)).value.minus(outcome.value).amount }))
+    .filter(attention => attention.gain > 0)
+    .toSorted((first, second) => second.gain - first.gain);
+  return gains.slice(0, outcome.reached.availableStaff()).reduce((attended, attention) => attended.then(new AttendAction(attention.bedroom)), outcome);
 }
 
 /** The bedrooms that may receive something: those with a guest, and the damaged ones when a repair kit is in stock. */
