@@ -38,6 +38,11 @@ export async function applyPlan(
   return { kind: "applied" };
 }
 
+/**
+ * What the plan reads changed, as for the cache: the dates the game sends
+ * convert with two readings of the server's clock, which may differ by a
+ * millisecond from one read to the next.
+ */
 function hasChangedSince(plan: ProposedPlan, hotel: Hotel): boolean {
-  return hotel.fingerprint() !== plan.basis.fingerprint();
+  return hotel.planningFingerprint() !== plan.basis.planningFingerprint();
 }

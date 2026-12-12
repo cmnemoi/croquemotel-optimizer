@@ -2,7 +2,10 @@ import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
+import { proposePlan } from "../../../src/core/application/propose-plan.ts";
+import { searchingWithin } from "../../../src/core/application/search-plan.ts";
 import { AssignAction, AttendAction, CollectAction, EquipAction, MoveAction, RepairAction, UseAction } from "../../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
@@ -373,4 +376,18 @@ test("on a real hotel whose staff are all at the reception, nobody is sent and t
   assert.equal(optimality, "proven");
   assert.equal(best.value.amount, 180);
   assert.deepEqual(best.actions.map(action => action.describe()).filter(step => !step.startsWith("assign")), ["equip humidifier 3754"]);
+});
+
+/** @spec apply.stale-check @spec snapshot.server-time */
+test("a plan is still applied when the server's two clocks drift by a millisecond between two reads", async () => {
+  const rooms = [gameBedroom(10, { serviceEndAt: TOMORROW, guest: gameGuest(1, { stayDays: 5 }) }), gameBedroom(11, { position: 1 })];
+  const read = (serverTime: number) => ({ ...gameHotel({ rooms, waitingList: [gameGuest(2)] }), gameTime: { totalHours: NOW_HOURS, serverTime, hourMs: HOUR_MS } });
+  const server = serverWith(read(SERVER_TIME)).replies("POST", "/api/guest/assign", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+  const plan = await proposePlan(gateway, searchingWithin(SearchTime.UNLIMITED));
+
+  server.replies("GET", "/api/hotel", { status: 200, body: read(SERVER_TIME + 1) });
+  const applied = await applyPlan(gateway, plan, searchingWithin(SearchTime.UNLIMITED));
+
+  assert.equal(applied.kind, "applied");
 });

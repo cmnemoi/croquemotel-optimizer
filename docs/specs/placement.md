@@ -568,8 +568,12 @@ rapporte à ses voisins.
 ## Application
 
 - `{#apply.confirm}` Le joueur voit le récapitulatif et confirme.
-- `{#apply.stale-check}` Juste avant, l'outil relit la photo. Si elle a
-  changé, il n'envoie rien, recalcule et montre le nouveau plan.
+- `{#apply.stale-check}` Juste avant, l'outil relit la photo. Si l'état
+  utile au calcul a changé (comme pour `panel.plan-cache`), il n'envoie
+  rien, recalcule et montre le nouveau plan.
+  - B 🔥 : les deux horloges du serveur (`totalHours`, `serverTime`)
+    décalées d'une milliseconde entre deux lectures → le plan part quand
+    même.
 - `{#apply.attend}` Une attention part par `POST /api/staff/assign`
   (`staffId`, `roomId`), avec un larbin libre de la dernière lecture, chacun
   une seule fois.
