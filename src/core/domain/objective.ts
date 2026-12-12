@@ -10,12 +10,10 @@ import type { Satisfaction } from "./values/satisfaction.ts";
 /** What one lodged guest adds to the outcome, in plain numbers so that totals are cheap to update. */
 type Line = { revenue: number; departureCost: number; expectedItems: number; atTen: boolean };
 
-type Ledger = {
+type Totals = { revenue: number; departureCosts: number; expectedItems: number; guestsAtTen: number };
+
+type Ledger = Totals & {
   lines: ReadonlyMap<string, Line>;
-  revenue: number;
-  departureCosts: number;
-  expectedItems: number;
-  guestsAtTen: number;
   /** What the actions themselves bring: repairs a kit avoids, less the items they use up. */
   fromActions: number;
 };
@@ -137,28 +135,30 @@ export class Outcome {
   static #ledgerOf(start: Hotel, stays: StaysEvaluation, previous: Ledger | null, fromActions: number): Ledger {
     const after = stays.hotel;
     const lines = new Map(previous?.lines);
-    const totals = previous
+    const totals: Totals = previous
       ? { revenue: previous.revenue, departureCosts: previous.departureCosts, expectedItems: previous.expectedItems, guestsAtTen: previous.guestsAtTen }
       : { revenue: 0, departureCosts: 0, expectedItems: 0, guestsAtTen: 0 };
     const reworked = previous ? stays.reworked! : after.bedrooms.map(bedroom => bedroom.id);
     for (const bedroomId of reworked) {
       const old = lines.get(bedroomId);
       if (old) {
-        totals.revenue -= old.revenue;
-        totals.departureCosts -= old.departureCost;
-        totals.expectedItems -= old.expectedItems;
-        totals.guestsAtTen -= old.atTen ? 1 : 0;
+        Outcome.#count(old, totals, -1);
         lines.delete(bedroomId);
       }
       if (!after.bedroom(bedroomId).guest) continue;
       const line = Outcome.#lineOf(bedroomId, start, stays);
       lines.set(bedroomId, line);
-      totals.revenue += line.revenue;
-      totals.departureCosts += line.departureCost;
-      totals.expectedItems += line.expectedItems;
-      totals.guestsAtTen += line.atTen ? 1 : 0;
+      Outcome.#count(line, totals, 1);
     }
     return { lines, ...totals, fromActions };
+  }
+
+  /** Adds the line to the totals, or takes it away. */
+  static #count(line: Line, totals: Totals, sign: 1 | -1): void {
+    totals.revenue += sign * line.revenue;
+    totals.departureCosts += sign * line.departureCost;
+    totals.expectedItems += sign * line.expectedItems;
+    totals.guestsAtTen += line.atTen ? sign : 0;
   }
 
   /**
