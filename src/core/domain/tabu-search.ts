@@ -5,21 +5,9 @@ import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { withoutMovableGuests, type PlacementSpace } from "./placement-space.ts";
 import { actionsReaching, type Settlement } from "./reaching.ts";
-import { seededRandom, type Random } from "./seeded-random.ts";
+import { pick, seededRandom, type Random } from "./seeded-random.ts";
+import { DRAWS_PER_STEP, tabuWalk, type Neighbourhood } from "./tabu-walk.ts";
 
-/** Guests drawn at each step, each tried in every bedroom: enough to find a good change, few enough for a hotel of 150 bedrooms. */
-const GUESTS_PER_STEP = 2;
-/** Steps without a better plan before the search jumps elsewhere: at least this many, or enough to draw each guest twice. */
-const PATIENCE = 12;
-const DRAWS_PER_GUEST = 2;
-/** Jumps without a better plan before the search stops. */
-const ROUNDS = 6;
-/** Steps the guests just changed are left alone: this many, or up to a few more. */
-const SHORTEST_TENURE = 3;
-const TENURE_SPREAD = 5;
-/** Random changes in one jump: this many, or up to a few more. */
-const FEWEST_JUMP_CHANGES = 2;
-const JUMP_CHANGES_SPREAD = 3;
 /** How often a guest who leaves their bedroom for an empty one leaves it to someone from the queue. */
 const QUEUE_TAKES_OVER_CHANCE = 0.5;
 const SEED = 20261211;
@@ -43,7 +31,9 @@ export function tabuSearch(space: PlacementSpace, seed: Outcome, time: SearchTim
   const movers = new Movers(space);
   const hasNothingToTry = movers.ids.length === 0 || space.freeBedrooms.length + space.movable.length + space.afterRepair.length === 0;
   if (hasNothingToTry) return seed;
-  return new TabuSearch(space, movers, seededRandom(SEED + run)).betterThan(seed, time);
+  const random = seededRandom(SEED + run);
+  const neighbourhood = new PlacementNeighbourhood(space, movers, random);
+  return tabuWalk(neighbourhood, neighbourhood.positionReachedBy(seed), seed, random, time);
 }
 
 /** A guest the search may place: waiting, or lodged and allowed to move. `moved`: the lodged guest once in another bedroom. */
@@ -150,24 +140,8 @@ class Layout {
   }
 }
 
-/** The guests changed lately, left alone for a while so the search does not go round in circles. */
-class TabuList {
-  readonly #untilStep = new Map<string, number>();
-
-  forbid(guestIds: Iterable<string>, untilStep: number): void {
-    for (const guestId of guestIds) this.#untilStep.set(guestId, untilStep);
-  }
-
-  forbids(change: Change, step: number): boolean {
-    return [...change.keys()].some(guestId => (this.#untilStep.get(guestId) ?? 0) > step);
-  }
-
-  clear(): void {
-    this.#untilStep.clear();
-  }
-}
-
-class TabuSearch {
+/** The layouts next to one another: a guest to another bedroom, two guests swapping, a guest back to the queue. */
+class PlacementNeighbourhood implements Neighbourhood<Position, Change> {
   readonly #space: PlacementSpace;
   readonly #movers: Movers;
   readonly #random: Random;
@@ -188,61 +162,37 @@ class TabuSearch {
     this.#openRoomIds = this.#roomIds.filter(roomId => !this.#queueOnly.has(roomId));
   }
 
-  betterThan(seed: Outcome, time: SearchTime): Outcome {
-    const patience = Math.max(PATIENCE, Math.ceil((this.#movers.ids.length * DRAWS_PER_GUEST) / GUESTS_PER_STEP));
-    const tabu = new TabuList();
-    let best = { plan: seed, layout: Layout.reachedBy(seed, this.#movers.ids, this.#roomIds) };
-    let current = this.#positionAt(best.layout);
-    let stale = 0;
-    let rounds = 0;
-    for (let step = 1; rounds < ROUNDS && !time.isOver(); step++) {
-      const chosen = this.#bestStepFrom(current, best.plan, tabu, step);
-      if (chosen) {
-        current = chosen.position;
-        tabu.forbid(chosen.change.keys(), step + this.#atLeast(SHORTEST_TENURE, TENURE_SPREAD));
-        const plan = current.outcome.isBetterThan(best.plan) ? this.#planFor(current.layout) : null;
-        if (plan?.isBetterThan(best.plan)) {
-          best = { plan, layout: current.layout };
-          stale = 0;
-          rounds = 0;
-          continue;
-        }
-      }
-      if (++stale < patience) continue;
-      stale = 0;
-      rounds++;
-      current = this.#jumpedFrom(best.layout);
-      tabu.clear();
-    }
-    return best.plan;
+  get drawnAmong(): number {
+    return this.#movers.ids.length;
   }
 
-  /** The best change for a few guests drawn at random, even a worse one; a tabu one only when it beats the best plan. */
-  #bestStepFrom(current: Position, best: Outcome, tabu: TabuList, step: number): { change: Change; position: Position } | null {
-    const drawn = Array.from({ length: GUESTS_PER_STEP }, () => this.#pick(this.#movers.ids));
-    const changes = drawn.flatMap(guestId => this.#targetsOf(guestId).flatMap(roomId => this.#changeFor(current.layout, guestId, roomId) ?? []));
-    let chosen: { change: Change; position: Position } | null = null;
-    for (const change of changes) {
-      const position = this.#changed(current, change);
-      if (tabu.forbids(change, step) && !position.outcome.value.isGreaterThan(best.value)) continue;
-      if (!chosen || position.outcome.isBetterThan(chosen.position.outcome)) chosen = { change, position };
-    }
-    return chosen;
+  positionReachedBy(plan: Outcome): Position {
+    return this.#positionAt(Layout.reachedBy(plan, this.#movers.ids, this.#roomIds));
   }
 
-  #jumpedFrom(layout: Layout): Position {
-    let jumped = this.#positionAt(layout);
-    for (let changes = this.#atLeast(FEWEST_JUMP_CHANGES, JUMP_CHANGES_SPREAD); changes > 0; changes--) {
-      const change = this.#drawnChange(jumped.layout);
-      if (change) jumped = this.#changed(jumped, change);
-    }
-    return jumped;
+  outcomeAt(position: Position): Outcome {
+    return position.outcome;
+  }
+
+  changesFrom(position: Position): Change[] {
+    const drawn = Array.from({ length: DRAWS_PER_STEP }, () => pick(this.#random, this.#movers.ids));
+    return drawn.flatMap(guestId => this.#targetsOf(guestId).flatMap(roomId => this.#changeFor(position.layout, guestId, roomId) ?? []));
+  }
+
+  touchedBy(change: Change): Iterable<string> {
+    return change.keys();
+  }
+
+  /** The plan that reaches this layout, when moves can reach it and it beats the best one. */
+  planBetterThan(best: Outcome, position: Position): Outcome | null {
+    const plan = position.outcome.isBetterThan(best) ? this.#planFor(position.layout) : null;
+    return plan?.isBetterThan(best) ? plan : null;
   }
 
   /** A random change allowed from this layout, or null when the draw led nowhere. */
-  #drawnChange(layout: Layout): Change | null {
-    const guestId = this.#pick(this.#movers.ids);
-    return this.#changeFor(layout, guestId, this.#pick(this.#targetsOf(guestId)));
+  drawnChange(position: Position): Change | null {
+    const guestId = pick(this.#random, this.#movers.ids);
+    return this.#changeFor(position.layout, guestId, pick(this.#random, this.#targetsOf(guestId)));
   }
 
   /** Where the guest may go: a lodged one, to any bedroom not under repair; a waiting one, anywhere or back to the queue. */
@@ -260,7 +210,7 @@ class TabuSearch {
     const leavesHomeEmpty = displaced === null && this.#movers.isAtHome(guestId, left);
     if (leavesHomeEmpty && this.#random() < QUEUE_TAKES_OVER_CHANCE) {
       const queue = this.#movers.waitingIn(layout);
-      if (queue.length > 0) change.set(this.#pick(queue), left);
+      if (queue.length > 0) change.set(pick(this.#random, queue), left);
     }
     return this.#keptWithinMoveCap(layout, change);
   }
@@ -276,7 +226,7 @@ class TabuSearch {
     if (this.#movers.movesIn(after) <= this.#space.moveCap) return change;
     const homeward = this.#movers.ableToGoHomeIn(after).filter(guestId => !change.has(guestId));
     if (homeward.length === 0) return null;
-    const goingHome = this.#pick(homeward);
+    const goingHome = pick(this.#random, homeward);
     change.set(goingHome, this.#movers.of(goingHome).origin!.id);
     return this.#movers.movesIn(layout.changedBy(change)) <= this.#space.moveCap ? change : null;
   }
@@ -286,7 +236,7 @@ class TabuSearch {
     return { layout, outcome: this.#reshaped(this.#space.collected.reshapedTo(this.#emptied), everyoneOut, layout, layout.asChange) };
   }
 
-  #changed(position: Position, change: Change): Position {
+  changed(position: Position, change: Change): Position {
     const layout = position.layout.changedBy(change);
     return { layout, outcome: this.#reshaped(position.outcome, position.layout, layout, change) };
   }
@@ -326,13 +276,5 @@ class TabuSearch {
     });
     const actions = actionsReaching(settled, this.#space.freeBedrooms, this.#space.moveCap);
     return actions ? Outcome.of(this.#space.hotel, [...this.#space.collected.actions, ...actions]) : null;
-  }
-
-  #pick<Choice>(choices: readonly Choice[]): Choice {
-    return choices[Math.floor(this.#random() * choices.length)]!;
-  }
-
-  #atLeast(fewest: number, spread: number): number {
-    return fewest + Math.floor(this.#random() * spread);
   }
 }

@@ -5,21 +5,9 @@ import type { Hotel } from "../hotel.ts";
 import { isUsable, type Item } from "../item.ts";
 import { Outcome } from "../objective.ts";
 import { stockActionFor, takesFromStock, type Action, type StockAction } from "../plan.ts";
-import { seededRandom, type Random } from "../seeded-random.ts";
+import { pick, seededRandom, type Random } from "../seeded-random.ts";
+import { DRAWS_PER_STEP, tabuWalk, type Neighbourhood } from "../tabu-walk.ts";
 
-/** Bedrooms drawn at each step, each tried with every change. */
-const BEDROOMS_PER_STEP = 2;
-/** Steps without better installations before the search jumps elsewhere: at least this many, or enough to draw each bedroom twice. */
-const PATIENCE = 12;
-const DRAWS_PER_BEDROOM = 2;
-/** Jumps without better installations before the search stops. */
-const ROUNDS = 6;
-/** Steps a bedroom just changed is left alone: this many, or up to a few more. */
-const SHORTEST_REST = 3;
-const REST_SPREAD = 5;
-/** Random changes in one jump: this many, or up to a few more. */
-const FEWEST_CHANGES_PER_JUMP = 2;
-const CHANGES_PER_JUMP_SPREAD = 3;
 const SEED = 20261212;
 
 /** What the plan installs or uses in each bedroom, in order. */
@@ -46,22 +34,27 @@ type State = { outcome: Outcome; installs: Installs };
  * @spec search.deterministic
  */
 export function installationSearch(hotel: Hotel, placed: Outcome, seed: Outcome, time: SearchTime): Outcome {
-  const search = new InstallationSearch(placed);
-  if (search.hasNothingToTry()) return seed;
-  const best = search.bestFrom(seed, time);
-  return best && best.improvesOn(seed) ? Outcome.of(hotel, best.actions) : seed;
+  const random = seededRandom(SEED);
+  const neighbourhood = new InstallationNeighbourhood(placed, random);
+  if (neighbourhood.hasNothingToTry()) return seed;
+  const start = neighbourhood.stateReachedBy(seed);
+  if (!start) return seed;
+  const best = tabuWalk(neighbourhood, start, start.outcome, random, time);
+  return best.improvesOn(seed) ? Outcome.of(hotel, best.actions) : seed;
 }
 
-class InstallationSearch {
+/** The installations next to one another: one more item or a pair in a bedroom, one item fewer, one item for another, an item taken from another bedroom. */
+class InstallationNeighbourhood implements Neighbourhood<State, Change> {
   /** The hotel once the guests are placed, before any installation. */
   readonly #placedHotel: Hotel;
   readonly #placements: readonly Action[];
   /** The bedrooms that may receive something: occupied or damaged. */
   readonly #bedroomIds: readonly string[];
   readonly #rankOf: ReadonlyMap<string, number>;
-  readonly #random: Random = seededRandom(SEED);
+  readonly #random: Random;
 
-  constructor(placed: Outcome) {
+  constructor(placed: Outcome, random: Random) {
+    this.#random = random;
     this.#placedHotel = placed.reached;
     this.#placements = placed.actions;
     this.#bedroomIds = this.#placedHotel.bedrooms.filter(bedroom => bedroom.guest !== null || bedroom.damage.points > 0).map(bedroom => bedroom.id);
@@ -72,61 +65,34 @@ class InstallationSearch {
     return this.#bedroomIds.length === 0 || this.#placedHotel.inventory.isEmpty();
   }
 
+  get drawnAmong(): number {
+    return this.#bedroomIds.length;
+  }
+
   /** Null when the game would refuse the installations to start from. */
-  bestFrom(seed: Outcome, time: SearchTime): Outcome | null {
-    const start = this.#applied({ outcome: seed, installs: this.#installsOf(seed) }, new Map());
-    if (!start) return null;
-    let best = start;
-    let current = start;
-    const resting = new RestingBedrooms();
-    const patience = Math.max(PATIENCE, Math.ceil((this.#bedroomIds.length * DRAWS_PER_BEDROOM) / BEDROOMS_PER_STEP));
-    let step = 0;
-    let stale = 0;
-    let rounds = 0;
-    while (rounds < ROUNDS && !time.isOver()) {
-      step++;
-      const chosen = this.#bestStepFrom(current, best, resting, step);
-      if (chosen) {
-        current = chosen.state;
-        resting.rest(chosen.change.keys(), step + this.#atLeast(SHORTEST_REST, REST_SPREAD));
-        if (current.outcome.improvesOn(best.outcome)) {
-          best = current;
-          stale = 0;
-          rounds = 0;
-          continue;
-        }
-      }
-      if (++stale < patience) continue;
-      stale = 0;
-      rounds++;
-      current = this.#jumpedFrom(best);
-      resting.clear();
-    }
-    return best.outcome;
+  stateReachedBy(seed: Outcome): State | null {
+    return this.changed({ outcome: seed, installs: this.#installsOf(seed) }, new Map());
   }
 
-  /** The best change in a couple of bedrooms drawn at random; a resting bedroom only changes for better than the best installations. */
-  #bestStepFrom(current: State, best: State, resting: RestingBedrooms, step: number): { state: State; change: Change } | null {
-    let chosen: { state: State; change: Change } | null = null;
-    for (let draw = 0; draw < BEDROOMS_PER_STEP; draw++) {
-      for (const change of this.#changesFor(current, this.#pick(this.#bedroomIds))) {
-        const state = this.#applied(current, change);
-        if (!state) continue;
-        if (resting.isDisturbedBy(change, step) && !state.outcome.value.isGreaterThan(best.outcome.value)) continue;
-        if (!chosen || state.outcome.isBetterThan(chosen.state.outcome)) chosen = { state, change };
-      }
-    }
-    return chosen;
+  outcomeAt(state: State): Outcome {
+    return state.outcome;
   }
 
-  #jumpedFrom(best: State): State {
-    let jumped = best;
-    for (let changesLeft = this.#atLeast(FEWEST_CHANGES_PER_JUMP, CHANGES_PER_JUMP_SPREAD); changesLeft > 0; changesLeft--) {
-      const changes = this.#changesFor(jumped, this.#pick(this.#bedroomIds));
-      if (changes.length === 0) continue;
-      jumped = this.#applied(jumped, this.#pick(changes)) ?? jumped;
-    }
-    return jumped;
+  changesFrom(state: State): Change[] {
+    return Array.from({ length: DRAWS_PER_STEP }, () => this.#changesFor(state, pick(this.#random, this.#bedroomIds))).flat();
+  }
+
+  drawnChange(state: State): Change | null {
+    const changes = this.#changesFor(state, pick(this.#random, this.#bedroomIds));
+    return changes.length === 0 ? null : pick(this.#random, changes);
+  }
+
+  touchedBy(change: Change): Iterable<string> {
+    return change.keys();
+  }
+
+  planBetterThan(best: Outcome, state: State): Outcome | null {
+    return state.outcome.improvesOn(best) ? state.outcome : null;
   }
 
   /**
@@ -165,12 +131,12 @@ class InstallationSearch {
     }
     const sources = new Map<Item, string | null>();
     for (const item of Object.keys(state.outcome.reached.inventory.copies) as Item[]) sources.set(item, FROM_STOCK);
-    for (const [item, holders] of holdersOf) if (!sources.has(item)) sources.set(item, this.#pick(holders));
+    for (const [item, holders] of holdersOf) if (!sources.has(item)) sources.set(item, pick(this.#random, holders));
     return sources;
   }
 
   /** The state once the bedrooms of the change have their new lists; null when the game would refuse one of their actions. */
-  #applied(state: State, change: Change): State | null {
+  changed(state: State, change: Change): State | null {
     let inventory = state.outcome.reached.inventory;
     for (const bedroomId of change.keys()) for (const action of state.installs.get(bedroomId) ?? []) inventory = inventory.withOne(action.item);
     let next = state.outcome.reached.withInventory(inventory);
@@ -199,31 +165,6 @@ class InstallationSearch {
     const installs = new Map<string, StockAction[]>();
     for (const action of outcome.actions.slice(this.#placements.length).filter(takesFromStock)) installs.set(action.bedroomId, [...(installs.get(action.bedroomId) ?? []), action]);
     return installs;
-  }
-
-  #pick<Choice>(choices: readonly Choice[]): Choice {
-    return choices[Math.floor(this.#random() * choices.length)]!;
-  }
-
-  #atLeast(least: number, spread: number): number {
-    return least + Math.floor(this.#random() * spread);
-  }
-}
-
-/** The bedrooms just changed, left alone until a later step so the search does not go round in circles. */
-class RestingBedrooms {
-  readonly #until = new Map<string, number>();
-
-  rest(bedroomIds: Iterable<string>, until: number): void {
-    for (const bedroomId of bedroomIds) this.#until.set(bedroomId, until);
-  }
-
-  isDisturbedBy(change: Change, step: number): boolean {
-    return [...change.keys()].some(bedroomId => (this.#until.get(bedroomId) ?? 0) > step);
-  }
-
-  clear(): void {
-    this.#until.clear();
   }
 }
 

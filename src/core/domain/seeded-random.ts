@@ -10,3 +10,12 @@ export function seededRandom(seed: number): Random {
     return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+export function pick<Choice>(random: Random, choices: readonly Choice[]): Choice {
+  return choices[Math.floor(random() * choices.length)]!;
+}
+
+/** A whole number drawn from `fewest`, over `spread` values. */
+export function atLeast(random: Random, fewest: number, spread: number): number {
+  return fewest + Math.floor(random() * spread);
+}
