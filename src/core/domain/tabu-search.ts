@@ -4,6 +4,7 @@ import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { MoveAction } from "./plan.ts";
 import { actionsReaching, type Settlement } from "./reaching.ts";
+import { seededRandom } from "./seeded-random.ts";
 
 /** Guests drawn at each step, each tried in every bedroom: enough to find a good change, few enough for a hotel of 150 bedrooms. */
 const GUESTS_PER_STEP = 2;
@@ -209,15 +210,4 @@ export function tabuSearch(search: TabuSearch, isOutOfTime: () => boolean, run =
 
 function isAway(mover: Mover, roomId: string | null): boolean {
   return mover.origin !== null && mover.origin.id !== roomId;
-}
-
-/** Mulberry32: small, fast, and the same draws from the same seed. */
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
 }

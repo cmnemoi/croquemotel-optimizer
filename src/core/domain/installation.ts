@@ -5,6 +5,7 @@ import type { Hotel } from "./hotel.ts";
 import { isUsable, type Item } from "./item.ts";
 import { Outcome } from "./objective.ts";
 import { EquipAction, UseAction, type Action } from "./plan.ts";
+import { seededRandom } from "./seeded-random.ts";
 import { Money } from "./values/money.ts";
 
 /**
@@ -420,15 +421,4 @@ function shuffled<Item>(items: Item[], random: () => number): Item[] {
     [items[index], items[other]] = [items[other]!, items[index]!];
   }
   return items;
-}
-
-/** Mulberry32: small, fast, and the same draws from the same seed. */
-function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
 }
