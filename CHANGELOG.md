@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.12.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.0...croquemotel-optimizer-v0.12.1) (2026-12-12)
+
+
+### Corrections
+
+* la preuve d'optimalité est tentée tant que le budget le permet ([a4f5d53](https://github.com/cmnemoi/croquemotel-optimizer/commit/a4f5d53346be6b708abbc0443054a057277dbcf0))
+* tout réglage de recherche changé écarte le plan du cache ([8e8f268](https://github.com/cmnemoi/croquemotel-optimizer/commit/8e8f268ae2f3d7649088deb7bb065a3b8d49a51a))
+* un plan non prouvé est recalculé quand le temps de recherche augmente ([043d42e](https://github.com/cmnemoi/croquemotel-optimizer/commit/043d42e62f3a5a5e781f5e6fb163b9886c03dade))
+
 ## [0.12.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.11.1...croquemotel-optimizer-v0.12.0) (2026-12-12)
 
 
