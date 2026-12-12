@@ -1,6 +1,6 @@
 import type { FoundPlan, PlanSearcher } from "../../core/application/propose-plan.ts";
 import type { Hotel } from "../../core/domain/hotel.ts";
-import type { SearchOptions } from "../../core/domain/search.ts";
+import type { SearchOptions } from "../../core/domain/search-options.ts";
 import type { Duration } from "../../core/domain/values/duration.ts";
 import { decodeFoundPlan } from "./plan-codec.ts";
 import type { GameAnswers } from "./recording-http.ts";

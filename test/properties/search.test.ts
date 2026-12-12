@@ -4,7 +4,8 @@ import { Hotel } from "../../src/core/domain/hotel.ts";
 import { Outcome } from "../../src/core/domain/objective.ts";
 import { canChangeAnythingWith } from "../../src/core/domain/equipment.ts";
 import { CollectAction, EquipAction, UseAction } from "../../src/core/domain/plan.ts";
-import { DEFAULT_MOVE_CAP, searchBestPlan } from "../../src/core/domain/search.ts";
+import { searchBestPlan } from "../../src/core/domain/search.ts";
+import { DEFAULT_MOVE_CAP } from "../../src/core/domain/search-options.ts";
 import { randomBusyHotel, randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
 
 const HOTELS = 200;

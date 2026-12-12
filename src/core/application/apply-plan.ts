@@ -1,6 +1,6 @@
 import type { Hotel } from "../domain/hotel.ts";
 import { deferredPlacementsOf, type Action } from "../domain/plan.ts";
-import type { SearchOptions } from "../domain/search.ts";
+import type { SearchOptions } from "../domain/search-options.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
 import { proposePlan, type PlanSearcher, type ProposedPlan } from "./propose-plan.ts";
 

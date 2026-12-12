@@ -1,5 +1,5 @@
 import { ItemValuation } from "../../core/domain/item.ts";
-import { DEFAULT_MOVE_CAP } from "../../core/domain/search.ts";
+import { DEFAULT_MOVE_CAP } from "../../core/domain/search-options.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { Money } from "../../core/domain/values/money.ts";
 

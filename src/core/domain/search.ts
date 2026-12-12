@@ -25,8 +25,6 @@ const PLACEMENT_SHARE = 0.85;
 /** Whether this share of the search's time is spent; all of it when no share is named. */
 export type HasSpent = (share?: number) => boolean;
 
-export { DEFAULT_MOVE_CAP, type SearchOptions } from "./search-options.ts";
-
 /**
  * A greedy plan, bettered by tabu searches; then, for a small hotel, every
  * disposition, which proves the plan or finds better. The placements take

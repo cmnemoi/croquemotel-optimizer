@@ -8,7 +8,7 @@ import { Money } from "../../../src/core/domain/values/money.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { deferredPlacementsOf, type Action } from "../../../src/core/domain/plan.ts";
 import { REPAIR_HOURS_PER_POINT } from "../../../src/core/domain/repair.ts";
-import { DEFAULT_MOVE_CAP } from "../../../src/core/domain/search.ts";
+import { DEFAULT_MOVE_CAP } from "../../../src/core/domain/search-options.ts";
 import { Guest } from "../../../src/core/domain/guest.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { ResearchBonuses, type ResearchLevels } from "../../../src/core/domain/research.ts";
