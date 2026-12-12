@@ -122,11 +122,10 @@ function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], isOutOfT
   const start = collected.reached;
   const greedy = greedyPlacements(start, [...start.waitingGuests], [...freeBedrooms, ...afterRepair]).reduce((outcome, placement) => outcome.then(placement), collected);
   const seed = greedy.isBetterThan(collected) ? greedy : collected;
-  const search = { ...space, seed };
 
   let best = seed;
   for (let run = 0; run < TABU_RUNS && !isOutOfTime(); run++) {
-    const found = tabuSearch(search, isOutOfTime, run);
+    const found = tabuSearch(space, seed, isOutOfTime, run);
     if (found.isBetterThan(best)) best = found;
   }
   if (dispositionsOf(start.waitingGuests.length, freeBedrooms.length + afterRepair.length, movable.length) <= (options.maxDispositions ?? MAX_DISPOSITIONS)) {
