@@ -6,10 +6,9 @@ import type { Hotel } from "./hotel.ts";
 import type { UsableItem } from "./item.ts";
 import { Damage } from "./values/damage.ts";
 
-const PRESENT_BONUS = 1;
+const GIFT_BONUS = { present: 1, bigPresent: 2 } as const;
 const MOVE_PENALTY = -2;
 const ADAPTED_MOVE_PENALTY = -1;
-const BIG_PRESENT_BONUS = 2;
 
 /** Pick up the item a departed guest left behind, which frees the bedroom. */
 export class CollectAction {
@@ -88,10 +87,7 @@ export class UseAction {
   /** @spec plan.ordered @spec item.present @spec item.repair-kit */
   appliedTo(hotel: Hotel): Hotel {
     const bedroom = hotel.bedroom(this.bedroomId);
-    const used =
-      this.item === "repairKit"
-        ? bedroom.withDamage(Damage.of(Damage.NONE))
-        : bedroom.withGuest(bedroom.guest!.withExtraBonus(this.item === "bigPresent" ? BIG_PRESENT_BONUS : PRESENT_BONUS));
+    const used = this.item === "repairKit" ? bedroom.withDamage(Damage.of(Damage.NONE)) : bedroom.withGuestBonus(GIFT_BONUS[this.item]);
     return hotel.withInventory(hotel.inventory.withoutOne(this.item)).withBedroom(used);
   }
 
