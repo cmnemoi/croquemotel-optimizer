@@ -37,6 +37,20 @@ scenarioTest("a bedroom already under repair waits for the best guest of the que
   await optimizer.thenPlanIs([{ kind: "assign", guest: "Alice", room: "A", afterRepair: true }]);
 });
 
+/** @spec repair.deferred-placement @spec apply.deferred */
+scenarioTest("a bedroom under repair takes its equipment right away, for the guest who comes in at the end", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0, damages: 2, repairing: true });
+  hotel.hasWaitingGuest("Alice", { stayNights: 5, likes: ["heat"] });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+  await optimizer.thenPlanEquips("A", ["radiator"]);
+  await optimizer.appliesPlan();
+
+  await optimizer.thenApplicationSucceeded();
+  await hotel.thenGuestIsWaiting("Alice");
+});
+
 /** @spec repair.before-midnight */
 scenarioTest("a repair that would end after midnight is not started", { onlyOn: ["unit"], because: "the real server's clock cannot be moved" }, async ({ hotel, optimizer }) => {
   hotel.isAt({ hour: 23 + 50 / 60 });

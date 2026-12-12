@@ -769,9 +769,13 @@ pas : trop lents pour être rejoués contre chaque mutant.
   ce plan ou déjà en cours, y est placé à la fin de la réparation. Le plan
   compte ce placement, mais ne l'envoie pas : le serveur refuse un client
   sur un larbin au travail. Le plan suivant, relancé après la fin, le
-  place. Dans une chambre en réparation, le plan ne fait rien d'autre.
+  place. Dans une chambre en réparation, le plan ne fait rien d'autre
+  qu'y poser des équipements : le serveur les accepte pendant le travail du
+  larbin, et ils partent tout de suite.
   - S : réparation en cours dans une chambre → le meilleur client de la file
     y est prévu, à la fin.
+  - S 🔥 : réparation en cours, Alice aime la chaleur, un radiateur en stock
+    → le radiateur est posé tout de suite, Alice entre à la fin.
 
 ## Plus tard (planifié)
 

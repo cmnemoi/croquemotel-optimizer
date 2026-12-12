@@ -123,12 +123,12 @@ test("one staff member goes where it brings most: the repair for a new guest rat
 });
 
 /** @spec repair.deferred-placement */
-test("a bedroom under repair takes nothing but a guest of the queue: no move, no equipment", () => {
+test("a bedroom under repair takes nothing but a guest of the queue and equipment: no move", () => {
   const hotel = hotelWith([damaged("A", 0, 2), aBedroom("B", 4, aGuest("Bob", { stay: IN_FIVE_NIGHTS }))], [alice()], 0);
   const repairing = hotel.withBedroom(hotel.bedroom("A").withRepairUntil(GameHour.of(NOON + 0.1)));
 
   assert.deepEqual(repairing.freeBedrooms(), []);
-  assert.equal(repairing.bedroom("A").acceptsEquipmentAt("radiator", repairing.now), false);
+  assert.equal(repairing.bedroom("A").acceptsEquipmentAt("radiator", repairing.now), true);
   assert.deepEqual(planOf(repairing), ["assign Alice A"]);
   assert.equal(searchBestPlan(repairing, NEVER_OUT_OF_TIME).optimality, "proven");
 });

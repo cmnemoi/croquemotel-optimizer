@@ -79,14 +79,15 @@ export class Bedroom {
   }
 
   /**
-   * The server's `equipRoom` checks.
+   * The server's `equipRoom` checks: a staff member at work is no obstacle.
    *
    * @spec equip.slots
    * @spec equip.no-duplicate
    * @spec equip.not-under-construction
+   * @spec repair.deferred-placement
    */
   acceptsEquipmentAt(equipment: Equipment, now: GameHour): boolean {
-    return this.freeEquipmentSlots() > 0 && !this.has(equipment) && !this.isUnderConstructionAt(now) && !this.isUnderRepair();
+    return this.freeEquipmentSlots() > 0 && !this.has(equipment) && !this.isUnderConstructionAt(now);
   }
 
   /**
@@ -103,8 +104,8 @@ export class Bedroom {
   }
 
   /**
-   * A staff member is repairing it: nothing but a guest from the queue,
-   * placed once the repair is over, is planned there.
+   * A staff member is repairing it: nothing but equipment and a guest from
+   * the queue, placed once the repair is over, is planned there.
    *
    * @spec repair.deferred-placement
    */
