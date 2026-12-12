@@ -103,17 +103,6 @@ export class Outcome {
     return this.#stays.forecast.satisfactionsNow;
   }
 
-  /** What this bedroom's guest brings, before what their departure costs: more than their share of the value. */
-  stayValueIn(bedroomId: string): number {
-    const line = this.#ledger.lines.get(bedroomId);
-    return line ? line.revenue + line.expectedItems : 0;
-  }
-
-  /** What the actions themselves bring: repairs avoided, less the items used up. */
-  get actionsValue(): number {
-    return this.#ledger.fromActions;
-  }
-
   /** The hotel once the actions are done. */
   get reached(): Hotel {
     return this.#stays.hotel;

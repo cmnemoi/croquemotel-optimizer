@@ -171,11 +171,6 @@ function plannedMidnightsIn(bedroom: Bedroom, hotel: Hotel, screamsNow: Readonly
   return guest.paymentsLeftAt(hotel.now) - departurePayment;
 }
 
-/** The whole-hotel forecast, without keeping anything for a next change. */
-export function forecastStays(hotel: Hotel): StaysForecast {
-  return StaysEvaluation.of(hotel).forecast;
-}
-
 /**
  * The bedrooms whose stay a change can alter: the changed ones and their
  * neighbours. Fireworks reach no further: they matter to the neighbours only
