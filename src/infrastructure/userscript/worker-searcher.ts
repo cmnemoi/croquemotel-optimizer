@@ -34,60 +34,81 @@ type Setup = {
  * @spec search.in-worker
  */
 export function workerSearcher(setup: Setup): PlanSearcher {
-  let worker: SearchWorker | null | undefined;
-  let nextId = 0;
-  const waiting = new Map<number, { resolve: (found: FoundPlan) => void; reject: (failure: Error) => void }>();
-  const started = (): SearchWorker | null => {
-    if (worker !== undefined) return worker;
-    try {
-      worker = setup.startWorker();
-    } catch {
-      worker = null;
-    }
-    if (worker) {
-      worker.onmessage = ({ data }) => {
-        const pending = waiting.get(data.id);
-        waiting.delete(data.id);
-        if ("found" in data) pending?.resolve(decodeFoundPlan(data.found));
-        else pending?.reject(new Error(data.failure));
-      };
-      worker.onerror = () => {
-        worker = null;
-        for (const pending of waiting.values()) pending.reject(new Error("The search worker failed"));
-        waiting.clear();
-      };
-    }
-    return worker;
-  };
-  const inWorker = (searching: SearchWorker, hotel: Hotel, options: SearchOptions): Promise<FoundPlan> =>
-    new Promise((resolve, reject) => {
-      const id = nextId++;
-      const budget = setup.budget();
-      const silence = setTimeout(() => {
-        waiting.delete(id);
-        reject(new Error("The search worker stayed silent"));
-      }, budget.milliseconds + SILENCE_MARGIN_MILLISECONDS);
-      const settle = <Value>(done: (value: Value) => void) => (value: Value) => {
-        clearTimeout(silence);
-        done(value);
-      };
-      waiting.set(id, { resolve: settle(resolve), reject: settle(reject) });
-      searching.postMessage({
-        id,
-        answers: setup.answers(),
-        fingerprint: hotel.fingerprint(),
-        tokenRate: setup.tokenRate(),
-        budgetMilliseconds: budget.milliseconds,
-        moveCap: options.moveCap,
-      });
-    });
+  const worker = new LazyWorker(setup);
   return async (hotel, options) => {
-    const searching = started();
-    if (!searching) return setup.fallback(hotel, options);
     try {
-      return await inWorker(searching, hotel, options);
+      return await worker.search(hotel, options);
     } catch {
       return setup.fallback(hotel, options);
     }
   };
+}
+
+type PendingSearch = { resolve: (found: FoundPlan) => void; reject: (failure: Error) => void };
+
+/** The worker, started at the first search and given up for good once it fails. */
+class LazyWorker {
+  readonly #setup: Setup;
+  readonly #pending = new Map<number, PendingSearch>();
+  /** Undefined before the first search; null when the browser refused it or it failed. */
+  #worker: SearchWorker | null | undefined;
+  #nextId = 0;
+
+  constructor(setup: Setup) {
+    this.#setup = setup;
+  }
+
+  /** Rejects when there is no worker, when it fails or stays silent. */
+  search(hotel: Hotel, options: SearchOptions): Promise<FoundPlan> {
+    const worker = this.#started();
+    if (!worker) return Promise.reject(new Error("No search worker"));
+    return new Promise((resolve, reject) => {
+      const id = this.#nextId++;
+      const budget = this.#setup.budget();
+      const silence = setTimeout(() => {
+        this.#pending.delete(id);
+        reject(new Error("The search worker stayed silent"));
+      }, budget.milliseconds + SILENCE_MARGIN_MILLISECONDS);
+      const settle =
+        <Value>(done: (value: Value) => void) =>
+        (value: Value) => {
+          clearTimeout(silence);
+          done(value);
+        };
+      this.#pending.set(id, { resolve: settle(resolve), reject: settle(reject) });
+      worker.postMessage({
+        id,
+        answers: this.#setup.answers(),
+        fingerprint: hotel.fingerprint(),
+        tokenRate: this.#setup.tokenRate(),
+        budgetMilliseconds: budget.milliseconds,
+        moveCap: options.moveCap,
+      });
+    });
+  }
+
+  #started(): SearchWorker | null {
+    if (this.#worker !== undefined) return this.#worker;
+    try {
+      this.#worker = this.#setup.startWorker();
+    } catch {
+      this.#worker = null;
+    }
+    if (this.#worker) this.#listenTo(this.#worker);
+    return this.#worker;
+  }
+
+  #listenTo(worker: SearchWorker): void {
+    worker.onmessage = ({ data: reply }) => {
+      const search = this.#pending.get(reply.id);
+      this.#pending.delete(reply.id);
+      if ("found" in reply) search?.resolve(decodeFoundPlan(reply.found));
+      else search?.reject(new Error(reply.failure));
+    };
+    worker.onerror = () => {
+      this.#worker = null;
+      for (const search of this.#pending.values()) search.reject(new Error("The search worker failed"));
+      this.#pending.clear();
+    };
+  }
 }
