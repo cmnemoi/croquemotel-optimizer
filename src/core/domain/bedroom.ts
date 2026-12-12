@@ -145,6 +145,21 @@ export class Bedroom {
     return this.withGuest(this.guest!.withExtraBonus(points));
   }
 
+  /**
+   * The server's `moveGuest`, on the bedroom the guest comes to: their
+   * staff comes along.
+   *
+   * @spec move.staff-follows
+   */
+  withGuestMovedFrom(origin: Bedroom, moved: Guest): Bedroom {
+    return this.withGuest(moved).withStaff(origin.hasStaff);
+  }
+
+  /** The bedroom its guest moved out of, their staff with them: it is free. @spec move.staff-follows */
+  leftByItsGuest(): Bedroom {
+    return this.withGuest(null).withStaff(false);
+  }
+
   withStaff(hasStaff: boolean): Bedroom {
     return new Bedroom({ ...this, hasStaff });
   }

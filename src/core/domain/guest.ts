@@ -1,3 +1,4 @@
+import type { ResearchBonuses } from "./research.ts";
 import type { Stay } from "./stay.ts";
 import type { Effect, Effects } from "./values/effects.ts";
 import type { GameHour } from "./values/game-hour.ts";
@@ -17,6 +18,9 @@ export type GuestFamily =
   | "ghost"
   | "bomb"
   | "parcel";
+
+const MOVE_PENALTY = -2;
+const ADAPTED_MOVE_PENALTY = -1;
 
 export type GuestTraits = {
   id: string;
@@ -80,7 +84,16 @@ export class Guest {
     return new Guest({ ...this, attentionEndsAt: end });
   }
 
-  /** The same guest after a move: the discontent is set, not added. */
+  /**
+   * The same guest once moved to another bedroom: the discontent is set,
+   * not added, and lighter with the adaptability talent.
+   *
+   * @spec move.sets-penalty
+   */
+  movedWith(research: ResearchBonuses): Guest {
+    return this.withMovePenalty(research.adaptability >= 1 ? ADAPTED_MOVE_PENALTY : MOVE_PENALTY);
+  }
+
   withMovePenalty(movePenalty: number): Guest {
     return new Guest({ ...this, movePenalty });
   }

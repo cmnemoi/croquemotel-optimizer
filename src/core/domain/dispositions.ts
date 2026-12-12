@@ -1,7 +1,6 @@
 import { SearchTime } from "./search-time.ts";
 import type { Outcome } from "./objective.ts";
 import { withoutMovableGuests, type PlacementSpace } from "./placement-space.ts";
-import { MoveAction } from "./plan.ts";
 import type { Settlement } from "./reaching.ts";
 
 /** Few enough to try them all in a fraction of the budget. */
@@ -85,9 +84,6 @@ function withSettled(partial: Outcome, settlement: Settlement): Outcome {
   const reached = partial.reached;
   if (origin?.id === bedroomId) return partial.reshapedTo(reached.withBedroom(origin));
   const bedroom = reached.bedroom(bedroomId);
-  if (origin) {
-    const moved = new MoveAction({ guest: guest.id, bedroom: bedroomId }).movedGuest(guest, reached);
-    return partial.reshapedTo(reached.withBedroom(bedroom.withGuest(moved).withStaff(origin.hasStaff)));
-  }
+  if (origin) return partial.reshapedTo(reached.withBedroom(bedroom.withGuestMovedFrom(origin, guest.movedWith(reached.research))));
   return partial.reshapedTo(reached.withoutWaitingGuest(guest).withBedroom(bedroom.withGuest(guest)));
 }

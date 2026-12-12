@@ -4,7 +4,6 @@ import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { withoutMovableGuests, type PlacementSpace } from "./placement-space.ts";
-import { MoveAction } from "./plan.ts";
 import { actionsReaching, type Settlement } from "./reaching.ts";
 import { seededRandom, type Random } from "./seeded-random.ts";
 
@@ -65,7 +64,7 @@ class Movers {
     for (const guest of start.waitingGuests) this.#byId.set(guest.id, { guest, origin: null, moved: null });
     for (const bedroom of space.movable) {
       const guest = bedroom.guest!;
-      this.#byId.set(guest.id, { guest, origin: bedroom, moved: new MoveAction({ guest: guest.id, bedroom: "" }).movedGuest(guest, start) });
+      this.#byId.set(guest.id, { guest, origin: bedroom, moved: guest.movedWith(start.research) });
     }
     this.ids = [...this.#byId.keys()];
   }
@@ -315,7 +314,7 @@ class TabuSearch {
     const { guest, origin, moved } = this.#movers.of(occupantId);
     if (!origin) return empty.withGuest(guest);
     if (origin.id === roomId) return origin;
-    return empty.withGuest(moved!).withStaff(origin.hasStaff);
+    return empty.withGuestMovedFrom(origin, moved!);
   }
 
   /** The plan that reaches this layout, or null when it takes more moves than allowed. */

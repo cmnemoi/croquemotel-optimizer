@@ -1,14 +1,11 @@
 import { attentionEndFor } from "./attention.ts";
 import { repairEndFor } from "./repair.ts";
 import type { Equipment } from "./equipment.ts";
-import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { isUsable, type Item, type UsableItem } from "./item.ts";
 import { Damage } from "./values/damage.ts";
 
 const GIFT_BONUS = { present: 1, bigPresent: 2 } as const;
-const MOVE_PENALTY = -2;
-const ADAPTED_MOVE_PENALTY = -1;
 
 /** Pick up the item a departed guest left behind, which frees the bedroom. */
 export class CollectAction {
@@ -144,15 +141,8 @@ export class MoveAction {
    */
   appliedTo(hotel: Hotel): Hotel {
     const origin = hotel.bedroomOf(this.guestId);
-    const moved = this.movedGuest(origin.guest!, hotel);
-    return hotel
-      .withBedroom(origin.withGuest(null).withStaff(false))
-      .withBedroom(hotel.bedroom(this.bedroomId).withGuest(moved).withStaff(origin.hasStaff));
-  }
-
-  /** The guest once moved: the discontent is set, not added. */
-  movedGuest(guest: Guest, hotel: Hotel): Guest {
-    return guest.withMovePenalty(hotel.research.adaptability >= 1 ? ADAPTED_MOVE_PENALTY : MOVE_PENALTY);
+    const moved = origin.guest!.movedWith(hotel.research);
+    return hotel.withBedroom(origin.leftByItsGuest()).withBedroom(hotel.bedroom(this.bedroomId).withGuestMovedFrom(origin, moved));
   }
 
   describe(): string {

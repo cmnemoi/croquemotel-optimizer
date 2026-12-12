@@ -33,5 +33,5 @@ export function collectsOf(hotel: Hotel): Action[] {
 
 /** The hotel so far, the guests who may move out of their bedrooms: the searches put them back, there or elsewhere. */
 export function withoutMovableGuests(space: PlacementSpace): Hotel {
-  return space.movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.withGuest(null).withStaff(false)), space.collected.reached);
+  return space.movable.reduce((emptying, bedroom) => emptying.withBedroom(bedroom.leftByItsGuest()), space.collected.reached);
 }
