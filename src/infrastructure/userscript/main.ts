@@ -69,8 +69,7 @@ mountPanel(document, {
   proposePlan: previousPlan => proposePlan(valued(), searcher, previousPlan, searchOptions()),
   applyPlan: plan => applyPlan(valued(), plan, searcher, searchOptions()),
   compareWithServer: () => compareWithServer(game),
-  guestName: guestId => game.guestName(guestId),
-  roomNumber: bedroomId => game.roomNumber(bedroomId),
+  directory: game.directory,
   refreshGame,
   settings,
 });

@@ -3,7 +3,7 @@ import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { note, PanelView, warning, type NumberField } from "./panel-view.ts";
-import { PlanPresenter } from "./plan-presenter.ts";
+import { PlanPresenter, type Directory } from "./plan-presenter.ts";
 import { MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
 
 /** A number the player sets on the panel; saving returns false when the value is not a valid one. */
@@ -23,8 +23,7 @@ export type PanelServices = {
   proposePlan(previousPlan?: ProposedPlan): Promise<ProposedPlan>;
   applyPlan(plan: ProposedPlan): Promise<ApplyResult>;
   compareWithServer(): Promise<Gap[]>;
-  guestName(guestId: string): string;
-  roomNumber(bedroomId: string): number;
+  directory: Directory;
   refreshGame(): Promise<void>;
   settings: PanelSettings;
 };
@@ -51,7 +50,7 @@ class PanelController {
 
   constructor(page: Document, services: PanelServices) {
     this.#services = services;
-    this.#presenter = new PlanPresenter(services);
+    this.#presenter = new PlanPresenter(services.directory);
     const propose = () => void this.#propose();
     this.#view = new PanelView(page, settingFields(services.settings), { onOpen: propose, onSettingChanged: propose });
   }

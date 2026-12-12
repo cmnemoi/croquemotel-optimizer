@@ -113,10 +113,10 @@ test("bedrooms are numbered like the game: a room at position -1 makes the first
 
   await gateway.snapshot();
 
-  assert.equal(gateway.roomNumber("3761"), 101);
-  assert.equal(gateway.roomNumber("3755"), 103);
-  assert.equal(gateway.roomNumber("3756"), 104);
-  assert.equal(gateway.roomNumber("3759"), 204);
+  assert.equal(gateway.directory.roomNumber("3761"), 101);
+  assert.equal(gateway.directory.roomNumber("3755"), 103);
+  assert.equal(gateway.directory.roomNumber("3756"), 104);
+  assert.equal(gateway.directory.roomNumber("3759"), 204);
 });
 
 /** @spec panel.room-numbers */
@@ -126,8 +126,8 @@ test("without any room at a negative position, the first column is 0", async () 
 
   await gateway.snapshot();
 
-  assert.equal(gateway.roomNumber("10"), 101);
-  assert.equal(gateway.roomNumber("11"), 104);
+  assert.equal(gateway.directory.roomNumber("10"), 101);
+  assert.equal(gateway.directory.roomNumber("11"), 104);
 });
 
 /** @spec snapshot.server-time */

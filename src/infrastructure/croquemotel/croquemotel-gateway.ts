@@ -15,6 +15,7 @@ import { Effects } from "../../core/domain/values/effects.ts";
 import { GameHour } from "../../core/domain/values/game-hour.ts";
 import { HotelLevel } from "../../core/domain/values/hotel-level.ts";
 import { RoomLevel } from "../../core/domain/values/room-level.ts";
+import { LastReadDirectory } from "./last-read-directory.ts";
 import type { GameEquipment, GameGuest, GameHotel, GameResearch, GameRoom } from "./game-format.ts";
 
 export type HttpResponse = { ok: boolean; status: number; json(): Promise<unknown> };
@@ -84,8 +85,8 @@ export const GAME_ITEM_NAMES = {
 /** Reads and changes the hotel through the game's own HTTP API, with the player's session. */
 export class CroquemotelGateway implements HotelGateway {
   readonly #http: Http;
-  readonly #guestNames = new Map<string, string>();
-  readonly #roomNumbers = new Map<string, number>();
+  /** What the game calls the guests and bedrooms read so far. */
+  readonly directory = new LastReadDirectory();
   /** Staff waiting in the hall at the last read; each is sent once. */
   #idleStaffIds: number[] = [];
 
@@ -111,55 +112,34 @@ export class CroquemotelGateway implements HotelGateway {
     const staff = new StaffAtRead(game.staffs ?? []);
     this.#idleStaffIds = staff.idleIds();
     const hotel = hotelFrom(game, research, staff);
-    this.#rememberRoomNumbers(game);
-    this.#rememberGuestNames(game);
+    this.directory.remember(game);
     return { hotel, figures: serverFiguresIn(game) };
-  }
-
-  #rememberRoomNumbers(game: GameHotel): void {
-    const firstColumn = Math.min(0, ...roomsOf(game).map(room => room.position));
-    for (const floor of game.floors) {
-      for (const room of floor.rooms) this.#roomNumbers.set(String(room.id), floor.level * ROOM_NUMBERS_PER_FLOOR + (room.position - firstColumn) + 1);
-    }
-  }
-
-  #rememberGuestNames(game: GameHotel): void {
-    for (const guest of [...(game.waitingList ?? []), ...roomsOf(game).flatMap(room => room.guest ?? [])]) {
-      if (guest.name) this.#guestNames.set(String(guest.id), guest.name);
-    }
-  }
-
-  /** The name the game shows for a guest seen in the last read, for the player's eyes only. */
-  guestName(guestId: string): string {
-    return this.#guestNames.get(guestId) ?? `client ${guestId}`;
-  }
-
-  /**
-   * The number the game shows for a bedroom seen in the last read — `_Room.getNumber`.
-   *
-   * @spec panel.room-numbers
-   */
-  roomNumber(bedroomId: string): number {
-    const number = this.#roomNumbers.get(bedroomId);
-    if (number === undefined) throw new Error(`No bedroom ${bedroomId} in the last read`);
-    return number;
   }
 
   /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair */
   async execute(action: Action): Promise<void> {
     const roomId = Number(action.bedroomId);
-    if (action.kind === "collect") return this.#send("POST", "/api/lost-objects/collect", { roomId });
-    if (action.kind === "equip") {
-      return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "equip", equipment: GAME_EQUIPMENT_NAMES[action.equipment] });
+    switch (action.kind) {
+      case "collect":
+        return this.#send("POST", "/api/lost-objects/collect", { roomId });
+      case "equip":
+        return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "equip", equipment: GAME_EQUIPMENT_NAMES[action.equipment] });
+      case "use":
+        return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
+      case "move":
+        return this.#send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
+      case "attend":
+      case "repair":
+        return this.#send("POST", "/api/staff/assign", { staffId: this.#nextIdleStaffId(), roomId });
+      case "assign":
+        return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
     }
-    if (action.kind === "use") return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
-    if (action.kind === "move") return this.#send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
-    if (action.kind === "attend" || action.kind === "repair") {
-      const staffId = this.#idleStaffIds.shift();
-      if (staffId === undefined) throw new Error("Aucun larbin libre");
-      return this.#send("POST", "/api/staff/assign", { staffId, roomId });
-    }
-    return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
+  }
+
+  #nextIdleStaffId(): number {
+    const staffId = this.#idleStaffIds.shift();
+    if (staffId === undefined) throw new Error("Aucun larbin libre");
+    return staffId;
   }
 
   async #read(path: string): Promise<unknown> {
@@ -173,9 +153,6 @@ export class CroquemotelGateway implements HotelGateway {
     if (!response.ok) throw new Error(await reasonOf(response));
   }
 }
-
-/** A room's number starts with its floor: 203 is the third room of the second floor. */
-const ROOM_NUMBERS_PER_FLOOR = 100;
 
 type GameStaff = NonNullable<GameHotel["staffs"]>[number];
 
