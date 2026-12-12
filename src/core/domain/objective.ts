@@ -201,6 +201,13 @@ export class Outcome {
     return this.#description() < other.#description();
   }
 
+  /** Better for the same ranking, and not only by the order of the same actions. @spec objective.ranking */
+  improvesOn(other: Outcome): boolean {
+    if (!this.value.isSameAs(other.value)) return this.value.isGreaterThan(other.value);
+    if (this.guestsAtTen !== other.guestsAtTen) return this.guestsAtTen > other.guestsAtTen;
+    return this.actions.length < other.actions.length;
+  }
+
   #description(): string {
     return this.actions.map(action => action.describe()).join(" ; ");
   }

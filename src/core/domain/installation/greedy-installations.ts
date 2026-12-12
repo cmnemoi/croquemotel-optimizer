@@ -1,10 +1,10 @@
 import { SearchTime } from "../search-time.ts";
+import { isWorthInstalling } from "../equipment.ts";
 import { mayBecomeBeginnerHotel } from "../departure.ts";
 import type { Hotel } from "../hotel.ts";
 import type { Outcome } from "../objective.ts";
 import { EquipAction, UseAction, type Action } from "../plan.ts";
 import { Money } from "../values/money.ts";
-import { isWorthInstalling } from "./worth.ts";
 
 /**
  * Installs or uses, one at a time, the item and bedroom that raise the net

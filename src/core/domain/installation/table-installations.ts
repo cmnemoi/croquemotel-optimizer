@@ -1,11 +1,10 @@
 import { SearchTime } from "../search-time.ts";
 import type { Bedroom } from "../bedroom.ts";
-import type { Equipment } from "../equipment.ts";
+import { isWorthInstalling, type Equipment } from "../equipment.ts";
 import type { Hotel } from "../hotel.ts";
 import { Outcome } from "../objective.ts";
 import { EquipAction } from "../plan.ts";
 import { seededRandom, type Random } from "../seeded-random.ts";
-import { isWorthInstalling } from "./worth.ts";
 
 /** Restarts of the search over the table from its best choices, each after a few random changes. */
 const RESTARTS = 60;

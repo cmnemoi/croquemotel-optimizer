@@ -6,7 +6,6 @@ import { isUsable, type Item } from "../item.ts";
 import { Outcome } from "../objective.ts";
 import { stockActionFor, takesFromStock, type Action, type StockAction } from "../plan.ts";
 import { seededRandom, type Random } from "../seeded-random.ts";
-import { improves } from "./worth.ts";
 
 /** Bedrooms drawn at each step, each tried with every change. */
 const BEDROOMS_PER_STEP = 2;
@@ -50,7 +49,7 @@ export function installationSearch(hotel: Hotel, placed: Outcome, seed: Outcome,
   const search = new InstallationSearch(placed);
   if (search.hasNothingToTry()) return seed;
   const best = search.bestFrom(seed, time);
-  return best && improves(best, seed) ? Outcome.of(hotel, best.actions) : seed;
+  return best && best.improvesOn(seed) ? Outcome.of(hotel, best.actions) : seed;
 }
 
 class InstallationSearch {
@@ -90,7 +89,7 @@ class InstallationSearch {
       if (chosen) {
         current = chosen.state;
         resting.rest(chosen.change.keys(), step + this.#atLeast(SHORTEST_REST, REST_SPREAD));
-        if (improves(current.outcome, best.outcome)) {
+        if (current.outcome.improvesOn(best.outcome)) {
           best = current;
           stale = 0;
           rounds = 0;
@@ -244,7 +243,11 @@ function changeTo(installs: Installs, sources: Sources, bedroomId: string, kept:
   return change;
 }
 
-/** A gift or a kit may matter anywhere; equipment, only to a guest it can change something for. */
+/**
+ * A gift or a kit may matter anywhere; equipment, only to a guest it can
+ * change something for. Whether the game accepts it is asked later, once
+ * the bedroom has given up what the change takes from it.
+ */
 function mayMatterIn(bedroom: Bedroom, item: Item): boolean {
   return isUsable(item) || (bedroom.guest !== null && canChangeAnythingWith(item, bedroom.guest));
 }

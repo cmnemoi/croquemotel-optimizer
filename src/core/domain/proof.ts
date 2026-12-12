@@ -2,7 +2,7 @@ import { SearchTime } from "./search-time.ts";
 import { mayAttend } from "./attention.ts";
 import { EQUIPMENT_SLOTS, type Bedroom } from "./bedroom.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
-import { canChangeAnythingWith, type Equipment } from "./equipment.ts";
+import { canChangeAnythingWith, isWorthInstalling, type Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import type { UsableItem } from "./item.ts";
@@ -152,11 +152,10 @@ function offersIn(bedroom: Bedroom, hotel: Hotel): Action[][] {
   return everyCombination([equipmentChoices, giftChoices, kitChoices]).map(choices => choices.flat());
 }
 
-/** The equipment in stock that can change something for this guest, and that this bedroom accepts; any bedroom when it is not known yet. */
+/** The equipment in stock worth installing for this guest in their bedroom; when it is not known yet, whatever can change something for them. */
 function equipmentFor(guest: Guest, bedroom: Bedroom | null, hotel: Hotel): Equipment[] {
-  return hotel.inventory
-    .equipment()
-    .filter(kind => canChangeAnythingWith(kind, guest) && (bedroom === null || bedroom.acceptsEquipmentAt(kind, hotel.now)));
+  const isWorthTrying = (kind: Equipment) => (bedroom === null ? canChangeAnythingWith(kind, guest) : isWorthInstalling(kind, bedroom, hotel));
+  return hotel.inventory.equipment().filter(isWorthTrying);
 }
 
 function repairableBy(hotel: Hotel): Bedroom[] {

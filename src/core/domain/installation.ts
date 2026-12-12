@@ -3,7 +3,6 @@ import type { Hotel } from "./hotel.ts";
 import { greedyInstallations } from "./installation/greedy-installations.ts";
 import { installationSearch } from "./installation/installation-search.ts";
 import { tableInstallations } from "./installation/table-installations.ts";
-import { improves } from "./installation/worth.ts";
 import type { Outcome } from "./objective.ts";
 
 /**
@@ -18,6 +17,6 @@ export function withInstallations(hotel: Hotel, placed: Outcome, time: SearchTim
   const greedy = greedyInstallations(hotel, placed);
   const tabled = time.isOver() ? null : tableInstallations(hotel, placed, time);
   const completed = tabled && !time.isOver() ? greedyInstallations(hotel, tabled, time) : tabled;
-  const seed = completed && improves(completed, greedy) ? completed : greedy;
+  const seed = completed && completed.improvesOn(greedy) ? completed : greedy;
   return installationSearch(hotel, placed, seed, time);
 }

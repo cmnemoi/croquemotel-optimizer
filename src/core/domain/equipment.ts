@@ -1,4 +1,6 @@
+import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
+import type { Hotel } from "./hotel.ts";
 import { Effects } from "./values/effects.ts";
 
 export type Equipment =
@@ -75,4 +77,9 @@ const ACTS_BEYOND_ITS_EFFECTS: readonly Equipment[] = ["diamondBed", "isolation"
 /** Whether installing it in this guest's bedroom can change any satisfaction or payment. */
 export function canChangeAnythingWith(equipment: Equipment, guest: Guest): boolean {
   return ACTS_BEYOND_ITS_EFFECTS.includes(equipment) || effectsEmittedBy(equipment).list().some(effect => guest.caresAbout(effect));
+}
+
+/** An installation that cannot matter to the guest of the bedroom, or that the game would refuse, is not worth trying. */
+export function isWorthInstalling(equipment: Equipment, bedroom: Bedroom, hotel: Hotel): boolean {
+  return canChangeAnythingWith(equipment, bedroom.guest!) && bedroom.acceptsEquipmentAt(equipment, hotel.now);
 }
