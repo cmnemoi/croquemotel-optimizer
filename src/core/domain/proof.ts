@@ -1,9 +1,8 @@
 import { SearchTime } from "./search-time.ts";
 import { mayAttend } from "./attention.ts";
-import { EQUIPMENT_SLOTS, type Bedroom } from "./bedroom.ts";
+import type { Bedroom } from "./bedroom.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
-import { canChangeAnythingWith, isWorthInstalling, type Equipment } from "./equipment.ts";
-import type { Guest } from "./guest.ts";
+import { isWorthInstalling, type Equipment } from "./equipment.ts";
 import type { Hotel } from "./hotel.ts";
 import type { UsableItem } from "./item.ts";
 import { Outcome } from "./objective.ts";
@@ -13,44 +12,16 @@ import { actionsReaching } from "./reaching.ts";
 import { mayRepair } from "./repair.ts";
 import type { SearchOptions } from "./search-options.ts";
 
-/** Beyond this many plans to try, the proof is not even started: about 40 000 are tried a second, the budget is 2 s by default. */
-export const MAX_PROOF_PLANS = 50_000;
-
 const GIFTS: readonly UsableItem[] = ["present", "bigPresent"];
 
 /**
- * An upper bound on the plans the proof would try, counted before trying
- * any: the sets of repairs, times the dispositions, times what each guest
- * may receive wherever they end up, times the sets of attentions. Infinite
- * when the dispositions alone are too many to try them all.
+ * Whether the proof can try every disposition: beyond the cap, it is not
+ * started. Otherwise it runs in the time left, which may end it first.
  *
  * @spec search.whole-proof
  */
-export function plansToProve(hotel: Hotel, options: SearchOptions): number {
-  const start = hotel.after(collectsOf(hotel));
-  const space = placementSpace(hotel, [], options.moveCap);
-  const bedroomsForQueue = space.freeBedrooms.length + space.afterRepair.length;
-  const dispositions = dispositionsIn(space);
-  if (dispositions > (options.maxDispositions ?? MAX_DISPOSITIONS)) return Number.POSITIVE_INFINITY;
-
-  const movable = new Set(space.movable.map(bedroom => bedroom.id));
-  const stayingPut = start.occupiedBedrooms().filter(bedroom => !movable.has(bedroom.id));
-  const placedAnywhere = [...start.occupiedBedrooms().filter(bedroom => movable.has(bedroom.id)).map(bedroom => bedroom.guest!), ...start.waitingGuests];
-  const receptions = product([
-    ...stayingPut.map(bedroom => offersBound(bedroom.guest!, bedroom, start)),
-    ...placedAnywhere.map(guest => offersBound(guest, null, start)),
-  ]);
-  const kits = start.inventory.has("repairKit") ? 2 ** start.bedrooms.filter(bedroom => bedroom.damage.points > 0).length : 1;
-  const occupied = start.occupiedBedrooms().length + Math.min(start.waitingGuests.length, bedroomsForQueue);
-  const attentions = countSubsetsUpTo(occupied, start.availableStaff());
-  return countSubsetsUpTo(repairableBy(start).length, start.availableStaff()) * dispositions * receptions * kits * attentions;
-}
-
-/** How many offers a guest may receive in this bedroom, or in any when it is not known yet. */
-function offersBound(guest: Guest, bedroom: Bedroom | null, hotel: Hotel): number {
-  const equipment = countSubsetsUpTo(equipmentFor(guest, bedroom, hotel).length, bedroom?.freeEquipmentSlots() ?? EQUIPMENT_SLOTS);
-  const gifts = guest.bonus === 0 ? GIFTS.filter(gift => hotel.inventory.has(gift)).length : 0;
-  return equipment * (1 + gifts);
+export function canProve(hotel: Hotel, options: SearchOptions): boolean {
+  return dispositionsIn(placementSpace(hotel, [], options.moveCap)) <= (options.maxDispositions ?? MAX_DISPOSITIONS);
 }
 
 /**
@@ -142,7 +113,7 @@ function receivingBedrooms(hotel: Hotel): string[] {
  */
 function offersIn(bedroom: Bedroom, hotel: Hotel): Action[][] {
   const use = (item: UsableItem) => new UseAction({ item, bedroom: bedroom.id });
-  const equipment = bedroom.guest ? equipmentFor(bedroom.guest, bedroom, hotel) : [];
+  const equipment = bedroom.guest ? equipmentFor(bedroom, hotel) : [];
   const equipmentChoices: Action[][] = subsetsUpTo(equipment, bedroom.freeEquipmentSlots()).map(set =>
     set.map(kind => new EquipAction({ equipment: kind, bedroom: bedroom.id })),
   );
@@ -152,10 +123,9 @@ function offersIn(bedroom: Bedroom, hotel: Hotel): Action[][] {
   return everyCombination([equipmentChoices, giftChoices, kitChoices]).map(choices => choices.flat());
 }
 
-/** The equipment in stock worth installing for this guest in their bedroom; when it is not known yet, whatever can change something for them. */
-function equipmentFor(guest: Guest, bedroom: Bedroom | null, hotel: Hotel): Equipment[] {
-  const isWorthTrying = (kind: Equipment) => (bedroom === null ? canChangeAnythingWith(kind, guest) : isWorthInstalling(kind, bedroom, hotel));
-  return hotel.inventory.equipment().filter(isWorthTrying);
+/** The equipment in stock worth installing in this bedroom. */
+function equipmentFor(bedroom: Bedroom, hotel: Hotel): Equipment[] {
+  return hotel.inventory.equipment().filter(kind => isWorthInstalling(kind, bedroom, hotel));
 }
 
 function repairableBy(hotel: Hotel): Bedroom[] {
@@ -169,21 +139,7 @@ function subsetsUpTo<T>(items: readonly T[], most: number): T[][] {
   return [...subsetsUpTo(others, most), ...subsetsUpTo(others, most - 1).map(subset => [first, ...subset])];
 }
 
-function countSubsetsUpTo(among: number, most: number): number {
-  let total = 0;
-  let combinations = 1;
-  for (let chosen = 0; chosen <= Math.min(among, most); chosen++) {
-    total += combinations;
-    combinations = (combinations * (among - chosen)) / (chosen + 1);
-  }
-  return total;
-}
-
 /** One element from each list, in every way. */
 function everyCombination<T>(lists: readonly (readonly T[])[]): T[][] {
   return lists.reduce<T[][]>((combinations, list) => combinations.flatMap(combination => list.map(element => [...combination, element])), [[]]);
-}
-
-function product(numbers: readonly number[]): number {
-  return numbers.reduce((total, number) => total * number, 1);
 }

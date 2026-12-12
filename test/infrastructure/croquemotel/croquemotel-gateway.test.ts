@@ -409,3 +409,14 @@ test("on a real hotel with items in stock, the proof finds the guest worth placi
   assert.equal(optimality, "proven");
   assert.deepEqual(best.actions.map(action => action.describe()), ["assign 17140 3759", "equip humidifier 3759"]);
 });
+
+/** @spec search.whole-proof @spec staff.reception-available */
+test("on a real hotel whose staff are all at the reception, the proof is tried and finds the repair worth making", async () => {
+  const hotel = await new CroquemotelGateway(serverWith(JSON.parse(readFileSync(new URL("./fixtures/reception-hotel.json", import.meta.url), "utf8")).hotel).http).snapshot();
+
+  const { best, optimality } = searchBestPlan(hotel, SearchTime.UNLIMITED);
+
+  assert.equal(optimality, "proven");
+  assert.equal(best.value.amount, 183);
+  assert.deepEqual(best.actions.map(action => action.describe()).filter(step => !step.startsWith("assign")), ["repair 3754", "equip humidifier 3754"]);
+});

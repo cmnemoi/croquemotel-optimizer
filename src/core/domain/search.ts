@@ -4,7 +4,7 @@ import { Outcome } from "./objective.ts";
 import { AssignAction, RepairAction } from "./plan.ts";
 import { mayRepair } from "./repair.ts";
 import { withInstallations } from "./installation.ts";
-import { MAX_PROOF_PLANS, plansToProve, provenBest } from "./proof.ts";
+import { canProve, provenBest } from "./proof.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { collectsOf, placementSpace, type PlacementSpace } from "./placement-space.ts";
 import { DEFAULT_MOVE_CAP, type SearchOptions } from "./search-options.ts";
@@ -44,7 +44,7 @@ const PLACEMENT_SHARE = 0.85;
  */
 export function searchBestPlan(hotel: Hotel, time: SearchTime, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
   const found = bestFound(hotel, time, options);
-  if (found.optimality === "proven" || time.isOver() || plansToProve(hotel, options) > MAX_PROOF_PLANS) return found;
+  if (found.optimality === "proven" || time.isOver() || !canProve(hotel, options)) return found;
   const proven = provenBest(hotel, time, options);
   if (!proven) return found;
   return { best: proven.isBetterThan(found.best) ? proven : found.best, optimality: "proven" };

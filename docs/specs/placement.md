@@ -514,18 +514,21 @@ rapporte à ses voisins.
   façon de poser et d'utiliser les objets du stock, puis chaque ensemble
   d'attentions. Un équipement n'est essayé que chez un client qu'il peut
   changer : ailleurs, il ne fait que coûter. Cette preuve vient après le
-  plan proposé, dans le temps qui reste. Elle n'est pas tentée quand le
-  nombre de plans à essayer, compté avant, dépasse 50 000 (un peu plus
-  d'une seconde) ; ni menée à son terme hors du budget : le plan est alors
-  le meilleur trouvé.
+  plan proposé, dans le temps qui reste. Elle est tentée dès que les
+  dispositions peuvent toutes être essayées (`search.exact-first`), et
+  s'arrête à la fin du budget : le plan est alors le meilleur trouvé. Plus
+  de temps de recherche laisse donc à la preuve une chance d'aboutir.
   - M 🔥 : sur 100 petits hôtels avec objets et larbins, le plan prouvé
     vaut la force brute, et la force brute ne fait jamais mieux.
   - B 🔥 : un radiateur en stock dans un petit hôtel → « Plan optimal ».
   - 🔥 : une cliente qui ne rapporte qu'avec le Climatiseur du stock (hôtel
     réel) → placée avec lui, ce que la recherche des placements seule
     manquait.
-  - B : plus de 50 000 plans à essayer → « meilleur plan trouvé », sans
-    attendre la fin du budget.
+  - 🔥 : un hôtel réel aux deux larbins à l'accueil, une chambre abîmée et
+    un humidificateur en stock → réparation et pose prouvées optimales
+    (183 C€), en un peu plus d'une seconde.
+  - B : trop de dispositions pour les essayer toutes → pas de preuve,
+    « meilleur plan trouvé ».
 - `{#search.deterministic}` La recherche utilise une graine fixe : la même
   photo donne toujours le même plan.
 - `{#search.in-worker}` Dans le userscript, la recherche tourne dans un Web
