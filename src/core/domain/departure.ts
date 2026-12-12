@@ -67,10 +67,12 @@ export function explosionOf(guest: Guest, satisfaction: Satisfaction, now: GameH
 export function departureCostOf(departure: Departure, hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
   const { bedroom, satisfaction, explodes, lostAtNight } = departure;
   const guest = bedroom.guest!;
-  const breaksEverything = satisfaction.isLowest() || explodes || guest.family === "pyromaniac";
-  const lost = equipmentValueLost([...lostAtNight, ...(breaksEverything ? bedroom.equipment : [])], hotel, installedByPlan);
-  if (satisfaction.isLowest() || explodes) return repairUpToDestruction(bedroom, hotel.research).plus(lost);
-  if (guest.family === "pyromaniac") return repairUpToDestruction(bedroom, hotel.research).times(pyromaniacDestructionChance(hotel.research)).plus(lost);
+  const destroysBedroom = satisfaction.isLowest() || explodes;
+  const mayBurnBedroom = guest.family === "pyromaniac";
+  const brokenOnDeparture = destroysBedroom || mayBurnBedroom ? bedroom.equipment : [];
+  const lost = equipmentValueLost([...lostAtNight, ...brokenOnDeparture], hotel, installedByPlan);
+  if (destroysBedroom) return repairUpToDestruction(bedroom, hotel.research).plus(lost);
+  if (mayBurnBedroom) return repairUpToDestruction(bedroom, hotel.research).times(pyromaniacDestructionChance(hotel.research)).plus(lost);
   return lost;
 }
 
@@ -89,14 +91,14 @@ export function wardrobeGainOf(departure: Departure, hotel: Hotel): Money {
   return hotel.valuation.expectedForgottenItem().times(added / PERCENT);
 }
 
-/** A beginner's guests forget nothing: a small hotel with almost empty pockets. */
 /** A hotel of a beginner's level: using up items may make it a beginner hotel. */
 export function mayBecomeBeginnerHotel(hotel: Hotel): boolean {
   return hotel.level.isAtMost(BEGINNER_HOTEL_LEVEL);
 }
 
+/** A beginner's guests forget nothing: a small hotel with almost empty pockets. */
 export function isBeginnerHotel(hotel: Hotel): boolean {
-  return hotel.level.isAtMost(BEGINNER_HOTEL_LEVEL) && hotel.inventory.itemsInPocket <= BEGINNER_ITEM_FLOOR;
+  return mayBecomeBeginnerHotel(hotel) && hotel.inventory.itemsInPocket <= BEGINNER_ITEM_FLOOR;
 }
 
 /** @spec departure.repair-cost */
@@ -122,12 +124,13 @@ function repairUpToDestruction(bedroom: Bedroom, research: ResearchBonuses): Mon
  * @spec departure.destruction-cost
  */
 function equipmentValueLost(lost: readonly Equipment[], hotel: Hotel, installedByPlan: readonly Equipment[]): Money {
-  const installed = [...installedByPlan];
-  const beforeThePlan = lost.filter(equipment => {
-    const index = installed.indexOf(equipment);
-    if (index >= 0) installed.splice(index, 1);
-    return index < 0 && !SINGLE_USE.includes(equipment);
-  });
+  let installed = installedByPlan;
+  const beforeThePlan: Equipment[] = [];
+  for (const equipment of lost) {
+    const copyFromPlan = installed.indexOf(equipment);
+    if (copyFromPlan >= 0) installed = installed.toSpliced(copyFromPlan, 1);
+    else if (!SINGLE_USE.includes(equipment)) beforeThePlan.push(equipment);
+  }
   return Money.sum(beforeThePlan.map(equipment => hotel.valuation.valueOf(equipment)));
 }
 
