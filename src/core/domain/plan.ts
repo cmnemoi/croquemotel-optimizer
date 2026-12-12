@@ -150,7 +150,7 @@ export class MoveAction {
   }
 }
 
-/** Send a staff member from the hall to attend to the guest of a bedroom. */
+/** Send an available staff member to attend to the guest of a bedroom. */
 export class AttendAction {
   readonly kind = "attend";
   readonly bedroomId: string;
@@ -169,7 +169,7 @@ export class AttendAction {
   appliedTo(hotel: Hotel): Hotel {
     const bedroom = hotel.bedroom(this.bedroomId);
     const attended = bedroom.guest!.withAttentionUntil(attentionEndFor(bedroom.guest!, hotel));
-    return hotel.withIdleStaff(hotel.idleStaff - 1).withBedroom(bedroom.withGuest(attended).withStaff(true));
+    return hotel.withStaffSentToWork().withBedroom(bedroom.withGuest(attended).withStaff(true));
   }
 
   describe(): string {
@@ -177,7 +177,7 @@ export class AttendAction {
   }
 }
 
-/** Send a staff member from the hall to repair an empty bedroom. */
+/** Send an available staff member to repair an empty bedroom. */
 export class RepairAction {
   readonly kind = "repair";
   readonly bedroomId: string;
@@ -198,7 +198,7 @@ export class RepairAction {
    */
   appliedTo(hotel: Hotel): Hotel {
     const bedroom = hotel.bedroom(this.bedroomId);
-    return hotel.withIdleStaff(hotel.idleStaff - 1).withBedroom(bedroom.withRepairUntil(repairEndFor(bedroom, hotel)));
+    return hotel.withStaffSentToWork().withBedroom(bedroom.withRepairUntil(repairEndFor(bedroom, hotel)));
   }
 
   describe(): string {
@@ -206,7 +206,21 @@ export class RepairAction {
   }
 }
 
-export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction | RepairAction;
+/** Send a staff member left idle in the hall back to the reception; worth nothing to the plan. */
+export class ReceptionAction {
+  readonly kind = "reception";
+
+  /** @spec staff.back-to-reception */
+  appliedTo(hotel: Hotel): Hotel {
+    return hotel.withStaffBackAtReception();
+  }
+
+  describe(): string {
+    return "reception";
+  }
+}
+
+export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction | RepairAction | ReceptionAction;
 
 /**
  * The placements that wait for the end of a repair: the server refuses a

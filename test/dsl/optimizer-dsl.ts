@@ -155,7 +155,7 @@ export class OptimizerDsl {
   }
 
   async thenPlanMoves(guest: string, room: string): Promise<void> {
-    const moves = this.#proposed().actions.filter(action => action.kind === "move" && action.guest === guest);
+    const moves = this.#proposed().actions.filter(action => action.kind === "move").filter(action => action.guest === guest);
     assert.equal(moves.at(-1)?.room, room, `last bedroom the plan moves ${guest} to`);
   }
 

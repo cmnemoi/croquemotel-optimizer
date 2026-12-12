@@ -41,7 +41,8 @@ export type PlannedAction =
   | { kind: "equip"; equipment: Equipment; room: string }
   | { kind: "use"; item: UsableItem; room: string }
   | { kind: "attend"; room: string }
-  | { kind: "repair"; room: string };
+  | { kind: "repair"; room: string }
+  | { kind: "reception" };
 
 /** A proposed plan, in business terms. */
 export type ParcelView = {
@@ -89,6 +90,8 @@ export interface HotelDriver {
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void;
   declareStock(item: Item, count: number): void;
   declareIdleStaff(count: number): void;
+  /** Staff members at work at the reception, which has the 2 seats of its first level. */
+  declareReceptionStaff(count: number): void;
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void;
   declareWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void;
   satisfactionOf(guestAlias: string): Promise<number>;
@@ -102,6 +105,8 @@ export interface HotelDriver {
   attendedRooms(): Promise<string[]>;
   /** Bedrooms where a staff member is repairing. */
   repairedRooms(): Promise<string[]>;
+  /** How many staff members work at the reception. */
+  staffAtReception(): Promise<number>;
   /** Where the game itself, on screen, shows the guest after an application. */
   roomShownByGameOf(guestAlias: string): Promise<string | null>;
   /** Makes the server announce a figure that the rules do not give. */

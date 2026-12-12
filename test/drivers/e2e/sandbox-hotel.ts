@@ -41,6 +41,7 @@ export class SandboxHotel {
   readonly #stock: Record<string, number> = {};
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
   #idleStaff = 0;
+  #receptionStaff = 0;
   #nextId = 1000;
   #written = false;
   readonly #sandbox: Sandbox;
@@ -75,6 +76,15 @@ export class SandboxHotel {
 
   declareIdleStaff(count: number): void {
     this.#idleStaff = count;
+  }
+
+  declareReceptionStaff(count: number): void {
+    this.#receptionStaff = count;
+  }
+
+  async staffAtReception(): Promise<number> {
+    const staffs = (await this.#gameHotel()).staffs ?? [];
+    return staffs.filter(staff => staff.job === "lobby").length;
   }
 
   async repairedRooms(): Promise<string[]> {
@@ -173,8 +183,11 @@ export class SandboxHotel {
       for (const [alias, guest] of this.#declared.lodged) await this.#insertGuest(client, alias, guest, 0);
       for (const alias of this.#declared.waiting.keys()) await this.#insertWaiting(client, alias);
       for (const bedroom of this.#declared.bedrooms.values()) await this.#insertBedroom(client, bedroom, floorIds);
-      await client.query(`INSERT INTO room (type, "floorId", position, level, damages) VALUES ('lobby', $1, $2, 0, 0)`, [floorIds.get(0), LOBBY_POSITION]);
+      const lobby = await client.query(`INSERT INTO room (type, "floorId", position, level, damages) VALUES ('lobby', $1, $2, 0, 0) RETURNING id`, [floorIds.get(0), LOBBY_POSITION]);
       for (let staff = 0; staff < this.#idleStaff; staff++) await client.query(`INSERT INTO staff ("hotelId") VALUES ($1)`, [HOTEL_ID]);
+      for (let staff = 0; staff < this.#receptionStaff; staff++) {
+        await client.query(`INSERT INTO staff ("hotelId", job, "roomId") VALUES ($1, 'lobby', $2)`, [HOTEL_ID, lobby.rows[0].id]);
+      }
       for (const talent of talentRows(HOTEL_ID, this.#research)) {
         await client.query(`INSERT INTO lab_talent ("hotelId", "talentId", level) VALUES ($1, $2, $3)`, [talent.hotelId, talent.talentId, talent.level]);
       }

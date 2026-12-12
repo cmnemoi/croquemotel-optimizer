@@ -42,8 +42,8 @@ export function plansToProve(hotel: Hotel, options: SearchOptions): number {
   ]);
   const kits = start.inventory.has("repairKit") ? 2 ** start.bedrooms.filter(bedroom => bedroom.damage.points > 0).length : 1;
   const occupied = start.occupiedBedrooms().length + Math.min(start.waitingGuests.length, bedroomsForQueue);
-  const attentions = countSubsetsUpTo(occupied, start.idleStaff);
-  return countSubsetsUpTo(repairableBy(start).length, start.idleStaff) * dispositions * receptions * kits * attentions;
+  const attentions = countSubsetsUpTo(occupied, start.availableStaff());
+  return countSubsetsUpTo(repairableBy(start).length, start.availableStaff()) * dispositions * receptions * kits * attentions;
 }
 
 /** How many offers a guest may receive in this bedroom, or in any when it is not known yet. */
@@ -83,7 +83,7 @@ class Proof {
 
   run(): Outcome | null {
     const start = this.#hotel.after(this.#collects);
-    for (const repaired of subsetsUpTo(repairableBy(start), start.idleStaff)) {
+    for (const repaired of subsetsUpTo(repairableBy(start), start.availableStaff())) {
       if (!this.#finished) break;
       this.#tryDispositions(repaired.map(bedroom => new RepairAction({ bedroom: bedroom.id, points: bedroom.damage.points })));
     }
@@ -118,7 +118,7 @@ class Proof {
   /** Each set of attentions the idle staff can give, the plan without any more being tried too. */
   #tryAttentions(outcome: Outcome, bedrooms: readonly string[]): void {
     this.#consider(outcome);
-    if (outcome.reached.idleStaff === 0) return;
+    if (outcome.reached.availableStaff() === 0) return;
     bedrooms.forEach((bedroom, index) => {
       if (mayAttend(outcome.reached.bedroom(bedroom), outcome.reached)) this.#tryAttentions(outcome.then(new AttendAction(bedroom)), bedrooms.slice(index + 1));
     });

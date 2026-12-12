@@ -2,6 +2,7 @@ import type { Hotel } from "../domain/hotel.ts";
 import { idealParcel, type ParcelSuggestion } from "../domain/parcel-advice.ts";
 import type { Action } from "../domain/plan.ts";
 import { searchBestPlan, type Optimality } from "../domain/search.ts";
+import { withIdleStaffBackAtReception } from "../domain/staff-work.ts";
 import type { SearchOptions } from "../domain/search-options.ts";
 import type { SearchTime } from "../domain/search-time.ts";
 
@@ -24,15 +25,17 @@ export type FoundPlan = {
 export type PlanSearcher = (hotel: Hotel, options: SearchOptions) => Promise<FoundPlan>;
 
 /**
- * The plan and the parcel, within the budget.
+ * The plan and the parcel, within the budget; the staff left idle go back
+ * to the reception.
  *
  * @spec search.budget
+ * @spec staff.back-to-reception
  */
 export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOptions): FoundPlan {
   const time = budget.first(SEARCH_SHARE);
   const { best, optimality } = searchBestPlan(hotel, time, options);
   const parcel = idealParcel(hotel, best, time, options);
-  return { actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
+  return { actions: withIdleStaffBackAtReception(best).actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
 }
 
 /** A searcher that runs the search right here, within this budget. */

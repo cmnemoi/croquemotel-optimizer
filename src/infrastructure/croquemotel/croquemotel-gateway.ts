@@ -87,8 +87,10 @@ export class CroquemotelGateway implements HotelGateway {
   readonly #http: Http;
   /** What the game calls the guests and bedrooms read so far. */
   readonly directory = new LastReadDirectory();
-  /** Staff waiting in the hall at the last read; each is sent once. */
-  #idleStaffIds: number[] = [];
+  /** Staff available at the last read, those of the hall first; each is sent once. */
+  #availableStaffIds: number[] = [];
+  /** The reception at the last read, where idle staff go back. */
+  #receptionId: number | null = null;
 
   constructor(http: Http) {
     this.#http = http;
@@ -110,14 +112,16 @@ export class CroquemotelGateway implements HotelGateway {
     const game = (await this.#read("/api/hotel")) as GameHotel;
     const research = (await this.#read("/api/research/bonuses")) as GameResearch;
     const staff = new StaffAtRead(game.staffs ?? []);
-    this.#idleStaffIds = staff.idleIds();
+    this.#availableStaffIds = [...staff.idleIds(), ...staff.receptionIds()];
+    this.#receptionId = receptionIn(game)?.id ?? null;
     const hotel = hotelFrom(game, research, staff);
     this.directory.remember(game);
     return { hotel, figures: serverFiguresIn(game) };
   }
 
-  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair */
+  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair @spec apply.reception */
   async execute(action: Action): Promise<void> {
+    if (action.kind === "reception") return this.#send("POST", "/api/staff/assign", { staffId: this.#nextAvailableStaffId(), roomId: this.#receptionId });
     const roomId = Number(action.bedroomId);
     switch (action.kind) {
       case "collect":
@@ -130,14 +134,14 @@ export class CroquemotelGateway implements HotelGateway {
         return this.#send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
       case "attend":
       case "repair":
-        return this.#send("POST", "/api/staff/assign", { staffId: this.#nextIdleStaffId(), roomId });
+        return this.#send("POST", "/api/staff/assign", { staffId: this.#nextAvailableStaffId(), roomId });
       case "assign":
         return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
     }
   }
 
-  #nextIdleStaffId(): number {
-    const staffId = this.#idleStaffIds.shift();
+  #nextAvailableStaffId(): number {
+    const staffId = this.#availableStaffIds.shift();
     if (staffId === undefined) throw new Error("Aucun larbin libre");
     return staffId;
   }
@@ -168,6 +172,10 @@ class StaffAtRead {
     return this.#staff.filter(member => !member.room).map(member => member.id);
   }
 
+  receptionIds(): number[] {
+    return this.#staff.filter(member => member.job === RECEPTION_JOB).map(member => member.id);
+  }
+
   isIn(roomId: number): boolean {
     return this.#staff.some(member => member.room?.id === roomId);
   }
@@ -188,6 +196,23 @@ class StaffAtRead {
   }
 }
 
+/** The job of a staff member at work at the reception. */
+const RECEPTION_JOB = "lobby";
+/** The game's `MAX_LOBBY_CAPACITY`, by level of the reception. */
+const RECEPTION_SEATS_BY_LEVEL = [2, 3, 4, 5, 6];
+
+/** @spec snapshot.staff */
+function receptionSeatsIn(game: GameHotel): number {
+  const reception = receptionIn(game);
+  if (!reception) return 0;
+  const level = typeof reception.level === "object" ? reception.level.level : (reception.level ?? 0);
+  return RECEPTION_SEATS_BY_LEVEL[level] ?? RECEPTION_SEATS_BY_LEVEL.at(-1)!;
+}
+
+function receptionIn(game: GameHotel): GameRoom | undefined {
+  return roomsOf(game).find(room => room.type === "lobby");
+}
+
 function roomsOf(game: GameHotel): GameRoom[] {
   return game.floors.flatMap(floor => floor.rooms);
 }
@@ -199,6 +224,8 @@ function hotelFrom(game: GameHotel, research: GameResearch, staff: StaffAtRead):
     level: HotelLevel.of(game.level),
     research: researchFrom(research),
     idleStaff: staff.idleIds().length,
+    receptionStaff: staff.receptionIds().length,
+    receptionSeats: receptionSeatsIn(game),
     bedrooms: game.floors.flatMap(floor => floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staff))),
     waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
     inventory: inventoryFrom(game.items ?? {}),

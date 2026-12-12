@@ -72,6 +72,9 @@ export function attendLabel(attention: { guestName: string; roomNumber: number; 
   return `Petites attentions pour ${attention.guestName}, chambre ${attention.roomNumber} (+${Math.round(attention.averageGain)} C€ en moyenne)`;
 }
 
+/** @spec panel.reception-label */
+export const RECEPTION_LABEL = "Renvoyer un larbin du hall à l'accueil";
+
 /** @spec panel.repair-label */
 export function repairLabel(repair: { roomNumber: number; points: number; cost: number }): string {
   const points = repair.points === 1 ? "1 point" : `${repair.points} points`;

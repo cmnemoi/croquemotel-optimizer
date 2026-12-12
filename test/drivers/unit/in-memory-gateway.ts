@@ -41,6 +41,7 @@ export class InMemoryHotelGateway implements HotelGateway {
   }
 
   async execute(action: Action): Promise<void> {
+    if (action.kind === "reception") return this.#sendToReception();
     const bedroom = this.#hotel.bedrooms.find(candidate => candidate.id === action.bedroomId);
     if (!bedroom) throw new Error("Pièce introuvable");
     if (action.kind === "collect") {
@@ -100,23 +101,30 @@ export class InMemoryHotelGateway implements HotelGateway {
 
   /** The server's staff `assign` to an occupied bedroom, in its order of refusals; whether the attentions succeed is left to the game. */
   #attend(bedroom: Hotel["bedrooms"][number]): void {
-    if (this.#hotel.idleStaff === 0) throw new Error("Larbin introuvable");
+    if (this.#hotel.availableStaff() === 0) throw new Error("Larbin introuvable");
     if (bedroom.hasStaff) throw new Error("OnlyOneStaff");
     if (!bedroom.guest) throw new Error(bedroom.damage.points > 0 ? "Pas de client à choyer" : "UselessCleaning");
     const end = attentionEndFor(bedroom.guest, this.#hotel);
     if (bedroom.guest.stay.departure && !bedroom.guest.stay.departure.isAfter(end)) throw new Error("TooLateToAttend");
-    this.#hotel = this.#hotel.withIdleStaff(this.#hotel.idleStaff - 1);
+    this.#hotel = this.#hotel.withStaffSentToWork();
     this.#replaceBedroom(bedroom.withGuest(bedroom.guest.withAttentionUntil(end)).withStaff(true));
   }
 
   /** The server's staff `assign` to an empty bedroom, in its order of refusals: it is clean once every point is repaired. */
   #repair(bedroom: Hotel["bedrooms"][number]): void {
-    if (this.#hotel.idleStaff === 0) throw new Error("Larbin introuvable");
+    if (this.#hotel.availableStaff() === 0) throw new Error("Larbin introuvable");
     if (bedroom.hasStaff) throw new Error("OnlyOneStaff");
     if (bedroom.guest) throw new Error("Ce n'est pas une réparation");
     if (bedroom.damage.points === 0) throw new Error("UselessCleaning");
-    this.#hotel = this.#hotel.withIdleStaff(this.#hotel.idleStaff - 1);
+    this.#hotel = this.#hotel.withStaffSentToWork();
     this.#replaceBedroom(bedroom.withRepairUntil(repairEndFor(bedroom, this.#hotel)));
+  }
+
+  /** The server's staff `assign` to the reception, in its order of refusals. */
+  #sendToReception(): void {
+    if (this.#hotel.idleStaff === 0) throw new Error("Larbin introuvable");
+    if (this.#hotel.freeReceptionSeats() === 0) throw new Error("L'accueil est plein");
+    this.#hotel = this.#hotel.withStaffBackAtReception();
   }
 
   /** The server's `useRoomItem`, in its order of refusals. */

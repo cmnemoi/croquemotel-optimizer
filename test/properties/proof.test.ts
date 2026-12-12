@@ -56,7 +56,7 @@ function bruteForce(hotel: Hotel): Outcome {
     }
   };
   const installations = (reached: Hotel, actions: Action[]) => {
-    const candidates: Action[] = [];
+    const candidates: (EquipAction | UseAction)[] = [];
     for (const item of Object.keys(reached.inventory.copies) as Item[]) {
       for (const bedroom of reached.bedrooms) {
         candidates.push(isUsable(item) ? new UseAction({ item, bedroom: bedroom.id }) : new EquipAction({ equipment: item as Equipment, bedroom: bedroom.id }));
