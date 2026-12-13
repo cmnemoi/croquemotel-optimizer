@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.3](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.2...croquemotel-optimizer-v0.12.3) (2026-12-12)
+
+
+### Corrections
+
+* un plan n'est plus déclaré périmé quand l'horloge du serveur dérive d'une milliseconde ([2d8aef6](https://github.com/cmnemoi/croquemotel-optimizer/commit/2d8aef68737a0902e5bcca023182da9c28426690))
+
 ## [0.12.2](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.1...croquemotel-optimizer-v0.12.2) (2026-12-12)
 
 
