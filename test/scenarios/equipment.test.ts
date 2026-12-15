@@ -195,3 +195,38 @@ scenarioTest("an isolation box goes to the guest who gives off smells, not to th
   await optimizer.thenPlanEquips("B", ["isolation"]);
   await optimizer.thenPlanValueIs(74);
 });
+
+/** @spec search.whole-proof @spec equip.from-inventory @spec equip.slots */
+scenarioTest("in a stocked hotel, the single radiator goes to the longer stay even when the other room can fit it", async ({ hotel, optimizer }) => {
+  hotel.isAtLevel(3);
+  hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["hifi"] });
+  hotel.hasBedroom("B", { floor: 1, position: 2 });
+  hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 1, bonus: 3, likes: ["heat"] });
+  hotel.hasLodgedGuest("Bob", { room: "B", leavesAfterNights: 4, bonus: 3, likes: ["heat"] });
+  hotel.hasInStock("radiator");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("A", []);
+  await optimizer.thenPlanEquips("B", ["radiator"]);
+  await optimizer.thenPlanIsOptimal();
+});
+
+/** @spec search.whole-proof @spec isolation.blocks-outgoing */
+scenarioTest("in a stocked hotel, an isolation box on the smelly guest protects both neighbours", async ({ hotel, optimizer }) => {
+  hotel.isAtLevel(3);
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 1 });
+  hotel.hasBedroom("C", { floor: 1, position: 2 });
+  hotel.hasLodgedGuest("Alice", { room: "A", dislikes: ["smells"], leavesAfterNights: 3 });
+  hotel.hasLodgedGuest("Bob", { room: "B", emits: ["smells"], leavesAfterNights: 3 });
+  hotel.hasLodgedGuest("Carol", { room: "C", dislikes: ["smells"], leavesAfterNights: 3 });
+  hotel.hasInStock("isolation");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanEquips("B", ["isolation"]);
+  await optimizer.thenPredictedSatisfactionIs("Alice", 5);
+  await optimizer.thenPredictedSatisfactionIs("Carol", 5);
+  await optimizer.thenPlanIsOptimal();
+});

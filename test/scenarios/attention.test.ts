@@ -37,3 +37,19 @@ scenarioTest("with nobody in the hall, the plan sends no staff", async ({ hotel,
   await optimizer.thenPlanIs([]);
   await optimizer.thenPlanIsOptimal();
 });
+
+/** @spec search.whole-proof @spec hysteria.penalty @spec attend.best-expected */
+scenarioTest("a gift calms the hysteric while the staff member attends to the longer stay", async ({ hotel, optimizer }) => {
+  hotel.isAtLevel(3);
+  hotel.hasBedroom("H", { floor: 1, position: 0 });
+  hotel.hasBedroom("A", { floor: 1, position: 2 });
+  hotel.hasLodgedGuest("Helga", { room: "H", family: "hysteric" });
+  hotel.hasLodgedGuest("Alice", { room: "A", bonus: 6, leavesAfterNights: 5 });
+  hotel.hasInStock("bigPresent");
+  hotel.hasIdleStaff(1);
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanIs([{ kind: "use", item: "bigPresent", room: "H" }, { kind: "attend", room: "A" }]);
+  await optimizer.thenPlanIsOptimal();
+});
