@@ -46,8 +46,7 @@ export function searchBestPlan(hotel: Hotel, time: SearchTime, options: SearchOp
   const found = bestFound(hotel, time, options);
   if (found.optimality === "proven" || time.isOver() || !canProve(hotel, options)) return found;
   const proven = provenBest(hotel, time, options);
-  if (!proven) return found;
-  return { best: proven.isBetterThan(found.best) ? proven : found.best, optimality: "proven" };
+  return { best: proven.best.isBetterThan(found.best) ? proven.best : found.best, optimality: proven.finished ? "proven" : "best-found" };
 }
 
 /** The plan the searches find, proven only when nothing is left to install or send. */
@@ -128,7 +127,7 @@ function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], time: Se
   const mayTryEveryDisposition = dispositionsIn(space) <= (options.maxDispositions ?? MAX_DISPOSITIONS);
   if (mayTryEveryDisposition) {
     const tried = everyDisposition(space, best, time);
-    if (tried.finished) return { best: tried.best, finished: true };
+    return tried;
   }
   return { best, finished: false };
 }

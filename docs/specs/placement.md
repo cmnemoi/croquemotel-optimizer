@@ -514,7 +514,8 @@ rapporte à ses voisins.
   changer : ailleurs, il ne fait que coûter. Cette preuve vient après le
   plan proposé, dans le temps qui reste. Elle est tentée dès que les
   dispositions peuvent toutes être essayées (`search.exact-first`), et
-  s'arrête à la fin du budget : le plan est alors le meilleur trouvé. Plus
+  s'arrête à la fin du budget : le meilleur plan trouvé jusque-là est conservé,
+  même si la preuve n'a pas abouti. Plus
   de temps de recherche laisse donc à la preuve une chance d'aboutir.
   - M 🔥 : sur 100 petits hôtels avec objets et larbins, le plan prouvé
     vaut la force brute, et la force brute ne fait jamais mieux.

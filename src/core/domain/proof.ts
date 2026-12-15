@@ -28,11 +28,11 @@ export function canProve(hotel: Hotel, options: SearchOptions): boolean {
  * The best plan, every plan having been tried: each set of repairs the
  * idle staff could start, each disposition of the guests, and for each,
  * each way to install and use the items of the stock, then each set of
- * attentions. Null when out of time before the end.
+ * attentions. An interrupted proof still returns its best plan, without a guarantee.
  *
  * @spec search.whole-proof
  */
-export function provenBest(hotel: Hotel, time: SearchTime, options: SearchOptions): Outcome | null {
+export function provenBest(hotel: Hotel, time: SearchTime, options: SearchOptions): { best: Outcome; finished: boolean } {
   return new Proof(hotel, time, options).run();
 }
 
@@ -42,7 +42,7 @@ class Proof {
   readonly #time: SearchTime;
   readonly #options: SearchOptions;
   readonly #collects: readonly Action[];
-  #best: Outcome | null = null;
+  #best: Outcome;
   #finished = true;
 
   constructor(hotel: Hotel, time: SearchTime, options: SearchOptions) {
@@ -50,15 +50,16 @@ class Proof {
     this.#time = time;
     this.#options = options;
     this.#collects = collectsOf(hotel);
+    this.#best = Outcome.of(hotel, this.#collects);
   }
 
-  run(): Outcome | null {
+  run(): { best: Outcome; finished: boolean } {
     const start = this.#hotel.after(this.#collects);
     for (const repaired of subsetsUpTo(repairableBy(start), start.idleStaff)) {
       if (!this.#finished) break;
       this.#tryDispositions(repaired.map(bedroom => new RepairAction({ bedroom: bedroom.id, points: bedroom.damage.points })));
     }
-    return this.#finished ? this.#best : null;
+    return { best: this.#best, finished: this.#finished };
   }
 
   #tryDispositions(repairs: readonly RepairAction[]): void {
@@ -82,6 +83,7 @@ class Proof {
     const [bedroom, ...others] = bedrooms;
     if (bedroom === undefined) return this.#tryAttentions(outcome, outcome.reached.occupiedBedrooms().map(occupied => occupied.id));
     for (const offer of offersIn(outcome.reached.bedroom(bedroom), outcome.reached)) {
+      if (!this.#finished) break;
       this.#tryReceptions(offer.reduce((extended, action) => extended.then(action), outcome), others);
     }
   }
@@ -102,15 +104,19 @@ class Proof {
 
   /** Each set of attentions the staff can give, the plan without any more being tried too. */
   #tryEveryAttentionSet(outcome: Outcome, bedrooms: readonly string[]): void {
+    if (this.#time.isOver()) {
+      this.#finished = false;
+      return;
+    }
     this.#consider(outcome);
     if (outcome.reached.idleStaff === 0) return;
     bedrooms.forEach((bedroom, index) => {
-      if (mayAttend(outcome.reached.bedroom(bedroom), outcome.reached)) this.#tryEveryAttentionSet(outcome.then(new AttendAction(bedroom)), bedrooms.slice(index + 1));
+      if (this.#finished && mayAttend(outcome.reached.bedroom(bedroom), outcome.reached)) this.#tryEveryAttentionSet(outcome.then(new AttendAction(bedroom)), bedrooms.slice(index + 1));
     });
   }
 
   #consider(outcome: Outcome): void {
-    if (!this.#best || outcome.isBetterThan(this.#best)) this.#best = outcome;
+    if (outcome.isBetterThan(this.#best)) this.#best = outcome;
   }
 }
 

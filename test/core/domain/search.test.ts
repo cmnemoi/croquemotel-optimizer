@@ -88,17 +88,20 @@ test("the plan moves no more guests than the cap allows", () => {
 });
 
 /** @spec search.whole-proof @spec search.budget */
-test("a proof cut short claims nothing, wherever the time runs out", () => {
-  const hotel = aHotel([aBedroom("A", 0, aGuest("Ann", { likes: Effects.of("heat"), stay: Stay.lodgedUntil(GameHour.of(5005 * 24 + 10)) }))], [], Inventory.of({ radiator: 1 }));
+test("a proof cut short keeps its best plan without claiming optimality", () => {
+  const hotel = aHotel([aBedroom("A", 0, aGuest("Ann", { likes: Effects.of("heat"), stay: Stay.lodgedUntil(GameHour.of(5005 * 24 + 10)) }))], [], Inventory.of({ radiator: 1, fireworks: 1 }));
   const overAtCheck = (last: number) => {
     let checks = 0;
     return new SearchTime(() => ++checks >= last);
   };
   const options = { moveCap: DEFAULT_MOVE_CAP };
-  const whole = provenBest(hotel, SearchTime.UNLIMITED, options)!;
+  const whole = provenBest(hotel, SearchTime.UNLIMITED, options);
+  const cutShort = Array.from({ length: 10 }, (_, index) => provenBest(hotel, overAtCheck(index + 1), options));
 
-  const cutShort = [1, 2, 3].map(last => provenBest(hotel, overAtCheck(last), options));
-
-  assert.deepEqual(whole.actions.map(action => action.describe()), ["equip radiator A"]);
-  assert.deepEqual(cutShort, [null, null, null]);
+  assert.equal(whole.finished, true);
+  assert.deepEqual(whole.best.actions.map(action => action.describe()), ["equip radiator A"]);
+  const interrupted = cutShort.filter(proof => !proof.finished);
+  assert.ok(interrupted.length > 0);
+  assert.ok(interrupted.some(proof => proof.best.value.isSameAs(whole.best.value)), "an interrupted proof must keep the improvement it found");
+  for (const proof of cutShort.filter(proof => proof.finished)) assert.ok(whole.best.value.isSameAs(proof.best.value));
 });

@@ -105,7 +105,9 @@ test("on 100 small hotels with items and staff, the plan proven optimal is worth
     const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
     const brute = bruteForce(hotel);
 
-    assert.ok(provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES)!.value.isSameAs(brute.value), `hotel #${index}: the proof alone misses the brute force's ${brute.value.amount}`);
+    const proof = provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
+    assert.ok(proof.finished);
+    assert.ok(proof.best.value.isSameAs(brute.value), `hotel #${index}: the proof alone misses the brute force's ${brute.value.amount}`);
     assert.ok(!brute.value.isGreaterThan(best.value), `hotel #${index}: brute force ${brute.value.amount} above ${best.value.amount} (${optimality})`);
     if (optimality === "proven") {
       proven++;
