@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.4](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.3...croquemotel-optimizer-v0.12.4) (2026-12-15)
+
+
+### Performances
+
+* accelerate exact optimization of small stocked hotels ([#29](https://github.com/cmnemoi/croquemotel-optimizer/issues/29)) ([3616217](https://github.com/cmnemoi/croquemotel-optimizer/commit/3616217175f9b84217440f295e57ce021187a768))
+
 ## [0.12.3](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.2...croquemotel-optimizer-v0.12.3) (2026-12-12)
 
 
