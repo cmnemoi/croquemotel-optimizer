@@ -1,0 +1,97 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { proposePlan } from "../../src/core/application/propose-plan.ts";
+import { searchingWithin } from "../../src/core/application/search-plan.ts";
+import type { Hotel } from "../../src/core/domain/hotel.ts";
+import { Inventory } from "../../src/core/domain/inventory.ts";
+import { Outcome } from "../../src/core/domain/objective.ts";
+import { Damage } from "../../src/core/domain/values/damage.ts";
+import { Duration } from "../../src/core/domain/values/duration.ts";
+import { searchTimeWithin } from "../../src/infrastructure/userscript/search-budget.ts";
+import { InMemoryHotelGateway } from "../drivers/unit/in-memory-gateway.ts";
+import { maxHotel } from "../support/max-hotel.ts";
+import { smallStockedHotel } from "../support/small-stocked-hotel.ts";
+
+const DEFAULT_BUDGET = Duration.ofSeconds(2);
+const DEFAULT_LIMIT = Duration.ofMilliseconds(2_200);
+const PARCEL_LIMIT = Duration.ofMilliseconds(5_200);
+
+/** CPU time excludes time for which this thread was descheduled by the CI runner. */
+const threadClock = () => {
+  const { user, system } = process.threadCpuUsage();
+  return (user + system) / 1_000;
+};
+
+async function measurePlan(hotel: Hotel, budget = DEFAULT_BUDGET) {
+  const before = Outcome.of(hotel, []).value;
+  const gateway = new InMemoryHotelGateway(hotel);
+  const searcher = searchingWithin(searchTimeWithin(budget, threadClock));
+  const startedAt = threadClock();
+
+  const plan = await proposePlan(gateway, searcher);
+
+  const spent = threadClock() - startedAt;
+  const value = Outcome.of(hotel, plan.actions).value;
+  return { plan, spent, value, gain: value.minus(before) };
+}
+
+/** @spec search.budget */
+test("the biggest hotel improves its stay value by at least 150 within the default budget and 200 ms", async context => {
+  const hotel = maxHotel(1);
+
+  const { spent, gain } = await measurePlan(hotel);
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, +${gain.amount} C€ net`);
+  assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+  assert.ok(gain.amount >= 150, `only +${gain.amount} C€ net`);
+});
+
+/** @spec search.budget @spec attend.best-expected @spec repair.idle-staff */
+test("the biggest hotel with idle staff and damaged empty bedrooms gains at least 250 within the default budget and 200 ms", async context => {
+  const hotel = maxHotel(1).withIdleStaff(10);
+  const damaged = hotel.bedrooms.filter(bedroom => !bedroom.guest).reduce((damaging, bedroom) => damaging.withBedroom(bedroom.withDamage(Damage.of(3))), hotel);
+
+  const { spent, gain } = await measurePlan(damaged);
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, +${gain.amount} C€ net`);
+  assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+  assert.ok(gain.amount >= 250, `only +${gain.amount} C€ net`);
+});
+
+/** @spec search.whole-proof @spec search.budget */
+test("the seven-bedroom hotel with five guests and stocked items attains its known optimal value within the default budget", async context => {
+  const hotel = smallStockedHotel();
+
+  const { plan, spent, value } = await measurePlan(hotel);
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
+  assert.equal(value.amount, 201);
+  assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+});
+
+/** @spec search.whole-proof @spec search.budget */
+test("a small hotel with a much larger stock still returns a worthwhile plan within the default budget", async context => {
+  const hotel = smallStockedHotel().withInventory(Inventory.of({
+    radiator: 1, humidifier: 1, isolation: 3, fireworks: 3, friend: 5, present: 3,
+    bigPresent: 1, mattress: 1, buffet: 1, diamondBed: 1, hifi: 1, cupboard: 1,
+  }, 5));
+
+  const { plan, spent, value } = await measurePlan(hotel);
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
+  assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+  assert.ok(value.amount >= 240, `only ${value.amount} C€ net`);
+});
+
+/** @spec search.budget @spec parcel.unlocks-waiting */
+test("the proven stocked hotel does not spend the remaining fifteen-second budget proving hypothetical parcels", async context => {
+  const hotel = smallStockedHotel();
+
+  const { plan, spent, value } = await measurePlan(hotel, Duration.ofSeconds(15));
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, parcels complete: ${plan.parcelSearchFinished}`);
+  assert.equal(plan.optimality, "proven");
+  assert.equal(value.amount, 201);
+  assert.equal(plan.parcelSearchFinished, true);
+  assert.ok(spent <= PARCEL_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+});

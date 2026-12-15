@@ -5,24 +5,25 @@ import { readFileSync } from "node:fs";
 const read = (path: string) => readFileSync(path, "utf8");
 
 /** @spec ci.main */
-test("CI checks types, runs the unit tests, then the property tests, then builds the userscript and runs the e2e tests on it, on every push to main and every pull request", () => {
+test("CI checks types, runs the unit tests, then performance and property tests, then builds the userscript and runs the e2e tests on it, on every push to main and every pull request", () => {
   const ci = read(".github/workflows/ci.yml");
 
   assert.match(ci, /push:\s*\n\s*branches:\s*\[main\]/);
   assert.match(ci, /pull_request:/);
-  const steps = ["npm ci", "npm run typecheck", "npm run test:unit", "npm run test:properties", "npm run test:e2e"].map(step => ci.indexOf(`run: ${step}`));
+  const steps = ["npm ci", "npm run typecheck", "npm run test:unit", "npm run test:performance", "npm run test:properties", "npm run test:e2e"].map(step => ci.indexOf(`run: ${step}`));
   assert.ok(steps.every(position => position >= 0), "every step is there");
   assert.deepEqual(steps, [...steps].sort((first, second) => first - second), "the fast tests fail first, the e2e ones last");
   assert.match(JSON.parse(read("package.json")).scripts["test:e2e"], /^npm run build && /, "the e2e tests always run on a fresh build");
 });
 
 /** @spec ci.fast-unit */
-test("the unit tests leave out the property tests, which run on their own", () => {
+test("the unit tests leave out performance and property tests, which each run on their own", () => {
   const scripts = JSON.parse(read("package.json")).scripts;
 
-  assert.match(scripts["test:unit"], /"test\/!\(properties\)\/\*\*\/\*\.test\.ts"/);
+  assert.match(scripts["test:unit"], /"test\/!\(properties\|performance\)\/\*\*\/\*\.test\.ts"/);
+  assert.match(scripts["test:performance"], /"test\/performance\/\*\*\/\*\.test\.ts"/);
   assert.match(scripts["test:properties"], /"test\/properties\/\*\*\/\*\.test\.ts"/);
-  assert.match(scripts.test, /test:unit && npm run test:properties && npm run test:e2e/);
+  assert.match(scripts.test, /test:unit && npm run test:performance && npm run test:properties && npm run test:e2e/);
   assert.deepEqual(JSON.parse(read("stryker.config.json")).tap.testFiles, ["test/scenarios/**/*.test.ts", "test/core/**/*.test.ts"], "the property tests are too slow to run against every mutant");
 });
 
@@ -68,7 +69,7 @@ test("CI measures the coverage of src by the unit tests with Node's own runner a
   assert.match(coverage, /node --test .*--experimental-test-coverage/);
   assert.match(coverage, /--test-coverage-include="src\/\*\*"/);
   assert.match(coverage, /--test-reporter=lcov --test-reporter-destination=coverage\/lcov\.info/);
-  assert.match(coverage, /"test\/!\(properties\)\/\*\*\/\*\.test\.ts"$/, "the unit tests only: the budget tests would not hold under measurement");
+  assert.match(coverage, /"test\/!\(properties\|performance\)\/\*\*\/\*\.test\.ts"$/, "the unit tests only: the budget tests would not hold under measurement");
   assert.ok(ci.indexOf("run: npm run test:coverage") > ci.indexOf("run: npm run test:properties"), "after the tests that must fail first");
   assert.match(ci, /uses: codecov\/codecov-action@v5\s*\n\s*with:\s*\n\s*files: coverage\/lcov\.info\s*\n\s*use_oidc: true/);
   assert.match(ci, /id-token: write/, "Codecov trusts the workflow itself: no secret to keep");

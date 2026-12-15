@@ -529,7 +529,7 @@ rapporte à ses voisins.
   même si la preuve n'a pas abouti. Plus
   de temps de recherche laisse donc à la preuve une chance d'aboutir.
   - 🔥 : sept chambres, cinq clients et onze objets utilisables → preuve
-    à 201 C€ nets en moins de cinq secondes.
+    à 201 C€ nets en moins de 5,2 s avec un budget de 15 s.
   - M 🔥 : sur 100 petits hôtels avec objets et larbins, le plan prouvé
     vaut la force brute, et la force brute ne fait jamais mieux.
   - B 🔥 : un radiateur en stock dans un petit hôtel → « Plan optimal ».
@@ -571,7 +571,18 @@ rapporte à ses voisins.
   placements cherchés après chaque réparation possible seule (les 6 plus
   abîmées) et après les plus abîmées ensemble.
   - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
-    réponse dans le budget + 200 ms.
+    réponse dans le budget + 200 ms, et amélioration nette d'au moins
+    150 C€ sur l'hôtel de référence ; 250 C€ sur sa variante avec larbins
+    libres et chambres vides abîmées.
+  - B 🔥 : petit hôtel avec 7 chambres, 5 clients et 11 objets → valeur
+    optimale connue de 201 C€ nets en 2 s de budget (200 ms de tolérance
+    sur la réponse complète), même si la preuve n'aboutit pas. Avec
+    davantage d'objets, au moins 240 C€ nets dans le même délai.
+  - B : budget réglé sur 15 s pour le petit hôtel de référence → plan
+    optimal à 201 C€ nets et chaque effet du colis idéal essayé, réponse
+    en 5,2 s au plus.
+  - Ces garde-fous mesurent le temps CPU du thread de calcul, excluant
+    la préparation des hôtels de test et l'attente de l'ordonnanceur.
 
 ## Plan
 
@@ -715,8 +726,9 @@ scenarioTest("a liked effect from one neighbour adds 2", async ({ hotel }) => {
 
 `scenarioTest` enregistre chaque scénario une fois par driver, comme un test
 paramétré. `npm run test:unit` lance les tests sur le driver `unit`,
-`npm run test:e2e` les scénarios sur le driver `e2e` ; `npm test` enchaîne les
-deux, comme la CI : les tests unitaires échouent vite, avant les e2e.
+`npm run test:e2e` les scénarios sur le driver `e2e` ; `npm test` lance les
+deux, ainsi que les tests de performance et de propriétés, comme la CI :
+les tests unitaires échouent vite, avant les e2e.
 
 | Driver | Ce qu'il exerce | Vitesse |
 |---|---|---|
@@ -730,17 +742,19 @@ panneau) le dit, et l'autre driver l'ignore en affichant pourquoi.
 
 `{#ci.fast-unit}` Les tests unitaires restent rapides : ce sont eux qu'on
 lance à chaque modification. Les tests de propriétés (des centaines d'hôtels
-aléatoires comparés à une force brute ou à une simulation de référence) et le
-test du budget sur le plus gros hôtel vivent dans `test/properties/` et ont
-leur commande, `npm run test:properties`. `npm test` et la CI les lancent
-entre les tests unitaires et les e2e. La campagne de mutation ne les lance
-pas : trop lents pour être rejoués contre chaque mutant.
+aléatoires comparés à une force brute ou à une simulation de référence)
+vivent dans `test/properties/` et ont leur commande, `npm run test:properties`.
+Les tests de performance vivent dans `test/performance/` et ont leur commande,
+`npm run test:performance`. `npm test` et la CI lancent ces deux suites
+séparément entre les tests unitaires et les e2e. Ni la mesure de couverture
+ni la campagne de mutation ne les lancent : trop lents pour être rejoués
+contre chaque mutant, et le budget CPU ne tiendrait pas sous instrumentation.
 
 ## Intégration et livraison continues
 
 - `{#ci.main}` GitHub Actions, développement trunk-based. À chaque push sur
   `main` et sur chaque pull request : types, tests unitaires, tests de
-  propriétés, puis build du
+  performance, tests de propriétés, puis build du
   userscript et tests e2e sur ce build. Un test unitaire en échec arrête la CI
   avant les e2e ; les e2e testent toujours le fichier qui sera publié.
 - `{#ci.deep-cache}` Avant les tests, le remake est cloné à un commit fixé,

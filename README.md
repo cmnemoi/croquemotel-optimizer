@@ -23,11 +23,15 @@ confiance au plan.
 
 - `npm test` : architecture, traçabilité de la spec, et chaque scénario métier
   sur deux drivers : `unit` (le core en mémoire) et `e2e` (le userscript dans
-  le jeu d'un vrai serveur du remake, sous Chrome). La première fois, le remake est cloné et construit
+  le jeu d'un vrai serveur du remake, sous Chrome), ainsi que les tests de
+  performance et de propriétés. La première fois, le remake est cloné et construit
   dans `.cache/` (quelques minutes).
-- `npm run test:unit` : tous les tests sur le driver `unit` (quelques secondes) ;
-  `npm run test:e2e` : les scénarios sur le driver `e2e`. `npm test` enchaîne
-  les deux.
+- `npm run test:unit` : les tests unitaires (quelques secondes) ;
+  `npm run test:e2e` : les scénarios sur le driver `e2e`.
+- `npm run test:performance` : les garde-fous de performance seuls (temps CPU
+  et qualité des plans, hôtels petit et maximal). Ils ont leur propre étape
+  dans la CI à chaque PR.
+- `npm run test:properties` : les tests de propriétés.
 - `npm run test:coverage` : les tests unitaires avec la couverture de `src/`
   (rapport dans `coverage/lcov.info`, envoyé à Codecov par la CI).
 - `npm run typecheck` : types.
