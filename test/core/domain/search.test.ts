@@ -1,6 +1,10 @@
 import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { ItemValuation } from "../../../src/core/domain/item.ts";
+import { HotelLevel } from "../../../src/core/domain/values/hotel-level.ts";
+import { Money } from "../../../src/core/domain/values/money.ts";
 import { dispositionsOf } from "../../../src/core/domain/dispositions.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { canProve, provenBest } from "../../../src/core/domain/proof.ts";
@@ -104,4 +108,19 @@ test("a proof cut short keeps its best plan without claiming optimality", () => 
   assert.ok(interrupted.length > 0);
   assert.ok(interrupted.some(proof => proof.best.value.isSameAs(whole.best.value)), "an interrupted proof must keep the improvement it found");
   for (const proof of cutShort.filter(proof => proof.finished)) assert.ok(whole.best.value.isSameAs(proof.best.value));
+});
+
+/** @spec search.whole-proof @spec item.mattress @spec item.fireworks */
+test("the mattress can add a lasting bonus even when fireworks destroy it that night", () => {
+  const hotel = new Hotel({
+    ...aHotel([aBedroom("A", 0)], [aGuest("Ann", { dislikes: Effects.of("heat") })], Inventory.of({ mattress: 1, fireworks: 1 })),
+    level: HotelLevel.of(3),
+    valuation: ItemValuation.atRate(Money.of(1)),
+  });
+
+  const { best, finished } = provenBest(hotel, NEVER_OUT_OF_TIME, { moveCap: 0 });
+
+  assert.equal(finished, true);
+  assert.equal(best.value.amount, 70);
+  assert.deepEqual(best.actions.filter(action => action.kind === "equip").map(action => action.equipment).sort(), ["fireworks", "mattress"]);
 });

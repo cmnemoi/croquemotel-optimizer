@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { proposePlan } from "../../src/core/application/propose-plan.ts";
+import { searchBestPlan } from "../../src/core/domain/search.ts";
+import { smallStockedHotel } from "../support/small-stocked-hotel.ts";
 import { searchingWithin } from "../../src/core/application/search-plan.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
 import { Duration } from "../../src/core/domain/values/duration.ts";
@@ -36,4 +38,16 @@ test("the biggest hotel with idle staff and every empty bedroom damaged still ge
 
   const spent = threadClock() - startedAt;
   assert.ok(spent <= 2_200, `${Math.round(spent)} ms`);
+});
+
+/** @spec search.whole-proof @spec search.budget */
+test("the seven-bedroom hotel with five guests and stocked items is proven optimal within five seconds", () => {
+  const hotel = smallStockedHotel();
+  const startedAt = threadClock();
+
+  const { best, optimality } = searchBestPlan(hotel, searchTimeWithin(Duration.ofSeconds(5), threadClock));
+
+  assert.equal(optimality, "proven");
+  assert.equal(best.value.amount, 201);
+  assert.ok(threadClock() - startedAt < 5_200);
 });

@@ -4,6 +4,7 @@ import type { Bedroom } from "./bedroom.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { isWorthInstalling, type Equipment } from "./equipment.ts";
 import type { Hotel } from "./hotel.ts";
+import { hasIndependentReceptions, independentProof } from "./independent-proof.ts";
 import type { UsableItem } from "./item.ts";
 import { Outcome } from "./objective.ts";
 import { collectsOf, placementSpace } from "./placement-space.ts";
@@ -32,8 +33,9 @@ export function canProve(hotel: Hotel, options: SearchOptions): boolean {
  *
  * @spec search.whole-proof
  */
-export function provenBest(hotel: Hotel, time: SearchTime, options: SearchOptions): { best: Outcome; finished: boolean } {
-  return new Proof(hotel, time, options).run();
+export function provenBest(hotel: Hotel, time: SearchTime, options: SearchOptions, seed = Outcome.of(hotel, collectsOf(hotel))): { best: Outcome; finished: boolean } {
+  if (hasIndependentReceptions(hotel)) return independentProof(hotel, time, options, seed);
+  return new Proof(hotel, time, options, seed).run();
 }
 
 /** A depth-first walk of every plan, each step extending the outcome of the previous one instead of evaluating it again. */
@@ -45,12 +47,12 @@ class Proof {
   #best: Outcome;
   #finished = true;
 
-  constructor(hotel: Hotel, time: SearchTime, options: SearchOptions) {
+  constructor(hotel: Hotel, time: SearchTime, options: SearchOptions, seed: Outcome) {
     this.#hotel = hotel;
     this.#time = time;
     this.#options = options;
     this.#collects = collectsOf(hotel);
-    this.#best = Outcome.of(hotel, this.#collects);
+    this.#best = seed;
   }
 
   run(): { best: Outcome; finished: boolean } {

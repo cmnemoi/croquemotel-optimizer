@@ -480,9 +480,10 @@ rapporte à ses voisins.
 ## Recherche
 
 - `{#search.exact-first}` Quand l'hôtel compte au plus 50 000 dispositions
-  (comptées avant de chercher), l'outil les essaie toutes, après la
-  recherche tabou et en partant de son plan : où finit chaque client de la
-  file (une chambre libre ou la file) et chaque client déplaçable (sa
+  (comptées avant de chercher), l'outil les essaie toutes. Lorsque les
+  séjours sont indépendants et que le stock est utilisable, la preuve part
+  directement du plan glouton ; sinon, elle part du meilleur plan tabou.
+  Elle essaie où finit chaque client de la file (une chambre libre ou la file) et chaque client déplaçable (sa
   chambre ou une autre). Une disposition devient un plan si des
   déménagements, chacun vers une chambre libre à ce moment, y mènent, dans
   la limite du plafond. S'il les a toutes essayées dans le budget, sans
@@ -492,7 +493,9 @@ rapporte à ses voisins.
     optimal.
   - B : une disposition de plus que le seuil → pas d'énumération, « meilleur
     plan trouvé ».
-- `{#search.fallback}` D'abord, quatre recherches tabou avec perturbations,
+- `{#search.fallback}` Pour les hôtels qui ne se prêtent pas à la preuve
+  indépendante, ou quand celle-ci est interrompue, quatre recherches tabou
+  avec perturbations,
   chacune avec ses propres tirages, partent du plan glouton et cherchent où
   chaque client finit, déménagements compris. À chaque pas, elles essaient
   quelques clients tirés au hasard dans chaque chambre, gardent le meilleur
@@ -507,16 +510,24 @@ rapporte à ses voisins.
     trouvent le plan de la force brute au moins 95 fois.
   - B : les mêmes tirages d'une fois à l'autre → le même plan.
 - `{#search.whole-proof}` Avec un objet en stock ou un larbin libre, le plan
-  n'est « optimal » que si tout a été essayé : chaque ensemble de
+  n'est « optimal » que si tout a été essayé ou écarté par une borne sûre : chaque ensemble de
   réparations, chaque disposition des clients, et pour chacune, chaque
   façon de poser et d'utiliser les objets du stock, puis chaque ensemble
   d'attentions. Un équipement n'est essayé que chez un client qu'il peut
-  changer : ailleurs, il ne fait que coûter. Cette preuve vient après le
-  plan proposé, dans le temps qui reste. Elle est tentée dès que les
+  changer : ailleurs, il ne fait que coûter. Dans un hôtel hors débutant,
+  sans larbin libre, kit de réparation, Bombe ni Hystérique, la preuve
+  peut éliminer les effets seulement détestés et les équipements détruits
+  avant de produire un effet utile. Les séjours sont mémorisés par
+  configuration locale ; à équipements fixés, les cadeaux sont évalués
+  indépendamment, puis combinés dans les limites du stock. Une branche
+  dont même les meilleurs cadeaux restants ne peuvent battre le plan
+  courant est écartée. La preuve est tentée dès que les
   dispositions peuvent toutes être essayées (`search.exact-first`), et
   s'arrête à la fin du budget : le meilleur plan trouvé jusque-là est conservé,
   même si la preuve n'a pas abouti. Plus
   de temps de recherche laisse donc à la preuve une chance d'aboutir.
+  - 🔥 : sept chambres, cinq clients et onze objets utilisables → preuve
+    à 201 C€ nets en moins de cinq secondes.
   - M 🔥 : sur 100 petits hôtels avec objets et larbins, le plan prouvé
     vaut la force brute, et la force brute ne fait jamais mieux.
   - B 🔥 : un radiateur en stock dans un petit hôtel → « Plan optimal ».
@@ -544,7 +555,11 @@ rapporte à ses voisins.
   - 🔥 : plan périmé recalculé après une relecture lente → la recherche a
     encore tout son budget.
 - `{#search.budget}` Budget réglable, 2 s par défaut. Il couvre toute la
-  réponse : la recherche des placements s'arrête à 85 % de 85 % du budget
+  réponse : pour une petite recherche indépendante, 90 % du temps de
+  recherche est réservé à la preuve (le reste à la recherche tabou si
+  nécessaire) ; dans les autres petites recherches avec objets ou larbins,
+  20 % du temps amorce un plan avant la preuve. Hors de ce chemin, la recherche
+  des placements s'arrête à 85 % de 85 % du budget
   quand le stock a de quoi poser, à 85 % sinon ; les recherches des poses
   et celle du colis idéal, à 85 %. La première pose gloutonne des
   équipements, du plan proposé comme du plan refait autour d'un colis, va
