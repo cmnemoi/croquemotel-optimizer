@@ -465,7 +465,9 @@ rapporte à ses voisins.
 - `{#parcel.unlocks-waiting}` Le colis idéal ne regarde que les chambres
   restées libres après le plan : il ne voit pas un colis qui rendrait
   plaçable un client que le plan laisse dans la file. L'outil essaie donc
-  aussi chaque effet avec un plan refait autour du colis. Si ce plan place un
+  aussi chaque effet avec un plan refait autour du colis. Au-delà de 1 000
+  dispositions, ce plan hypothétique utilise la recherche tabou, sans preuve
+  exhaustive, pour laisser du temps aux autres effets. Si ce plan place un
   client que le plan proposé laisse dans la file, ce colis est candidat lui
   aussi, avec pour gain l'écart avec le plan proposé : le panneau propose
   celui des deux qui rapporte le plus, en une seule phrase. Quand c'est

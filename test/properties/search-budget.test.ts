@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { proposePlan } from "../../src/core/application/propose-plan.ts";
+import { searchPlan } from "../../src/core/application/search-plan.ts";
+import { Outcome } from "../../src/core/domain/objective.ts";
 import { searchBestPlan } from "../../src/core/domain/search.ts";
 import { smallStockedHotel } from "../support/small-stocked-hotel.ts";
 import { searchingWithin } from "../../src/core/application/search-plan.ts";
@@ -49,5 +51,17 @@ test("the seven-bedroom hotel with five guests and stocked items is proven optim
 
   assert.equal(optimality, "proven");
   assert.equal(best.value.amount, 201);
+  assert.ok(threadClock() - startedAt < 5_200);
+});
+
+/** @spec search.budget @spec parcel.unlocks-waiting */
+test("the proven stocked hotel does not spend the remaining fifteen-second budget proving hypothetical parcels", () => {
+  const hotel = smallStockedHotel();
+  const startedAt = threadClock();
+
+  const plan = searchPlan(hotel, searchTimeWithin(Duration.ofSeconds(15), threadClock), { moveCap: 10 });
+
+  assert.equal(plan.optimality, "proven");
+  assert.equal(Outcome.of(hotel, plan.actions).value.amount, 201);
   assert.ok(threadClock() - startedAt < 5_200);
 });
