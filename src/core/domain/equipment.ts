@@ -83,3 +83,8 @@ export function canChangeAnythingWith(equipment: Equipment, guest: Guest): boole
 export function isWorthInstalling(equipment: Equipment, bedroom: Bedroom, hotel: Hotel): boolean {
   return canChangeAnythingWith(equipment, bedroom.guest!) && bedroom.acceptsEquipmentAt(equipment, hotel.now);
 }
+
+/** Without a Bomb or Hysteric, a disliked effect cannot improve a stay. */
+export function canImproveGuestWith(equipment: Equipment, guest: Guest): boolean {
+  return ACTS_BEYOND_ITS_EFFECTS.includes(equipment) || effectsEmittedBy(equipment).list().some(effect => guest.likes.has(effect));
+}

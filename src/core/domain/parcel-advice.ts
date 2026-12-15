@@ -16,6 +16,8 @@ import { Money } from "./values/money.ts";
 const PARCEL_TASTES = EVERY_EFFECT;
 const PARCEL_EFFECTS: readonly Effect[] = ["humidity", "heat", "noise", "smells", "food"];
 const SUGGESTED_PARCEL_ID = "suggested-parcel";
+/** Advice is hypothetical: it should try every effect, not spend the remaining budget proving a single rebuilt plan. */
+const MAX_HYPOTHETICAL_DISPOSITIONS = 1_000;
 
 export type ParcelSuggestion = {
   bedroomId: string;
@@ -84,12 +86,13 @@ function parcelUnlockingQueue(hotel: Hotel, proposed: Outcome, time: SearchTime,
   let best: { rebuilt: Outcome; emits: Effect; parcelPlacement: AssignAction; unlockedGuestIds: string[]; gain: Money } | null = null;
   let triedEveryEffect = true;
   const timeLeft = time.unshared();
+  const hypotheticalOptions = { ...options, maxDispositions: Math.min(options.maxDispositions ?? MAX_HYPOTHETICAL_DISPOSITIONS, MAX_HYPOTHETICAL_DISPOSITIONS) };
   for (const effect of PARCEL_EFFECTS) {
     if (time.isOver()) {
       triedEveryEffect = false;
       break;
     }
-    const rebuilt = searchBestPlan(withParcel(hotel, effect, NO_TASTES), timeLeft, options).best;
+    const rebuilt = searchBestPlan(withParcel(hotel, effect, NO_TASTES), timeLeft, hypotheticalOptions).best;
     const placements = rebuilt.actions.filter(action => action instanceof AssignAction);
     const parcelPlacement = placements.find(placement => placement.guestId === SUGGESTED_PARCEL_ID);
     const unlockedGuestIds = placements.map(placement => placement.guestId).filter(guestId => leftWaiting.has(guestId));

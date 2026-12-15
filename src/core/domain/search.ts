@@ -4,6 +4,7 @@ import { Outcome } from "./objective.ts";
 import { AssignAction, RepairAction } from "./plan.ts";
 import { mayRepair } from "./repair.ts";
 import { withInstallations } from "./installation.ts";
+import { hasIndependentReceptions } from "./independent-proof.ts";
 import { canProve, provenBest } from "./proof.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { collectsOf, placementSpace, type PlacementSpace } from "./placement-space.ts";
@@ -23,10 +24,15 @@ const TABU_RUNS = 4;
 /** The share of the search's time the placements may take when there is something to install: the installations get the rest. */
 const PLACEMENT_SHARE = 0.85;
 
+/** Keep most of a small stocked hotel's budget for the complete proof. */
+const PROOF_SEED_SHARE = 0.2;
+/** If the independent proof is interrupted, the usual search can still improve its plan. */
+const INDEPENDENT_PROOF_SHARE = 0.9;
+
 /**
- * A greedy plan, bettered by tabu searches; then, for a small hotel, every
- * disposition, which proves the plan or finds better. The placements take
- * part of the time; the installations, the rest.
+ * A small hotel with independent stays goes straight from a greedy plan to
+ * exact search. Coupled stays and large hotels keep the tabu search, and
+ * try to prove the result when they can.
  *
  * @spec search.exact-first
  * @spec search.fallback
@@ -43,11 +49,26 @@ const PLACEMENT_SHARE = 0.85;
  * @spec assign.unplaced-worth-nothing
  */
 export function searchBestPlan(hotel: Hotel, time: SearchTime, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
-  const found = bestFound(hotel, time, options);
-  if (found.optimality === "proven" || time.isOver() || !canProve(hotel, options)) return found;
-  const proven = provenBest(hotel, time, options);
-  if (!proven) return found;
-  return { best: proven.isBetterThan(found.best) ? proven : found.best, optimality: "proven" };
+  const mayProve = canProve(hotel, options);
+  const needsWholeProof = !hotel.inventory.isEmpty() || hotel.idleStaff > 0;
+  if (mayProve && needsWholeProof && hasIndependentReceptions(hotel) && !time.isOver()) {
+    return independentSearch(hotel, time, options);
+  }
+  const found = bestFound(hotel, mayProve && needsWholeProof ? time.first(PROOF_SEED_SHARE) : time, options);
+  if (found.optimality === "proven" || time.isOver() || !mayProve) return found;
+  const proven = provenBest(hotel, time, options, found.best);
+  return { best: proven.best.isBetterThan(found.best) ? proven.best : found.best, optimality: proven.finished ? "proven" : "best-found" };
+}
+
+/** Start with a cheap valid plan, then spend the budget on proof rather than four tabu runs. */
+function independentSearch(hotel: Hotel, time: SearchTime, options: SearchOptions): SearchResult {
+  const placed = greedyPlacements(placementSpace(hotel, [], options.moveCap));
+  const seed = withInstallations(hotel, placed, SearchTime.SPENT);
+  const proof = provenBest(hotel, time.first(INDEPENDENT_PROOF_SHARE), options, seed);
+  if (proof.finished) return { best: proof.best, optimality: "proven" };
+  if (time.isOver()) return { best: proof.best, optimality: "best-found" };
+  const fallback = bestFound(hotel, time.unshared(), options);
+  return { best: bestOf([proof.best, fallback.best]), optimality: fallback.optimality };
 }
 
 /** The plan the searches find, proven only when nothing is left to install or send. */
@@ -128,7 +149,7 @@ function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], time: Se
   const mayTryEveryDisposition = dispositionsIn(space) <= (options.maxDispositions ?? MAX_DISPOSITIONS);
   if (mayTryEveryDisposition) {
     const tried = everyDisposition(space, best, time);
-    if (tried.finished) return { best: tried.best, finished: true };
+    return tried;
   }
   return { best, finished: false };
 }

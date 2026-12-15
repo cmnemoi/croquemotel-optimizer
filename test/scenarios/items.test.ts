@@ -104,3 +104,20 @@ scenarioTest("when the player values a token at 10 C€, a present is worth more
 
   await optimizer.thenPlanUsesNothing();
 });
+
+/** @spec search.whole-proof @spec item.present */
+scenarioTest("in a stocked hotel, the big present goes to the longer stay and each guest receives at most one", async ({ hotel, optimizer }) => {
+  hotel.isAtLevel(3);
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasBedroom("B", { floor: 1, position: 2 });
+  hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 3 });
+  hotel.hasLodgedGuest("Bob", { room: "B", leavesAfterNights: 5 });
+  hotel.hasInStock("present");
+  hotel.hasInStock("bigPresent");
+
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanUses("present", ["A"]);
+  await optimizer.thenPlanUses("bigPresent", ["B"]);
+  await optimizer.thenPlanIsOptimal();
+});

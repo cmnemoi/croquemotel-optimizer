@@ -95,6 +95,12 @@ export class Outcome {
     return Money.of(revenue - departureCosts + expectedItems + fromActions);
   }
 
+  /** The contribution of a lodged guest, before the cost of the plan's actions. */
+  stayValueIn(bedroomId: string): { value: Money; atTen: boolean } {
+    const line = this.#ledger.lines.get(bedroomId)!;
+    return { value: Money.of(line.revenue - line.departureCost + line.expectedItems), atTen: line.atTen };
+  }
+
   get guestsAtTen(): number {
     return this.#ledger.guestsAtTen;
   }

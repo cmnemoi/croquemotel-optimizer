@@ -465,7 +465,9 @@ rapporte à ses voisins.
 - `{#parcel.unlocks-waiting}` Le colis idéal ne regarde que les chambres
   restées libres après le plan : il ne voit pas un colis qui rendrait
   plaçable un client que le plan laisse dans la file. L'outil essaie donc
-  aussi chaque effet avec un plan refait autour du colis. Si ce plan place un
+  aussi chaque effet avec un plan refait autour du colis. Au-delà de 1 000
+  dispositions, ce plan hypothétique utilise la recherche tabou, sans preuve
+  exhaustive, pour laisser du temps aux autres effets. Si ce plan place un
   client que le plan proposé laisse dans la file, ce colis est candidat lui
   aussi, avec pour gain l'écart avec le plan proposé : le panneau propose
   celui des deux qui rapporte le plus, en une seule phrase. Quand c'est
@@ -480,9 +482,10 @@ rapporte à ses voisins.
 ## Recherche
 
 - `{#search.exact-first}` Quand l'hôtel compte au plus 50 000 dispositions
-  (comptées avant de chercher), l'outil les essaie toutes, après la
-  recherche tabou et en partant de son plan : où finit chaque client de la
-  file (une chambre libre ou la file) et chaque client déplaçable (sa
+  (comptées avant de chercher), l'outil les essaie toutes. Lorsque les
+  séjours sont indépendants et que le stock est utilisable, la preuve part
+  directement du plan glouton ; sinon, elle part du meilleur plan tabou.
+  Elle essaie où finit chaque client de la file (une chambre libre ou la file) et chaque client déplaçable (sa
   chambre ou une autre). Une disposition devient un plan si des
   déménagements, chacun vers une chambre libre à ce moment, y mènent, dans
   la limite du plafond. S'il les a toutes essayées dans le budget, sans
@@ -492,7 +495,9 @@ rapporte à ses voisins.
     optimal.
   - B : une disposition de plus que le seuil → pas d'énumération, « meilleur
     plan trouvé ».
-- `{#search.fallback}` D'abord, quatre recherches tabou avec perturbations,
+- `{#search.fallback}` Pour les hôtels qui ne se prêtent pas à la preuve
+  indépendante, ou quand celle-ci est interrompue, quatre recherches tabou
+  avec perturbations,
   chacune avec ses propres tirages, partent du plan glouton et cherchent où
   chaque client finit, déménagements compris. À chaque pas, elles essaient
   quelques clients tirés au hasard dans chaque chambre, gardent le meilleur
@@ -507,15 +512,24 @@ rapporte à ses voisins.
     trouvent le plan de la force brute au moins 95 fois.
   - B : les mêmes tirages d'une fois à l'autre → le même plan.
 - `{#search.whole-proof}` Avec un objet en stock ou un larbin libre, le plan
-  n'est « optimal » que si tout a été essayé : chaque ensemble de
+  n'est « optimal » que si tout a été essayé ou écarté par une borne sûre : chaque ensemble de
   réparations, chaque disposition des clients, et pour chacune, chaque
   façon de poser et d'utiliser les objets du stock, puis chaque ensemble
   d'attentions. Un équipement n'est essayé que chez un client qu'il peut
-  changer : ailleurs, il ne fait que coûter. Cette preuve vient après le
-  plan proposé, dans le temps qui reste. Elle est tentée dès que les
+  changer : ailleurs, il ne fait que coûter. Dans un hôtel hors débutant,
+  sans larbin libre, kit de réparation, Bombe ni Hystérique, la preuve
+  peut éliminer les effets seulement détestés et les équipements détruits
+  avant de produire un effet utile. Les séjours sont mémorisés par
+  configuration locale ; à équipements fixés, les cadeaux sont évalués
+  indépendamment, puis combinés dans les limites du stock. Une branche
+  dont même les meilleurs cadeaux restants ne peuvent battre le plan
+  courant est écartée. La preuve est tentée dès que les
   dispositions peuvent toutes être essayées (`search.exact-first`), et
-  s'arrête à la fin du budget : le plan est alors le meilleur trouvé. Plus
+  s'arrête à la fin du budget : le meilleur plan trouvé jusque-là est conservé,
+  même si la preuve n'a pas abouti. Plus
   de temps de recherche laisse donc à la preuve une chance d'aboutir.
+  - 🔥 : sept chambres, cinq clients et onze objets utilisables → preuve
+    à 201 C€ nets en moins de 5,2 s avec un budget de 15 s.
   - M 🔥 : sur 100 petits hôtels avec objets et larbins, le plan prouvé
     vaut la force brute, et la force brute ne fait jamais mieux.
   - B 🔥 : un radiateur en stock dans un petit hôtel → « Plan optimal ».
@@ -543,7 +557,11 @@ rapporte à ses voisins.
   - 🔥 : plan périmé recalculé après une relecture lente → la recherche a
     encore tout son budget.
 - `{#search.budget}` Budget réglable, 2 s par défaut. Il couvre toute la
-  réponse : la recherche des placements s'arrête à 85 % de 85 % du budget
+  réponse : pour une petite recherche indépendante, 90 % du temps de
+  recherche est réservé à la preuve (le reste à la recherche tabou si
+  nécessaire) ; dans les autres petites recherches avec objets ou larbins,
+  20 % du temps amorce un plan avant la preuve. Hors de ce chemin, la recherche
+  des placements s'arrête à 85 % de 85 % du budget
   quand le stock a de quoi poser, à 85 % sinon ; les recherches des poses
   et celle du colis idéal, à 85 %. La première pose gloutonne des
   équipements, du plan proposé comme du plan refait autour d'un colis, va
@@ -553,7 +571,18 @@ rapporte à ses voisins.
   placements cherchés après chaque réparation possible seule (les 6 plus
   abîmées) et après les plus abîmées ensemble.
   - B : hôtel maximal (147 emplacements, 140 logés, 15 en file, 20 objets) →
-    réponse dans le budget + 200 ms.
+    réponse dans le budget + 200 ms, et amélioration nette d'au moins
+    150 C€ sur l'hôtel de référence ; 250 C€ sur sa variante avec larbins
+    libres et chambres vides abîmées.
+  - B 🔥 : petit hôtel avec 7 chambres, 5 clients et 11 objets → valeur
+    optimale connue de 201 C€ nets en 2 s de budget (200 ms de tolérance
+    sur la réponse complète), même si la preuve n'aboutit pas. Avec
+    davantage d'objets, au moins 240 C€ nets dans le même délai.
+  - B : budget réglé sur 15 s pour le petit hôtel de référence → plan
+    optimal à 201 C€ nets et chaque effet du colis idéal essayé, réponse
+    en 5,2 s au plus.
+  - Ces garde-fous mesurent le temps CPU du thread de calcul, excluant
+    la préparation des hôtels de test et l'attente de l'ordonnanceur.
 
 ## Plan
 
@@ -697,8 +726,9 @@ scenarioTest("a liked effect from one neighbour adds 2", async ({ hotel }) => {
 
 `scenarioTest` enregistre chaque scénario une fois par driver, comme un test
 paramétré. `npm run test:unit` lance les tests sur le driver `unit`,
-`npm run test:e2e` les scénarios sur le driver `e2e` ; `npm test` enchaîne les
-deux, comme la CI : les tests unitaires échouent vite, avant les e2e.
+`npm run test:e2e` les scénarios sur le driver `e2e` ; `npm test` lance les
+deux, ainsi que les tests de performance et de propriétés, comme la CI :
+les tests unitaires échouent vite, avant les e2e.
 
 | Driver | Ce qu'il exerce | Vitesse |
 |---|---|---|
@@ -712,17 +742,19 @@ panneau) le dit, et l'autre driver l'ignore en affichant pourquoi.
 
 `{#ci.fast-unit}` Les tests unitaires restent rapides : ce sont eux qu'on
 lance à chaque modification. Les tests de propriétés (des centaines d'hôtels
-aléatoires comparés à une force brute ou à une simulation de référence) et le
-test du budget sur le plus gros hôtel vivent dans `test/properties/` et ont
-leur commande, `npm run test:properties`. `npm test` et la CI les lancent
-entre les tests unitaires et les e2e. La campagne de mutation ne les lance
-pas : trop lents pour être rejoués contre chaque mutant.
+aléatoires comparés à une force brute ou à une simulation de référence)
+vivent dans `test/properties/` et ont leur commande, `npm run test:properties`.
+Les tests de performance vivent dans `test/performance/` et ont leur commande,
+`npm run test:performance`. `npm test` et la CI lancent ces deux suites
+séparément entre les tests unitaires et les e2e. Ni la mesure de couverture
+ni la campagne de mutation ne les lancent : trop lents pour être rejoués
+contre chaque mutant, et le budget CPU ne tiendrait pas sous instrumentation.
 
 ## Intégration et livraison continues
 
 - `{#ci.main}` GitHub Actions, développement trunk-based. À chaque push sur
   `main` et sur chaque pull request : types, tests unitaires, tests de
-  propriétés, puis build du
+  performance, tests de propriétés, puis build du
   userscript et tests e2e sur ce build. Un test unitaire en échec arrête la CI
   avant les e2e ; les e2e testent toujours le fichier qui sera publié.
 - `{#ci.deep-cache}` Avant les tests, le remake est cloné à un commit fixé,
