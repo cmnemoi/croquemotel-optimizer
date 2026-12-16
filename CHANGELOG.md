@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.4...croquemotel-optimizer-v0.13.0) (2026-12-16)
+
+
+### Nouveautés
+
+* diagnostiquer et rejouer un calcul lent depuis le panneau ([#31](https://github.com/cmnemoi/croquemotel-optimizer/issues/31)) ([641b3cc](https://github.com/cmnemoi/croquemotel-optimizer/commit/641b3cc80f7e9e6ce7de311409ed7d03fb93cfe6))
+
 ## [0.12.4](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.3...croquemotel-optimizer-v0.12.4) (2026-12-15)
 
 
