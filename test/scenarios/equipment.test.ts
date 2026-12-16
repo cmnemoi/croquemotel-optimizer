@@ -226,7 +226,12 @@ scenarioTest("in a stocked hotel, an isolation box on the smelly guest protects 
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanEquips("B", ["isolation"]);
-  await optimizer.thenPredictedSatisfactionIs("Alice", 5);
-  await optimizer.thenPredictedSatisfactionIs("Carol", 5);
   await optimizer.thenPlanIsOptimal();
+  // Only Bob appears in the action list. The forecast covers all three stays.
+  await optimizer.thenPlanValueIs(148);
+  await optimizer.appliesPlan();
+
+  await optimizer.thenApplicationSucceeded();
+  await hotel.thenSatisfactionIs("Alice", 5);
+  await hotel.thenSatisfactionIs("Carol", 5);
 });
