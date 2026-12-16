@@ -148,7 +148,7 @@ function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], time: Se
   }
   const mayTryEveryDisposition = dispositionsIn(space) <= (options.maxDispositions ?? MAX_DISPOSITIONS);
   if (mayTryEveryDisposition) {
-    const tried = everyDisposition(space, best, time);
+    const tried = everyDisposition(space, best, time, options);
     return tried;
   }
   return { best, finished: false };
@@ -163,9 +163,10 @@ function placementsFrom(hotel: Hotel, repairs: readonly RepairAction[], time: Se
  * @spec move.worth-for-neighbors
  * @spec move.cap
  */
-function everyDisposition(space: PlacementSpace, seed: Outcome, time: SearchTime): { best: Outcome; finished: boolean } {
+function everyDisposition(space: PlacementSpace, seed: Outcome, time: SearchTime, options: SearchOptions): { best: Outcome; finished: boolean } {
   let best = seed;
   const finished = forEachDisposition(space, time, (partial, settled) => {
+    if (options.counts) options.counts.dispositions++;
     if (best.value.isGreaterThan(partial.value)) return;
     const actions = actionsReaching(settled, space.freeBedrooms, space.moveCap);
     if (!actions) return;

@@ -46,6 +46,8 @@ test("from the game's answers of a real hotel, the worker finds the plan the pag
 
   assert.ok("found" in reply, "failure" in reply ? reply.failure : "");
   assert.equal(reply.id, 7);
+  assert.ok(reply.found.metrics);
+  assert.deepEqual(decodeFoundPlan(reply.found).metrics, reply.found.metrics);
   const expected = searchPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 10 });
   assert.deepEqual(decodeFoundPlan(reply.found).actions.map(action => action.describe()), expected.actions.map(action => action.describe()));
   assert.equal(reply.found.optimality, expected.optimality);
@@ -201,7 +203,9 @@ test("when the worker stays silent 3 s past its budget, the page searches on its
   await Promise.resolve();
   assert.equal(searchedInPage, false, "still within the budget and its margin");
   context.mock.timers.tick(1);
-  await searching;
+  const fallback = await searching;
+  assert.equal(fallback.execution, "fallback");
+  assert.ok(fallback.workerWaitMs! >= 0);
 
   assert.equal(searchedInPage, true);
 });

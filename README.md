@@ -19,6 +19,18 @@ Le panneau compare aussi, à chaque ouverture, ses calculs avec ceux du
 serveur. S'il affiche un écart, les règles du jeu ont changé : ne fais pas
 confiance au plan.
 
+## Diagnostiquer un calcul lent
+
+Ouvre **Diagnostic du calcul** sous le plan, puis **Télécharger le diagnostic (.json)**
+avant d’appliquer le plan. Le fichier reste sur ton appareil. Il contient la configuration
+de jeu utilisée par le solveur, avec des alias pour les chambres et les clients,
+les réglages et les mesures. Un résultat en cache conserve le calcul initial.
+
+Depuis la racine du dépôt, lance `node tools/replay.ts croquemotel-diagnostic.json`
+avec Node 24 pour comparer le plan et ses temps au calcul initial. Le rejeu utilise
+le code local, sans réseau ni navigateur. La machine et le budget peuvent modifier
+le résultat quand la recherche s’interrompt avant la preuve.
+
 ## Développer
 
 - `npm test` : architecture, traçabilité de la spec, et chaque scénario métier

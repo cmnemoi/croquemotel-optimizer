@@ -854,3 +854,13 @@ règles et IDs quand leur lot commencera :
   négligeable (environ 40 Ko).
 - API pour le bot Discord : un adaptateur à venir. Un serveur ne peut pas lire
   `/api/hotel` sans le cookie de session du joueur, ce qui reste à décider.
+
+## Diagnostic de performance
+
+- `{#panel.diagnostic}` Dans le panneau, « Diagnostic du calcul » indique la version,
+  les réglages, la durée de lecture, la recherche principale, les colis, le recours
+  éventuel à la page et son attente. Les compteurs du plan principal mesurent les
+  visites de dispositions exhaustives (répétitions comprises) et les évaluations
+  locales avec ou sans réutilisation. Un plan en cache garde le diagnostic initial.
+  Le téléchargement JSON local permet de rejouer le calcul avant application,
+  avec des alias ordonnés et sans réponses HTTP brutes ni identité du joueur.

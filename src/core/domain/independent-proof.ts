@@ -58,6 +58,7 @@ class IndependentProof {
     const space = placementSpace(this.#hotel, [], this.#options.moveCap);
     const finished = forEachDisposition(space, this.#time, (partial, settled) => {
       if (!this.#finished) return;
+      if (this.#options.counts) this.#options.counts.dispositions++;
       const placements = actionsReaching(settled, space.freeBedrooms, space.moveCap);
       if (!placements) return;
       const rooms = roomsIn(partial.reached);
@@ -99,7 +100,11 @@ class IndependentProof {
 
   #offersIn(room: Room, equipment: readonly EquipAction[], key: string, reached: () => Outcome): readonly GiftOffer[] {
     const cached = this.#receptions.get(key);
-    if (cached) return cached;
+    if (cached) {
+      if (this.#options.counts) this.#options.counts.cacheHits++;
+      return cached;
+    }
+    if (this.#options.counts) this.#options.counts.localEvaluations++;
     const outcome = reached();
     const equipmentCost = equipment.reduce((cost, action) => cost + this.#hotel.valuation.valueOf(action.equipment).amount, 0);
     const priced = (candidate: Outcome, action: UseAction | null): GiftOffer => {

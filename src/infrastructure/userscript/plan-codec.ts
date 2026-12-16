@@ -16,6 +16,7 @@ type ActionData =
 
 /** A found plan as plain data, the only kind a Web Worker can send. */
 export type FoundPlanData = {
+  metrics?: FoundPlan["metrics"];
   actions: ActionData[];
   optimality: Optimality;
   bestParcel: (Omit<ParcelSuggestion, "gain"> & { gain: number }) | null;
@@ -24,6 +25,7 @@ export type FoundPlanData = {
 
 export function encodeFoundPlan(found: FoundPlan): FoundPlanData {
   return {
+    metrics: found.metrics,
     actions: found.actions.map(encodeAction),
     optimality: found.optimality,
     bestParcel: found.bestParcel && { ...found.bestParcel, gain: found.bestParcel.gain.amount },
@@ -33,6 +35,7 @@ export function encodeFoundPlan(found: FoundPlan): FoundPlanData {
 
 export function decodeFoundPlan(plain: FoundPlanData): FoundPlan {
   return {
+    metrics: plain.metrics,
     actions: plain.actions.map(decodeAction),
     optimality: plain.optimality,
     bestParcel: plain.bestParcel && { ...plain.bestParcel, gain: Money.of(plain.bestParcel.gain) },

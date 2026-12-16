@@ -25,7 +25,7 @@ const threadClock = () => {
 async function measurePlan(hotel: Hotel, budget = DEFAULT_BUDGET) {
   const before = Outcome.of(hotel, []).value;
   const gateway = new InMemoryHotelGateway(hotel);
-  const searcher = searchingWithin(searchTimeWithin(budget, threadClock));
+  const searcher = searchingWithin(searchTimeWithin(budget, threadClock), threadClock);
   const startedAt = threadClock();
 
   const plan = await proposePlan(gateway, searcher);

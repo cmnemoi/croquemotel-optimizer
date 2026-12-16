@@ -21,9 +21,10 @@ export async function applyPlan(
   plan: ProposedPlan,
   searcher: PlanSearcher,
   settings?: PlanSettings,
+  now?: () => number,
 ): Promise<ApplyResult> {
   if (hasChangedSince(plan, await gateway.snapshot())) {
-    return { kind: "outdated", newPlan: await proposePlan(gateway, searcher, undefined, settings) };
+    return { kind: "outdated", newPlan: await proposePlan(gateway, searcher, undefined, settings, now) };
   }
   const done: Action[] = [];
   const deferred = deferredPlacementsOf(plan.basis, plan.actions);

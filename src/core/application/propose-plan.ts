@@ -9,7 +9,7 @@ import type { Duration } from "../domain/values/duration.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
-import type { PlanSearcher } from "./search-plan.ts";
+import type { PlanSearcher, SearchMetrics } from "./search-plan.ts";
 
 /**
  * Every setting the player chose for the plan: the search options, how long
@@ -20,6 +20,14 @@ export type PlanSettings = SearchOptions & { budget?: Duration; tokenRate?: numb
 export type ProposedPlan = {
   /** The latest snapshot on which the plan is valid. */
   basis: Hotel;
+  diagnostic?: {
+    basis: Hotel;
+    readMs: number;
+    totalMs: number;
+    metrics: SearchMetrics;
+    execution: "worker" | "fallback";
+    workerWaitMs: number;
+  };
   fromCache: boolean;
   actions: readonly Action[];
   optimality: Optimality;
@@ -49,9 +57,12 @@ export async function proposePlan(
   searcher: PlanSearcher,
   previousPlan?: ProposedPlan,
   settings: PlanSettings = { moveCap: DEFAULT_MOVE_CAP },
+  now?: () => number,
 ): Promise<ProposedPlan> {
   const { budget: _budget, tokenRate: _tokenRate, ...options } = settings;
+  const started = now?.() ?? 0;
   const hotel = await gateway.snapshot();
+  const readMs = (now?.() ?? 0) - started;
   if (previousPlan && isStillTheBestFor(hotel, previousPlan, settings)) return { ...previousPlan, basis: hotel, fromCache: true };
   const found = await searcher(hotel, options);
   const best = Outcome.of(hotel, found.actions);
@@ -69,6 +80,10 @@ export async function proposePlan(
     parcelsWaiting: parcelsWaitingIn(hotel.after(found.actions)),
     settings,
     attentionGains: attentionGainsIn(hotel, best),
+    diagnostic: now && found.metrics && found.execution ? {
+      basis: hotel, readMs, totalMs: now() - started, metrics: found.metrics,
+      execution: found.execution, workerWaitMs: found.workerWaitMs ?? 0,
+    } : undefined,
   };
 }
 
