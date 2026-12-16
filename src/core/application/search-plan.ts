@@ -2,7 +2,7 @@ import type { Hotel } from "../domain/hotel.ts";
 import { idealParcel, type ParcelSuggestion } from "../domain/parcel-advice.ts";
 import type { Action } from "../domain/plan.ts";
 import { searchBestPlan, type Optimality } from "../domain/search.ts";
-import type { SearchOptions } from "../domain/search-options.ts";
+import type { ProofCounts, SearchOptions } from "../domain/search-options.ts";
 import type { SearchTime } from "../domain/search-time.ts";
 
 /**
@@ -13,7 +13,11 @@ import type { SearchTime } from "../domain/search-time.ts";
 const SEARCH_SHARE = 0.85;
 
 /** What the search found: everything else in a proposed plan follows from it. */
+export type SearchMetrics = ProofCounts & { planMs: number; parcelMs: number };
 export type FoundPlan = {
+  metrics?: SearchMetrics;
+  execution?: "worker" | "fallback";
+  workerWaitMs?: number;
   actions: readonly Action[];
   optimality: Optimality;
   bestParcel: ParcelSuggestion | null;
@@ -28,14 +32,18 @@ export type PlanSearcher = (hotel: Hotel, options: SearchOptions) => Promise<Fou
  *
  * @spec search.budget
  */
-export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOptions): FoundPlan {
+export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOptions, now?: () => number): FoundPlan {
   const time = budget.first(SEARCH_SHARE);
-  const { best, optimality } = searchBestPlan(hotel, time, options);
+  const counts = { dispositions: 0, localEvaluations: 0, cacheHits: 0 };
+  const start = now?.() ?? 0;
+  const { best, optimality } = searchBestPlan(hotel, time, now ? { ...options, counts } : options);
+  const placed = now?.() ?? 0;
   const parcel = idealParcel(hotel, best, time, options);
-  return { actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
+  const metrics = now ? { ...counts, planMs: placed - start, parcelMs: now() - placed } : undefined;
+  return { metrics, actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
 }
 
 /** A searcher that runs the search right here, within this budget. */
-export function searchingWithin(budget: SearchTime): PlanSearcher {
-  return async (hotel, options) => searchPlan(hotel, budget, options);
+export function searchingWithin(budget: SearchTime, now?: () => number): PlanSearcher {
+  return async (hotel, options) => searchPlan(hotel, budget, options, now);
 }

@@ -2,7 +2,7 @@ import { applyPlan } from "../../core/application/apply-plan.ts";
 import { compareWithServer } from "../../core/application/compare-with-server.ts";
 import type { HotelGateway } from "../../core/application/hotel-gateway.ts";
 import { proposePlan, type PlanSettings } from "../../core/application/propose-plan.ts";
-import { searchingWithin, type PlanSearcher } from "../../core/application/search-plan.ts";
+import { searchPlan, type PlanSearcher } from "../../core/application/search-plan.ts";
 import { valuedAt } from "../../core/application/valued-gateway.ts";
 import { CroquemotelGateway } from "../croquemotel/croquemotel-gateway.ts";
 import { browserHttp } from "./browser-http.ts";
@@ -60,11 +60,11 @@ const searcher: PlanSearcher = workerSearcher({
   answers: () => recorder.answers(),
   tokenRate: () => settings.tokenRate.value(),
   budget: () => settings.searchBudget(),
-  fallback: (hotel, options) => searchingWithin(searchTimeWithin(settings.searchBudget()))(hotel, options),
+  fallback: async (hotel, options) => searchPlan(hotel, searchTimeWithin(settings.searchBudget()), options, () => performance.now()),
 });
 mountPanel(document, {
-  proposePlan: previousPlan => proposePlan(valued(), searcher, previousPlan, planSettings()),
-  applyPlan: plan => applyPlan(valued(), plan, searcher, planSettings()),
+  proposePlan: previousPlan => proposePlan(valued(), searcher, previousPlan, planSettings(), () => performance.now()),
+  applyPlan: plan => applyPlan(valued(), plan, searcher, planSettings(), () => performance.now()),
   compareWithServer: () => compareWithServer(game),
   directory: game.directory,
   refreshGame,

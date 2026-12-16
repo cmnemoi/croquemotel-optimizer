@@ -19,6 +19,9 @@ const STYLE = `
   color: #fff; cursor: pointer; font: inherit; }
 #cmo-panel button:disabled { opacity: .5; cursor: wait; }
 #cmo-panel .cmo-settings { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e4dcea; font-size: 12px; color: #6b5a7a; }
+#cmo-panel summary { cursor: pointer; font-weight: 600; }
+#cmo-panel details[open] summary { margin-bottom: 6px; }
+#cmo-panel details a { color: #6b3fa0; text-decoration: underline; }
 #cmo-panel .cmo-settings label { display: block; }
 #cmo-panel .cmo-settings label + label { margin-top: 4px; }
 #cmo-panel .cmo-settings input { width: 5em; margin: 0 4px; font: inherit; }
@@ -108,6 +111,25 @@ export class PanelView {
       onApply();
     });
     this.#show(...summary, steps, apply, parcel);
+  }
+
+  /** @spec panel.diagnostic */
+  showDiagnostic(report: { lines: string[]; json: () => string }): void {
+    const details = this.#page.createElement("details");
+    details.className = "cmo-settings";
+    const summary = this.#page.createElement("summary");
+    summary.textContent = "Diagnostic du calcul";
+    const download = this.#page.createElement("a");
+    download.textContent = "Télécharger le diagnostic (.json)";
+    download.download = "croquemotel-diagnostic.json";
+    download.href = "#";
+    download.addEventListener("click", () => {
+      const url = URL.createObjectURL(new Blob([report.json()], { type: "application/json" }));
+      download.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    });
+    details.append(summary, ...report.lines.map(line => this.#text(line)), download);
+    this.#panel.append(details);
   }
 
   #show(...content: Node[]): void {

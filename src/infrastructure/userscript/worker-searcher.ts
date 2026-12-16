@@ -36,10 +36,13 @@ type Setup = {
 export function workerSearcher(setup: Setup): PlanSearcher {
   const worker = new LazyWorker(setup);
   return async (hotel, options) => {
+    const started = performance.now();
     try {
-      return await worker.search(hotel, options);
+      const plan = await worker.search(hotel, options);
+      return { ...plan, execution: "worker" };
     } catch {
-      return setup.fallback(hotel, options);
+      const workerWaitMs = performance.now() - started;
+      return { ...await setup.fallback(hotel, options), execution: "fallback", workerWaitMs };
     }
   };
 }

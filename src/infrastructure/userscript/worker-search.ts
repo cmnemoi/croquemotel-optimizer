@@ -34,7 +34,7 @@ export async function answer(request: SearchRequest): Promise<SearchReply> {
     const hotel = await valuedAt(game, ItemValuation.atRate(Money.of(request.tokenRate))).snapshot();
     if (hotel.fingerprint() !== request.fingerprint) return { id: request.id, failure: "The game's answers are not those of the hotel read" };
     const budget = searchTimeWithin(Duration.ofMilliseconds(request.budgetMilliseconds));
-    return { id: request.id, found: encodeFoundPlan(searchPlan(hotel, budget, { moveCap: request.moveCap })) };
+    return { id: request.id, found: encodeFoundPlan(searchPlan(hotel, budget, { moveCap: request.moveCap }, () => performance.now())) };
   } catch (failure) {
     return { id: request.id, failure: messageOf(failure) };
   }

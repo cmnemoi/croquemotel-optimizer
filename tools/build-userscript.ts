@@ -16,7 +16,7 @@ const worker = await build({
 
 await build({
   entryPoints: ["src/infrastructure/userscript/main.ts"],
-  define: { SEARCH_WORKER_SOURCE: JSON.stringify(worker.outputFiles[0]!.text) },
+  define: { SCRIPT_VERSION: JSON.stringify(version), SEARCH_WORKER_SOURCE: JSON.stringify(worker.outputFiles[0]!.text) },
   bundle: true,
   format: "iife",
   target: "es2022",

@@ -1,3 +1,4 @@
+import { diagnosticReport } from "./diagnostic.ts";
 import type { ApplyResult } from "../../core/application/apply-plan.ts";
 import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
@@ -6,6 +7,8 @@ import { messageOf } from "../../core/application/failure-message.ts";
 import { note, PanelView, warning, type NumberField } from "./panel-view.ts";
 import { PlanPresenter, type Directory } from "./plan-presenter.ts";
 import { MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
+
+declare const SCRIPT_VERSION: string;
 
 /** A number the player sets on the panel; saving returns false when the value is not a valid one. */
 type NumberSetting = { value(): number; save(value: number): boolean };
@@ -46,6 +49,7 @@ class PanelController {
   readonly #services: PanelServices;
   readonly #view: PanelView;
   readonly #presenter: PlanPresenter;
+  #revision = 0;
   /** The plan last shown: proposed again as long as the hotel has not changed. */
   #previousPlan: ProposedPlan | undefined;
 
@@ -57,13 +61,17 @@ class PanelController {
   }
 
   async #propose(): Promise<void> {
+    const revision = ++this.#revision;
     this.#view.showLines(note("Calcul du meilleur plan…"));
     try {
       const started = performance.now();
       const plan = await this.#services.proposePlan(this.#previousPlan);
       const searchTime = Duration.between(started, performance.now());
-      this.#showPlan(plan, await this.#services.compareWithServer(), searchTime);
+      if (revision !== this.#revision) return;
+      const gaps = await this.#services.compareWithServer();
+      if (revision === this.#revision) this.#showPlan(plan, gaps, searchTime);
     } catch (failure) {
+      if (revision !== this.#revision) return;
       this.#view.showLines(warning(`Impossible de lire l'hôtel : ${messageOf(failure)}`));
     }
   }
@@ -71,6 +79,7 @@ class PanelController {
   #showPlan(plan: ProposedPlan, gaps: Gap[], searchTime: Duration): void {
     this.#previousPlan = plan;
     this.#view.showPlan(this.#presenter.display(plan, gaps, searchTime), () => void this.#applyAndReport(plan));
+    if (plan.diagnostic) this.#view.showDiagnostic(diagnosticReport(plan, SCRIPT_VERSION));
   }
 
   async #applyAndReport(plan: ProposedPlan): Promise<void> {

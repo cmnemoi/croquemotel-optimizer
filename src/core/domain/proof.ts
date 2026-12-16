@@ -67,6 +67,7 @@ class Proof {
   #tryDispositions(repairs: readonly RepairAction[]): void {
     const space = placementSpace(this.#hotel, repairs, this.#options.moveCap);
     const finished = forEachDisposition(space, this.#time, (_, settled) => {
+      if (this.#options.counts) this.#options.counts.dispositions++;
       const placements = actionsReaching(settled, space.freeBedrooms, space.moveCap);
       if (!placements) return;
       const placed = Outcome.of(this.#hotel, [...space.collected.actions, ...placements]);
