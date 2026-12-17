@@ -165,7 +165,9 @@ class IndependentProof {
       if (atTen === this.#best.guestsAtTen && actions.length + gifts.length > this.#best.actions.length) return;
     }
     const candidate = Outcome.of(this.#hotel, [...actions, ...gifts]);
-    if (candidate.isBetterThan(this.#best)) this.#best = candidate;
+    if (!candidate.isBetterThan(this.#best)) return;
+    this.#best = candidate;
+    this.#options.onProofBest?.();
   }
 
   #withinBudget(): boolean {

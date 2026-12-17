@@ -78,13 +78,18 @@ test("replaying an occupied hotel preserves the optimum, queue and stock while c
     level: HotelLevel.of(3),
   });
   const replay = restoreHotel(JSON.parse(JSON.stringify(snapshotForReplay(original))));
-  const run = (hotel: Hotel) => searchPlan(hotel, SearchTime.UNLIMITED, { moveCap: 0 }, () => 0);
+  const run = (hotel: Hotel) => {
+    let tick = 0;
+    return searchPlan(hotel, SearchTime.UNLIMITED, { moveCap: 0 }, () => tick++);
+  };
 
   const first = run(original);
   const second = run(replay);
 
   assert.equal(second.optimality, "proven");
   assert.equal(Outcome.of(replay, second.actions).value.amount, Outcome.of(original, first.actions).value.amount);
+  assert.ok(second.metrics!.bestPlanMs > 0);
+  assert.ok(second.metrics!.bestPlanMs < second.metrics!.planMs);
   assert.ok(second.metrics!.dispositions > 0);
   assert.ok(second.metrics!.cacheHits > 0);
   assert.ok(second.metrics!.localEvaluations > 0);

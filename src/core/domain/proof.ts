@@ -34,6 +34,7 @@ export function canProve(hotel: Hotel, options: SearchOptions): boolean {
  * @spec search.whole-proof
  */
 export function provenBest(hotel: Hotel, time: SearchTime, options: SearchOptions, seed = Outcome.of(hotel, collectsOf(hotel))): { best: Outcome; finished: boolean } {
+  options.onProofBest?.();
   if (hasIndependentReceptions(hotel)) return independentProof(hotel, time, options, seed);
   return new Proof(hotel, time, options, seed).run();
 }
@@ -119,7 +120,9 @@ class Proof {
   }
 
   #consider(outcome: Outcome): void {
-    if (outcome.isBetterThan(this.#best)) this.#best = outcome;
+    if (!outcome.isBetterThan(this.#best)) return;
+    this.#best = outcome;
+    this.#options.onProofBest?.();
   }
 }
 

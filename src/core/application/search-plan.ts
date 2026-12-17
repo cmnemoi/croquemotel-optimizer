@@ -13,7 +13,7 @@ import type { SearchTime } from "../domain/search-time.ts";
 const SEARCH_SHARE = 0.85;
 
 /** What the search found: everything else in a proposed plan follows from it. */
-export type SearchMetrics = ProofCounts & { planMs: number; parcelMs: number };
+export type SearchMetrics = ProofCounts & { bestPlanMs: number; planMs: number; parcelMs: number };
 export type FoundPlan = {
   metrics?: SearchMetrics;
   execution?: "worker" | "fallback";
@@ -36,10 +36,15 @@ export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOpti
   const time = budget.first(SEARCH_SHARE);
   const counts = { dispositions: 0, localEvaluations: 0, cacheHits: 0 };
   const start = now?.() ?? 0;
-  const { best, optimality } = searchBestPlan(hotel, time, now ? { ...options, counts } : options);
+  // Time the incumbent entering proof and each improvement. A heuristic
+  // result is available when the heuristic returns, including after fallback.
+  let incumbentAt: number | undefined;
+  const onProofBest = () => { incumbentAt = now?.(); };
+  const { best, optimality } = searchBestPlan(hotel, time, now ? { ...options, counts, onProofBest } : options);
   const placed = now?.() ?? 0;
   const parcel = idealParcel(hotel, best, time, options);
-  const metrics = now ? { ...counts, planMs: placed - start, parcelMs: now() - placed } : undefined;
+  const bestPlanMs = (incumbentAt ?? placed) - start;
+  const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: now() - placed } : undefined;
   return { metrics, actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
 }
 
