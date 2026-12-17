@@ -101,7 +101,7 @@ test("the proven stocked hotel does not spend the remaining fifteen-second budge
 });
 
 /** @spec search.budget @spec search.whole-proof */
-test("two resident zombies and a third in the queue reach the known optimum within the default budget", async context => {
+test("two resident zombies and a third in the queue prove the optimum within the default budget", async context => {
   const base = smallStockedHotel();
   const stay = Stay.lodgedUntil(GameHour.of(base.now.hours + 48));
   const bedrooms = base.bedrooms.map((room, index) => index < 2
@@ -114,5 +114,6 @@ test("two resident zombies and a third in the queue reach the known optimum with
 
   context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
   assert.equal(value.amount, 248);
+  assert.equal(plan.optimality, "proven");
   assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
 });

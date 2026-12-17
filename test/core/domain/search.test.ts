@@ -263,3 +263,22 @@ test("the proof skips isolation when the only influence is zombie joy", () => {
   assert.deepEqual(proof.best.actions, []);
   assert.equal(counts.localEvaluations, 2);
 });
+
+for (const available of ["source", "recipient"]) {
+  /** @spec search.whole-proof @spec isolation.blocks-incoming @spec isolation.blocks-outgoing */
+  test(`isolation remains worth installing when only the ${available} has a free slot`, () => {
+    const stay = Stay.lodgedUntil(GameHour.of(5002 * 24));
+    const source = aGuest("Loud", { stay, emits: Effects.of("noise") });
+    const recipient = aGuest("Quiet", { stay, dislikes: Effects.of("noise") });
+    const rooms = [
+      aBedroom("source", 0, source, available === "source" ? [] : ["radiator", "buffet"]),
+      aBedroom("recipient", 1, recipient, available === "recipient" ? [] : ["radiator", "buffet"]),
+    ];
+    const hotel = new Hotel({ ...aHotel(rooms, [], Inventory.of({ isolation: 1 })), level: HotelLevel.of(3) });
+
+    const proof = provenBest(hotel, NEVER_OUT_OF_TIME, { moveCap: 0 });
+
+    assert.ok(proof.finished);
+    assert.deepEqual(proof.best.actions.map(action => action.describe()), [`equip isolation ${available}`]);
+  });
+}
