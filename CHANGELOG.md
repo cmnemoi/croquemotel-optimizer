@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.13.0...croquemotel-optimizer-v0.13.1) (2026-12-17)
+
+
+### Performances
+
+* prune unnecessary isolation and defer stay scoring during proof ([#36](https://github.com/cmnemoi/croquemotel-optimizer/issues/36)) ([5ec14cf](https://github.com/cmnemoi/croquemotel-optimizer/commit/5ec14cfd2678a1c5939d0203ca0822e232929e8a))
+* reuse neighbourhood keys and preview plans before parcel advice ([#34](https://github.com/cmnemoi/croquemotel-optimizer/issues/34)) ([5d24120](https://github.com/cmnemoi/croquemotel-optimizer/commit/5d24120455c00f7b05ec37daaf20320a662291db))
+
 ## [0.13.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.12.4...croquemotel-optimizer-v0.13.0) (2026-12-16)
 
 
