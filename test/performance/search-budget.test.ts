@@ -1,8 +1,12 @@
+import { aGuest } from "../support/hotels.ts";
+import { Stay } from "../../src/core/domain/stay.ts";
+import { GameHour } from "../../src/core/domain/values/game-hour.ts";
+import { Effects } from "../../src/core/domain/values/effects.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { proposePlan } from "../../src/core/application/propose-plan.ts";
 import { searchingWithin } from "../../src/core/application/search-plan.ts";
-import type { Hotel } from "../../src/core/domain/hotel.ts";
+import { Hotel } from "../../src/core/domain/hotel.ts";
 import { Inventory } from "../../src/core/domain/inventory.ts";
 import { Outcome } from "../../src/core/domain/objective.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
@@ -94,4 +98,21 @@ test("the proven stocked hotel does not spend the remaining fifteen-second budge
   assert.equal(value.amount, 201);
   assert.equal(plan.parcelSearchFinished, true);
   assert.ok(spent <= PARCEL_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+});
+
+/** @spec search.budget @spec search.whole-proof */
+test("two resident zombies and a third in the queue reach the known optimum within the default budget", async context => {
+  const base = smallStockedHotel();
+  const stay = Stay.lodgedUntil(GameHour.of(base.now.hours + 48));
+  const bedrooms = base.bedrooms.map((room, index) => index < 2
+    ? room.withGuest(aGuest("resident-" + index, { family: "zombie", stay, emits: Effects.of("noise") }))
+    : room);
+  const waitingGuests = [...base.waitingGuests.slice(0, 3), aGuest("visitor", { family: "zombie", likes: Effects.of("food") })];
+  const hotel = new Hotel({ ...base, bedrooms, waitingGuests, inventory: Inventory.of({ isolation: 1, buffet: 1 }) });
+
+  const { plan, spent, value } = await measurePlan(hotel);
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
+  assert.equal(value.amount, 248);
+  assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
 });

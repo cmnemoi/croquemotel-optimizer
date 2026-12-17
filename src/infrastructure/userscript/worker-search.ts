@@ -20,7 +20,7 @@ export type SearchRequest = {
   moveCap: number;
 };
 
-export type SearchReply = { id: number; found: FoundPlanData } | { id: number; failure: string };
+export type SearchReply = { id: number; found: FoundPlanData } | { id: number; preview: FoundPlanData } | { id: number; failure: string };
 
 /**
  * Rebuilds the hotel from the game's answers, as the page did, and searches
@@ -28,13 +28,16 @@ export type SearchReply = { id: number; found: FoundPlanData } | { id: number; f
  *
  * @spec search.in-worker
  */
-export async function answer(request: SearchRequest): Promise<SearchReply> {
+export async function answer(request: SearchRequest, send?: (reply: SearchReply) => void): Promise<SearchReply> {
   try {
     const game = new CroquemotelGateway(replayedHttp(request.answers));
     const hotel = await valuedAt(game, ItemValuation.atRate(Money.of(request.tokenRate))).snapshot();
     if (hotel.fingerprint() !== request.fingerprint) return { id: request.id, failure: "The game's answers are not those of the hotel read" };
     const budget = searchTimeWithin(Duration.ofMilliseconds(request.budgetMilliseconds));
-    return { id: request.id, found: encodeFoundPlan(searchPlan(hotel, budget, { moveCap: request.moveCap }, () => performance.now())) };
+    const plan = searchPlan(hotel, budget, { moveCap: request.moveCap }, () => performance.now(), preview => {
+      send?.({ id: request.id, preview: encodeFoundPlan(preview) });
+    });
+    return { id: request.id, found: encodeFoundPlan(plan) };
   } catch (failure) {
     return { id: request.id, failure: messageOf(failure) };
   }

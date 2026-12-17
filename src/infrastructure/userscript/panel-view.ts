@@ -93,7 +93,7 @@ export class PanelView {
    * @spec apply.single-run
    * @spec oracle.show-gaps
    */
-  showPlan(display: PlanDisplay, onApply: () => void): void {
+  showPlan(display: PlanDisplay, onApply?: () => void): void {
     const summary: Node[] = [
       this.#text(display.revenue, "cmo-total"),
       ...(display.departureCosts ? [this.#text(display.departureCosts, "cmo-total")] : []),
@@ -103,7 +103,7 @@ export class PanelView {
     const parcel = this.#text(display.parcelAdvice, "cmo-status");
     if (display.steps.length === 0) return this.#show(...summary, this.#text("Rien à faire : l'hôtel est déjà au mieux."), parcel);
     const steps = this.#list("ol", display.steps);
-    if (display.applyLabel === null) return this.#show(...summary, steps, parcel);
+    if (!onApply || display.applyLabel === null) return this.#show(...summary, steps, parcel);
     const apply = this.#button(display.applyLabel);
     apply.addEventListener("click", () => {
       apply.disabled = true;

@@ -68,7 +68,11 @@ function independentSearch(hotel: Hotel, time: SearchTime, options: SearchOption
   if (proof.finished) return { best: proof.best, optimality: "proven" };
   if (time.isOver()) return { best: proof.best, optimality: "best-found" };
   const fallback = bestFound(hotel, time.unshared(), options);
-  return { best: bestOf([proof.best, fallback.best]), optimality: fallback.optimality };
+  if (fallback.best.isBetterThan(proof.best)) {
+    options.onProofBest?.();
+    return fallback;
+  }
+  return { best: proof.best, optimality: fallback.optimality };
 }
 
 /** The plan the searches find, proven only when nothing is left to install or send. */

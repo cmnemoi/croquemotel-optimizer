@@ -24,7 +24,7 @@ export type PanelSettings = {
 
 /** What the panel needs from the rest of the userscript. */
 export type PanelServices = {
-  proposePlan(previousPlan?: ProposedPlan): Promise<ProposedPlan>;
+  proposePlan(previousPlan?: ProposedPlan, preview?: (plan: ProposedPlan) => void): Promise<ProposedPlan>;
   applyPlan(plan: ProposedPlan): Promise<ApplyResult>;
   compareWithServer(): Promise<Gap[]>;
   directory: Directory;
@@ -65,7 +65,11 @@ class PanelController {
     this.#view.showLines(note("Calcul du meilleur plan…"));
     try {
       const started = performance.now();
-      const plan = await this.#services.proposePlan(this.#previousPlan);
+      const plan = await this.#services.proposePlan(this.#previousPlan, preview => {
+        if (revision !== this.#revision) return;
+        const display = this.#presenter.display(preview, [], Duration.between(started, performance.now()));
+        this.#view.showPlan({ ...display, parcelAdvice: "Calcul du colis et vérification en cours…" });
+      });
       const searchTime = Duration.between(started, performance.now());
       if (revision !== this.#revision) return;
       const gaps = await this.#services.compareWithServer();

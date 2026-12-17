@@ -1,3 +1,5 @@
+import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
+import { InMemoryHotelGateway } from "../../drivers/unit/in-memory-gateway.ts";
 import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -33,7 +35,7 @@ function fakeWorker(): SearchWorker {
   const worker: SearchWorker = {
     onmessage: null,
     onerror: null,
-    postMessage: request => void answer(request).then(reply => setTimeout(() => worker.onmessage?.({ data: reply }))),
+    postMessage: request => void answer(request, data => setTimeout(() => worker.onmessage?.({ data }))).then(reply => setTimeout(() => worker.onmessage?.({ data: reply }))),
   };
   return worker;
 }
@@ -111,8 +113,17 @@ test("the searcher hands the search to the worker", async () => {
     fallback: async () => assert.fail("the page searched on its own"),
   });
 
-  const found = await searcher(hotel, { moveCap: 10 });
+  const previews: ProposedPlan[] = [];
+  const found = await proposePlan(new InMemoryHotelGateway(hotel), searcher, undefined, { moveCap: 10 }, undefined, preview => previews.push(preview));
 
+  assert.equal(previews.length, 1);
+  const preview = previews[0]!;
+  assert.equal(preview.bestParcel, null);
+  assert.equal(preview.parcelSearchFinished, false);
+  assert.equal(preview.fromCache, false);
+  assert.equal(preview.revenueAfter.amount, found.revenueAfter.amount);
+  assert.deepEqual(preview.actions, found.actions);
+  assert.equal(found.parcelSearchFinished, true);
   assert.deepEqual(found.actions.map(action => action.describe()), searchPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 10 }).actions.map(action => action.describe()));
 });
 

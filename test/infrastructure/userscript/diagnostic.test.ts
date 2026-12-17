@@ -78,15 +78,61 @@ test("replaying an occupied hotel preserves the optimum, queue and stock while c
     level: HotelLevel.of(3),
   });
   const replay = restoreHotel(JSON.parse(JSON.stringify(snapshotForReplay(original))));
-  const run = (hotel: Hotel) => searchPlan(hotel, SearchTime.UNLIMITED, { moveCap: 0 }, () => 0);
+  const run = (hotel: Hotel) => {
+    let tick = 0;
+    return searchPlan(hotel, SearchTime.UNLIMITED, { moveCap: 0 }, () => tick++);
+  };
 
   const first = run(original);
   const second = run(replay);
 
   assert.equal(second.optimality, "proven");
   assert.equal(Outcome.of(replay, second.actions).value.amount, Outcome.of(original, first.actions).value.amount);
+  assert.ok(second.metrics!.bestPlanMs > 0);
+  assert.ok(second.metrics!.bestPlanMs < second.metrics!.planMs);
   assert.ok(second.metrics!.dispositions > 0);
   assert.ok(second.metrics!.cacheHits > 0);
   assert.ok(second.metrics!.localEvaluations > 0);
   assert.deepEqual(second.metrics, first.metrics);
+});
+
+for (const scenario of [
+  { phase: "general proof", level: 1, elapsedShare: 0.5, optimality: "proven" },
+  { phase: "independent proof", level: 3, elapsedShare: 0, optimality: "proven" },
+  { phase: "fallback after interrupted proof", level: 3, elapsedShare: 0.8, optimality: "best-found" },
+]) {
+  /** @spec panel.diagnostic @spec search.fallback */
+  test(`the diagnostic dates the improvement over the seed during ${scenario.phase}`, () => {
+    const base = smallStockedHotel();
+    const hotel = new Hotel({
+      ...base, level: HotelLevel.of(scenario.level), inventory: Inventory.of({ present: 1 }),
+      bedrooms: base.bedrooms.slice(0, 4), waitingGuests: base.waitingGuests.slice(0, 3),
+    });
+    const budget = new SearchTime(share => share <= scenario.elapsedShare);
+    let tick = 0;
+
+    const result = searchPlan(hotel, budget, { moveCap: 0 }, () => tick++);
+
+    assert.equal(result.optimality, scenario.optimality);
+    assert.equal(Outcome.of(hotel, result.actions).value.amount, 74);
+    // The first tick after the start records the seed.
+    assert.ok(result.metrics!.bestPlanMs > 1);
+    assert.ok(result.metrics!.bestPlanMs < result.metrics!.planMs);
+  });
+}
+
+/** @spec panel.diagnostic @spec search.fallback */
+test("a fallback that ties the seed preserves the original time of selection", () => {
+  const hotel = new Hotel({
+    ...aHotel([aBedroom("A", 0)], [aGuest("Alice")], Inventory.of({ radiator: 1 })),
+    level: HotelLevel.of(3),
+  });
+  const budget = new SearchTime(share => share <= 0.8);
+  let tick = 0;
+
+  const result = searchPlan(hotel, budget, { moveCap: 0 }, () => tick++);
+
+  assert.equal(result.optimality, "best-found");
+  assert.equal(result.actions.length, 1);
+  assert.equal(result.metrics!.bestPlanMs, 1);
 });

@@ -7,4 +7,4 @@ export type ProofCounts = { dispositions: number; localEvaluations: number; cach
  * `moveCap`: the most moves in one plan. `maxDispositions`: up to how many
  * dispositions the search tries them all; 0 leaves the tabu search alone.
  */
-export type SearchOptions = { counts?: ProofCounts; moveCap: number; maxDispositions?: number };
+export type SearchOptions = { onProofBest?: () => void; counts?: ProofCounts; moveCap: number; maxDispositions?: number };

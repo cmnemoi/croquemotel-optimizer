@@ -35,10 +35,10 @@ type Setup = {
  */
 export function workerSearcher(setup: Setup): PlanSearcher {
   const worker = new LazyWorker(setup);
-  return async (hotel, options) => {
+  return async (hotel, options, preview) => {
     const started = performance.now();
     try {
-      const plan = await worker.search(hotel, options);
+      const plan = await worker.search(hotel, options, preview);
       return { ...plan, execution: "worker" };
     } catch {
       const workerWaitMs = performance.now() - started;
@@ -47,7 +47,7 @@ export function workerSearcher(setup: Setup): PlanSearcher {
   };
 }
 
-type PendingSearch = { resolve: (found: FoundPlan) => void; reject: (failure: Error) => void };
+type PendingSearch = { preview?: (plan: FoundPlan) => void; resolve: (found: FoundPlan) => void; reject: (failure: Error) => void };
 
 /** The worker, started at the first search and given up for good once it fails. */
 class LazyWorker {
@@ -62,7 +62,7 @@ class LazyWorker {
   }
 
   /** Rejects when there is no worker, when it fails or stays silent. */
-  search(hotel: Hotel, options: SearchOptions): Promise<FoundPlan> {
+  search(hotel: Hotel, options: SearchOptions, preview?: (plan: FoundPlan) => void): Promise<FoundPlan> {
     const worker = this.#started();
     if (!worker) return Promise.reject(new Error("No search worker"));
     return new Promise((resolve, reject) => {
@@ -78,7 +78,7 @@ class LazyWorker {
           clearTimeout(silence);
           done(value);
         };
-      this.#pending.set(id, { resolve: settle(resolve), reject: settle(reject) });
+      this.#pending.set(id, { preview, resolve: settle(resolve), reject: settle(reject) });
       worker.postMessage({
         id,
         answers: this.#setup.answers(),
@@ -104,6 +104,7 @@ class LazyWorker {
   #listenTo(worker: SearchWorker): void {
     worker.onmessage = ({ data: reply }) => {
       const search = this.#pending.get(reply.id);
+      if ("preview" in reply) return search?.preview?.(decodeFoundPlan(reply.preview));
       this.#pending.delete(reply.id);
       if ("found" in reply) search?.resolve(decodeFoundPlan(reply.found));
       else search?.reject(new Error(reply.failure));

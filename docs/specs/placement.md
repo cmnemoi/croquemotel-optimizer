@@ -546,7 +546,8 @@ rapporte à ses voisins.
 - `{#search.in-worker}` Dans le userscript, la recherche tourne dans un Web
   Worker : le jeu continue de tourner pendant le calcul. Le worker relit
   l'hôtel dans les réponses du jeu que la page a reçues, et ne cherche que
-  si c'est bien l'hôtel lu par la page. Si le navigateur refuse le worker,
+  si c'est bien l'hôtel lu par la page. Le panneau affiche le plan en lecture seule
+  pendant la recherche du colis et la vérification serveur. Si le navigateur refuse le worker,
   s'il échoue ou se tait au-delà du budget, la page cherche elle-même.
   - S : réponses du jeu d'un vrai hôtel → le worker propose le plan que la
     page aurait trouvé.
@@ -859,7 +860,9 @@ règles et IDs quand leur lot commencera :
 
 - `{#panel.diagnostic}` Dans le panneau, « Diagnostic du calcul » indique la version,
   les réglages, la durée de lecture, la recherche principale, les colis, le recours
-  éventuel à la page et son attente. Les compteurs du plan principal mesurent les
+  éventuel à la page et son attente. Le temps du plan retenu correspond à sa
+  sélection pendant la preuve, ou à la fin de la phase heuristique qui le fournit.
+  Les compteurs du plan principal mesurent les
   visites de dispositions exhaustives (répétitions comprises) et les évaluations
   locales avec ou sans réutilisation. Un plan en cache garde le diagnostic initial.
   Le téléchargement JSON local permet de rejouer le calcul avant application,

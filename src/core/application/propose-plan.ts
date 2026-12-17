@@ -9,7 +9,7 @@ import type { Duration } from "../domain/values/duration.ts";
 import type { Money } from "../domain/values/money.ts";
 import type { Satisfaction } from "../domain/values/satisfaction.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
-import type { PlanSearcher, SearchMetrics } from "./search-plan.ts";
+import type { FoundPlan, PlanSearcher, SearchMetrics } from "./search-plan.ts";
 
 /**
  * Every setting the player chose for the plan: the search options, how long
@@ -58,13 +58,25 @@ export async function proposePlan(
   previousPlan?: ProposedPlan,
   settings: PlanSettings = { moveCap: DEFAULT_MOVE_CAP },
   now?: () => number,
+  preview?: (plan: ProposedPlan) => void,
 ): Promise<ProposedPlan> {
   const { budget: _budget, tokenRate: _tokenRate, ...options } = settings;
   const started = now?.() ?? 0;
   const hotel = await gateway.snapshot();
   const readMs = (now?.() ?? 0) - started;
   if (previousPlan && isStillTheBestFor(hotel, previousPlan, settings)) return { ...previousPlan, basis: hotel, fromCache: true };
-  const found = await searcher(hotel, options);
+  const found = await searcher(hotel, options, preview ? partial => preview(proposal(hotel, settings, partial)) : undefined);
+  const plan = proposal(hotel, settings, found);
+  if (now && found.metrics && found.execution) {
+    plan.diagnostic = {
+      basis: hotel, readMs, totalMs: now() - started, metrics: found.metrics,
+      execution: found.execution, workerWaitMs: found.workerWaitMs ?? 0,
+    };
+  }
+  return plan;
+}
+
+function proposal(hotel: Hotel, settings: PlanSettings, found: FoundPlan): ProposedPlan {
   const best = Outcome.of(hotel, found.actions);
   return {
     basis: hotel,
@@ -80,10 +92,6 @@ export async function proposePlan(
     parcelsWaiting: parcelsWaitingIn(hotel.after(found.actions)),
     settings,
     attentionGains: attentionGainsIn(hotel, best),
-    diagnostic: now && found.metrics && found.execution ? {
-      basis: hotel, readMs, totalMs: now() - started, metrics: found.metrics,
-      execution: found.execution, workerWaitMs: found.workerWaitMs ?? 0,
-    } : undefined,
   };
 }
 

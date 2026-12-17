@@ -76,6 +76,7 @@ export function diagnosticReport(plan: ProposedPlan, version: string) {
     "Budget " + settings.budgetMs / 1000 + " s · " + settings.moveCap + " déplacements · " + settings.tokenRate + " C€/jeton",
     "Lecture " + milliseconds(readMs) + " · plan " + milliseconds(metrics.planMs) + " · colis " + milliseconds(metrics.parcelMs),
     "Total avant comparaison serveur " + milliseconds(totalMs),
+    "Plan retenu à " + milliseconds(metrics.bestPlanMs) + " · recherche restante " + milliseconds(metrics.planMs - metrics.bestPlanMs),
     metrics.dispositions + " dispositions examinées en recherche exhaustive",
     metrics.localEvaluations + " évaluations locales · " + metrics.cacheHits + " réutilisations",
     "Le fichier contient l’hôtel avant calcul, les réglages et les mesures. Les identifiants sont remplacés.",
