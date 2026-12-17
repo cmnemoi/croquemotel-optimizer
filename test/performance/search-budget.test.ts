@@ -63,13 +63,17 @@ test("the biggest hotel with idle staff and damaged empty bedrooms gains at leas
 });
 
 /** @spec search.whole-proof @spec search.budget */
-test("the seven-bedroom hotel with five guests and stocked items attains its known optimal value within the default budget", async context => {
+test("the seven-bedroom hotel with five guests and stocked items attains its known optimal value and finishes parcel advice within the default budget", async context => {
   const hotel = smallStockedHotel();
 
   const { plan, spent, value } = await measurePlan(hotel);
 
   context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
   assert.equal(value.amount, 201);
+  assert.equal(plan.parcelSearchFinished, true);
+  assert.equal(plan.bestParcel?.bedroomId, "103");
+  assert.equal(plan.bestParcel?.emits, "food");
+  assert.equal(plan.bestParcel?.gain.amount, 40);
   assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
 });
 

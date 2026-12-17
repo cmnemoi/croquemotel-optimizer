@@ -222,6 +222,8 @@ class PlacementNeighbourhood implements Neighbourhood<Position, Change> {
 
   /** The change, with one more guest brought home when it takes too many moves; null when that is not enough. */
   #keptWithinMoveCap(layout: Layout, change: Map<string, string | null>): Change | null {
+    // Only lodged guests can count as away. Extra moves to break cycles are checked by actionsReaching.
+    if (this.#space.movable.length <= this.#space.moveCap) return change;
     const after = layout.changedBy(change);
     if (this.#movers.movesIn(after) <= this.#space.moveCap) return change;
     const homeward = this.#movers.ableToGoHomeIn(after).filter(guestId => !change.has(guestId));
