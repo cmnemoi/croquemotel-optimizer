@@ -17,6 +17,8 @@ import { provenBest } from "../../src/core/domain/proof.ts";
 import { searchBestPlan } from "../../src/core/domain/search.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
 import * as fc from "fast-check";
+import { readFileSync } from "node:fs";
+import { restoreHotel } from "../../src/infrastructure/userscript/diagnostic.ts";
 import { check, derived, roomDamages, sampled, smallHotel, stock } from "../support/hotel-arbitraries.ts";
 
 const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
@@ -126,16 +128,27 @@ type Breach = "bomb" | "hysteric" | "staff" | "repairKit" | "level1";
 
 /**
  * Ordinary stocked hotels that fail exactly one condition of the independent
- * proof: random hotels hit these edges only now and then. A night item is
- * always in the stock: without one, a Hysteric has nothing to scream at.
+ * proof: random hotels hit these edges only now and then. The stock always
+ * holds a night item and some gifts, and the pocket sits around the
+ * beginner's floor: without a night item a Hysteric has nothing to scream
+ * at, without a gift a Bomb is never pushed to explode, and a level 1 hotel
+ * becomes a beginner one only when a used item takes its pocket under five.
  */
 const borderlineHotel = fc
-  .tuple(smallHotel, stock(0, 2, 2), fc.constantFrom<Equipment>("fireworks", "mattress"), fc.constantFrom<Breach>("bomb", "hysteric", "staff", "repairKit", "level1"), fc.nat())
-  .map(derived((source, drawn, night, breach, chosen) => {
-    const inventory = Inventory.of({ ...drawn.copies, [night]: 1 });
+  .tuple(
+    smallHotel,
+    stock(0, 2, 2),
+    fc.constantFrom<Equipment>("fireworks", "mattress"),
+    fc.record({ present: fc.integer({ min: 1, max: 2 }), bigPresent: fc.integer({ min: 0, max: 1 }) }),
+    fc.integer({ min: 0, max: 3 }),
+    fc.constantFrom<Breach>("bomb", "hysteric", "staff", "repairKit", "level1"),
+    fc.nat(),
+  )
+  .map(derived((source, drawn, night, gifts, otherItems, breach, chosen) => {
+    const inventory = Inventory.of({ ...drawn.copies, [night]: 1, ...gifts }, otherItems);
     const hotel = ordinaryHotel(source, inventory);
     if (breach === "staff") return hotel.withIdleStaff(1);
-    if (breach === "repairKit") return hotel.withInventory(Inventory.of({ ...inventory.copies, repairKit: 1 }));
+    if (breach === "repairKit") return hotel.withInventory(Inventory.of({ ...inventory.copies, repairKit: 1 }, otherItems));
     if (breach === "level1") return new Hotel({ ...hotel, level: HotelLevel.of(1) });
     const family = breach;
     const waiting = hotel.waitingGuests.length;
@@ -150,14 +163,14 @@ const borderlineHotel = fc
   }));
 
 /** @spec search.whole-proof */
-test("on 100 hotels just outside the independent proof, the proof still matches the brute force", async () => {
+test("on 300 hotels just outside the independent proof, the proof still matches the brute force", async () => {
   await check(fc.property(borderlineHotel, hotel => {
     const proof = provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
     const brute = bruteForce(hotel);
 
     assert.ok(proof.finished);
     assert.ok(proof.best.value.isSameAs(brute.value), `${proof.best.value.amount} != ${brute.value.amount}`);
-  }), 100);
+  }), 300);
 });
 
 /** @spec search.whole-proof @spec search.exact-first */
@@ -199,4 +212,41 @@ test("the local valuations follow guests through moves as well as placements", a
     assert.equal(local.best.guestsAtTen, exhaustive.best.guestsAtTen, "guests at ten");
     assert.equal(local.best.actions.length, exhaustive.best.actions.length, "actions");
   }), 30);
+});
+
+/** A hotel saved in the diagnostic format, found by fast-check. */
+function fixture(name: string): Hotel {
+  return restoreHotel(JSON.parse(readFileSync(new URL(`../fixtures/proof/${name}.json`, import.meta.url), "utf8")));
+}
+
+/**
+ * The independent proof only offers equipment whose effects the guest likes.
+ * A Bomb that hates heat explodes once pushed to its lowest satisfaction,
+ * which pays here: the radiator it hates is the best plan.
+ *
+ * @spec search.whole-proof
+ */
+test("with a Bomb, the proof still finds the equipment the Bomb hates", () => {
+  const { best, finished } = provenBest(fixture("bomb-pushed-to-explode"), NEVER_OUT_OF_TIME, { moveCap: 2 });
+
+  assert.ok(finished);
+  assert.equal(best.value.amount, 70);
+  assert.deepEqual(best.actions.map(action => action.describe()), ["equip radiator R0001"]);
+});
+
+/**
+ * At level 1, a pocket of four items or fewer makes a beginner hotel, whose
+ * Wardrobe gains nothing. The independent proof caches a bedroom's offers
+ * without the pocket: worked out while a neighbour used two items (pocket at
+ * four), they undervalue the same neighbourhood once it uses one (pocket at
+ * five), and the bound then cuts the best plan.
+ *
+ * @spec search.whole-proof
+ */
+test("at level 1, the proof still finds the plan that keeps the hotel out of the beginner's floor", () => {
+  const { best, finished } = provenBest(fixture("beginner-cache"), NEVER_OUT_OF_TIME, { moveCap: 0 });
+
+  assert.ok(finished);
+  assert.ok(Math.abs(best.value.amount - 182.64678899082568) < 1e-9, String(best.value.amount));
+  assert.deepEqual(best.actions.map(action => action.describe()), ["equip isolation R0001", "equip dj R0002"]);
 });

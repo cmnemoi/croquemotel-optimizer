@@ -11,7 +11,12 @@ import type { SearchOptions } from "./search-options.ts";
 import type { SearchTime } from "./search-time.ts";
 import { Money } from "./values/money.ts";
 
-/** Gifts cannot change a neighbour's stay here, nor the chance of a drop across the hotel. */
+/**
+ * Gifts cannot change a neighbour's stay here, nor the chance of a drop across the hotel.
+ * Without a Bomb, an effect a guest hates cannot pay, so only liked effects are offered.
+ * Above level 1, the pocket never makes a beginner hotel, so a bedroom's offers do not
+ * depend on the items the other bedrooms use, and the cache keyed on the neighbourhood holds.
+ */
 export function hasIndependentReceptions(hotel: Hotel): boolean {
   const guests = [...hotel.waitingGuests, ...hotel.occupiedBedrooms().map(bedroom => bedroom.guest!)];
   return hotel.idleStaff === 0 && !hotel.inventory.has("repairKit") && !hotel.level.isAtMost(1) &&
