@@ -121,6 +121,45 @@ test("on 100 small hotels with items and staff, the proof alone matches the brut
   }), 100);
 });
 
+/** What keeps the independent proof away from a hotel, one at a time. */
+type Breach = "bomb" | "hysteric" | "staff" | "repairKit" | "level1";
+
+/**
+ * Ordinary stocked hotels that fail exactly one condition of the independent
+ * proof: random hotels hit these edges only now and then. A night item is
+ * always in the stock: without one, a Hysteric has nothing to scream at.
+ */
+const borderlineHotel = fc
+  .tuple(smallHotel, stock(0, 2, 2), fc.constantFrom<Equipment>("fireworks", "mattress"), fc.constantFrom<Breach>("bomb", "hysteric", "staff", "repairKit", "level1"), fc.nat())
+  .map(derived((source, drawn, night, breach, chosen) => {
+    const inventory = Inventory.of({ ...drawn.copies, [night]: 1 });
+    const hotel = ordinaryHotel(source, inventory);
+    if (breach === "staff") return hotel.withIdleStaff(1);
+    if (breach === "repairKit") return hotel.withInventory(Inventory.of({ ...inventory.copies, repairKit: 1 }));
+    if (breach === "level1") return new Hotel({ ...hotel, level: HotelLevel.of(1) });
+    const family = breach;
+    const waiting = hotel.waitingGuests.length;
+    const lodged = hotel.occupiedBedrooms();
+    if (waiting + lodged.length === 0) return hotel;
+    const index = chosen % (waiting + lodged.length);
+    if (index < waiting) {
+      return new Hotel({ ...hotel, waitingGuests: hotel.waitingGuests.map((guest, at) => (at === index ? new Guest({ ...guest, family }) : guest)) });
+    }
+    const bedroom = lodged[index - waiting]!;
+    return hotel.withBedroom(bedroom.withGuest(new Guest({ ...bedroom.guest!, family })));
+  }));
+
+/** @spec search.whole-proof */
+test("on 100 hotels just outside the independent proof, the proof still matches the brute force", async () => {
+  await check(fc.property(borderlineHotel, hotel => {
+    const proof = provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
+    const brute = bruteForce(hotel);
+
+    assert.ok(proof.finished);
+    assert.ok(proof.best.value.isSameAs(brute.value), `${proof.best.value.amount} != ${brute.value.amount}`);
+  }), 100);
+});
+
 /** @spec search.whole-proof @spec search.exact-first */
 test("on 100 small hotels with items and staff, at least 95 plans are proven optimal", async () => {
   const proven = (await sampled(stockedHotel, 100)).filter(hotel => searchBestPlan(hotel, NEVER_OUT_OF_TIME, NO_MOVES).optimality === "proven").length;
