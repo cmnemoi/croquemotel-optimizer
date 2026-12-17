@@ -21,7 +21,7 @@ import type { Sandbox } from "./sandbox.ts";
 import { freshPage, userscriptSource } from "./browser.ts";
 
 const PANEL = "#cmo-panel";
-const STILL_COMPUTING = "Calcul du meilleur plan";
+const STILL_COMPUTING = /Calcul du meilleur plan|Calcul du colis et vérification en cours/;
 const TOKEN_RATE = "#cmo-token-rate";
 const SEARCH_BUDGET = "#cmo-search-budget";
 const MOVE_CAP = "#cmo-move-cap";
@@ -153,7 +153,7 @@ export class E2eDriver implements HotelDriver {
     const page = this.#page ?? await this.#openGame();
     if (await page.locator(PANEL).isVisible()) await page.click("#cmo-toggle");
     await page.click("#cmo-toggle");
-    await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
+    await this.#waitForPanel(text => !STILL_COMPUTING.test(text));
     return this.#readPlan();
   }
 
@@ -186,10 +186,10 @@ export class E2eDriver implements HotelDriver {
     const page = this.#page ?? await this.#openGame();
     if (!(await page.locator(PANEL).isVisible())) await page.click("#cmo-toggle");
     // Opening the panel starts a plan, which redraws the settings when done: type once it is drawn.
-    await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
+    await this.#waitForPanel(text => !STILL_COMPUTING.test(text));
     await page.locator(selector).fill(String(value));
     await page.locator(selector).dispatchEvent("change");
-    await this.#waitForPanel(text => !text.includes(STILL_COMPUTING));
+    await this.#waitForPanel(text => !STILL_COMPUTING.test(text));
   }
 
   async revisitGame(): Promise<void> {

@@ -33,7 +33,7 @@ function fakeWorker(): SearchWorker {
   const worker: SearchWorker = {
     onmessage: null,
     onerror: null,
-    postMessage: request => void answer(request).then(reply => setTimeout(() => worker.onmessage?.({ data: reply }))),
+    postMessage: request => void answer(request, data => setTimeout(() => worker.onmessage?.({ data }))).then(reply => setTimeout(() => worker.onmessage?.({ data: reply }))),
   };
   return worker;
 }
@@ -111,7 +111,13 @@ test("the searcher hands the search to the worker", async () => {
     fallback: async () => assert.fail("the page searched on its own"),
   });
 
-  const found = await searcher(hotel, { moveCap: 10 });
+  const previews: string[][] = [];
+  const found = await searcher(hotel, { moveCap: 10 }, preview => {
+    assert.equal(preview.bestParcel, null);
+    assert.equal(preview.parcelSearchFinished, false);
+    previews.push(preview.actions.map(action => action.describe()));
+  });
+  assert.deepEqual(previews, [found.actions.map(action => action.describe())]);
 
   assert.deepEqual(found.actions.map(action => action.describe()), searchPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 10 }).actions.map(action => action.describe()));
 });

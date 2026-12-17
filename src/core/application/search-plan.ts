@@ -25,14 +25,14 @@ export type FoundPlan = {
 };
 
 /** Runs the search, here or elsewhere: in the userscript, a Web Worker keeps the game running meanwhile. */
-export type PlanSearcher = (hotel: Hotel, options: SearchOptions) => Promise<FoundPlan>;
+export type PlanSearcher = (hotel: Hotel, options: SearchOptions, preview?: (plan: FoundPlan) => void) => Promise<FoundPlan>;
 
 /**
  * The plan and the parcel, within the budget.
  *
  * @spec search.budget
  */
-export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOptions, now?: () => number): FoundPlan {
+export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOptions, now?: () => number, preview?: (plan: FoundPlan) => void): FoundPlan {
   const time = budget.first(SEARCH_SHARE);
   const counts = { dispositions: 0, localEvaluations: 0, cacheHits: 0 };
   const start = now?.() ?? 0;
@@ -42,6 +42,7 @@ export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOpti
   const onProofBest = () => { incumbentAt = now?.(); };
   const { best, optimality } = searchBestPlan(hotel, time, now ? { ...options, counts, onProofBest } : options);
   const placed = now?.() ?? 0;
+  preview?.({ actions: best.actions, optimality, bestParcel: null, parcelSearchFinished: false });
   const parcel = idealParcel(hotel, best, time, options);
   const bestPlanMs = (incumbentAt ?? placed) - start;
   const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: now() - placed } : undefined;

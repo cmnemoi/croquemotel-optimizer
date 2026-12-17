@@ -63,7 +63,7 @@ const searcher: PlanSearcher = workerSearcher({
   fallback: async (hotel, options) => searchPlan(hotel, searchTimeWithin(settings.searchBudget()), options, () => performance.now()),
 });
 mountPanel(document, {
-  proposePlan: previousPlan => proposePlan(valued(), searcher, previousPlan, planSettings(), () => performance.now()),
+  proposePlan: (previousPlan, preview) => proposePlan(valued(), searcher, previousPlan, planSettings(), () => performance.now(), preview),
   applyPlan: plan => applyPlan(valued(), plan, searcher, planSettings(), () => performance.now()),
   compareWithServer: () => compareWithServer(game),
   directory: game.directory,
