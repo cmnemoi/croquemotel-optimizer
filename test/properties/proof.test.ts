@@ -2,38 +2,45 @@ import { SearchTime } from "../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mayAttend } from "../../src/core/domain/attention.ts";
-import { PLACEABLE_EQUIPMENT, type Equipment } from "../../src/core/domain/equipment.ts";
+import type { Equipment } from "../../src/core/domain/equipment.ts";
 import { Hotel } from "../../src/core/domain/hotel.ts";
 import { Guest } from "../../src/core/domain/guest.ts";
 import { ItemValuation } from "../../src/core/domain/item.ts";
 import { HotelLevel } from "../../src/core/domain/values/hotel-level.ts";
 import { Money } from "../../src/core/domain/values/money.ts";
 import { Inventory } from "../../src/core/domain/inventory.ts";
-import { isUsable, USABLE_ITEMS, type Item } from "../../src/core/domain/item.ts";
+import { isUsable, type Item } from "../../src/core/domain/item.ts";
 import { Outcome } from "../../src/core/domain/objective.ts";
 import { AssignAction, AttendAction, CollectAction, EquipAction, RepairAction, UseAction, type Action } from "../../src/core/domain/plan.ts";
 import { mayRepair } from "../../src/core/domain/repair.ts";
 import { provenBest } from "../../src/core/domain/proof.ts";
 import { searchBestPlan } from "../../src/core/domain/search.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
-import { randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
+import * as fc from "fast-check";
+import { check, derived, roomDamages, sampled, smallHotel, stock } from "../support/hotel-arbitraries.ts";
 
 const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 const NO_MOVES = { moveCap: 0 };
-const ITEMS: readonly Item[] = [...PLACEABLE_EQUIPMENT, ...USABLE_ITEMS];
 
 /** A small hotel with one to three items, a staff member in the hall now and then, and some damaged bedrooms. */
-function stockedHotel(random: () => number): Hotel {
-  let hotel = randomSmallHotel(random);
-  const copies: Partial<Record<Item, number>> = {};
-  for (let kinds = 1 + Math.floor(random() * 3); kinds > 0; kinds--) {
-    const item = ITEMS[Math.floor(random() * ITEMS.length)]!;
-    copies[item] = Math.min(2, (copies[item] ?? 0) + 1);
-  }
-  for (const bedroom of hotel.bedrooms) {
-    if (!bedroom.hasStaff && random() < 0.3) hotel = hotel.withBedroom(bedroom.withDamage(Damage.of(1 + Math.floor(random() * 3))));
-  }
-  return hotel.withInventory(Inventory.of(copies)).withIdleStaff(random() < 0.5 ? 1 : 0);
+const stockedHotel = fc.tuple(smallHotel, stock(1, 3, 2), roomDamages(0.3, 3), fc.integer({ min: 0, max: 1 })).map(derived((source, inventory, damages, idleStaff) =>
+  source.bedrooms.reduce((hotel, bedroom, index) =>
+    !bedroom.hasStaff && damages[index]! > 0 ? hotel.withBedroom(bedroom.withDamage(Damage.of(damages[index]!))) : hotel,
+  source).withInventory(inventory).withIdleStaff(idleStaff)));
+
+/** No Bomb and no Hysteric: their gifts and screams reach beyond a bedroom. */
+const ordinary = (guest: Guest) => new Guest({ ...guest, family: guest.family === "bomb" || guest.isHysteric() ? "witch" : guest.family });
+
+/** At most three bedrooms and two waiting guests, all ordinary, at level 3. */
+function ordinaryHotel(source: Hotel, inventory: Inventory, rate?: number): Hotel {
+  return new Hotel({
+    ...source,
+    bedrooms: source.bedrooms.slice(0, 3).map(bedroom => bedroom.withGuest(bedroom.guest ? ordinary(bedroom.guest) : null)),
+    waitingGuests: source.waitingGuests.slice(0, 2).map(ordinary),
+    inventory,
+    level: HotelLevel.of(3),
+    valuation: rate === undefined ? source.valuation : ItemValuation.atRate(Money.of(rate)),
+  });
 }
 
 /**
@@ -101,67 +108,84 @@ function bruteForce(hotel: Hotel): Outcome {
 }
 
 /** @spec search.whole-proof @spec search.exact-first */
-test("on 100 small hotels with items and staff, the plan proven optimal is worth the brute force, which never does better", () => {
-  const random = seededRandom(5734);
-  let proven = 0;
-  for (let index = 0; index < 100; index++) {
-    const hotel = stockedHotel(random);
+test("on 100 small hotels with items and staff, the proof alone matches the brute force, and the search never does worse", async () => {
+  await check(fc.property(stockedHotel, hotel => {
     const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
     const brute = bruteForce(hotel);
 
     const proof = provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
     assert.ok(proof.finished);
-    assert.ok(proof.best.value.isSameAs(brute.value), `hotel #${index}: the proof alone misses the brute force's ${brute.value.amount}`);
-    assert.ok(!brute.value.isGreaterThan(best.value), `hotel #${index}: brute force ${brute.value.amount} above ${best.value.amount} (${optimality})`);
-    if (optimality === "proven") {
-      proven++;
-      assert.ok(best.value.isSameAs(brute.value), `hotel #${index}: proven ${best.value.amount}, brute force ${brute.value.amount}`);
-    }
-  }
-  assert.ok(proven >= 95, `${proven} plans proven out of 100`);
+    assert.ok(proof.best.value.isSameAs(brute.value), `the proof alone misses the brute force's ${brute.value.amount}`);
+    assert.ok(!brute.value.isGreaterThan(best.value), `brute force ${brute.value.amount} above ${best.value.amount} (${optimality})`);
+    if (optimality === "proven") assert.ok(best.value.isSameAs(brute.value), `proven ${best.value.amount}, brute force ${brute.value.amount}`);
+  }), 100);
 });
 
-/** @spec search.whole-proof @spec objective.ranking */
-test("the independent proof matches brute force on ordinary hotels with gifts and night equipment", () => {
-  const random = seededRandom(20261215);
-  for (let index = 0; index < 60; index++) {
-    const source = randomSmallHotel(random);
-    const ordinary = (guest: Guest) => new Guest({ ...guest, family: guest.family === "bomb" || guest.isHysteric() ? "witch" : guest.family });
-    const bedrooms = source.bedrooms.slice(0, 3).map(bedroom => bedroom.withGuest(bedroom.guest ? ordinary(bedroom.guest) : null));
-    const nightItem: Equipment = index % 2 === 0 ? "fireworks" : "mattress";
-    const hotel = new Hotel({
-      ...source,
-      bedrooms,
-      waitingGuests: source.waitingGuests.slice(0, 2).map(ordinary),
-      inventory: Inventory.of({ [nightItem]: 1, isolation: 1, present: 2, bigPresent: 1 }),
-      level: HotelLevel.of(3),
-      valuation: ItemValuation.atRate(Money.of(index % 4)),
-    });
+/** What keeps the independent proof away from a hotel, one at a time. */
+type Breach = "bomb" | "hysteric" | "staff" | "repairKit" | "level1";
 
+/**
+ * Ordinary stocked hotels that fail exactly one condition of the independent
+ * proof: random hotels hit these edges only now and then. A night item is
+ * always in the stock: without one, a Hysteric has nothing to scream at.
+ */
+const borderlineHotel = fc
+  .tuple(smallHotel, stock(0, 2, 2), fc.constantFrom<Equipment>("fireworks", "mattress"), fc.constantFrom<Breach>("bomb", "hysteric", "staff", "repairKit", "level1"), fc.nat())
+  .map(derived((source, drawn, night, breach, chosen) => {
+    const inventory = Inventory.of({ ...drawn.copies, [night]: 1 });
+    const hotel = ordinaryHotel(source, inventory);
+    if (breach === "staff") return hotel.withIdleStaff(1);
+    if (breach === "repairKit") return hotel.withInventory(Inventory.of({ ...inventory.copies, repairKit: 1 }));
+    if (breach === "level1") return new Hotel({ ...hotel, level: HotelLevel.of(1) });
+    const family = breach;
+    const waiting = hotel.waitingGuests.length;
+    const lodged = hotel.occupiedBedrooms();
+    if (waiting + lodged.length === 0) return hotel;
+    const index = chosen % (waiting + lodged.length);
+    if (index < waiting) {
+      return new Hotel({ ...hotel, waitingGuests: hotel.waitingGuests.map((guest, at) => (at === index ? new Guest({ ...guest, family }) : guest)) });
+    }
+    const bedroom = lodged[index - waiting]!;
+    return hotel.withBedroom(bedroom.withGuest(new Guest({ ...bedroom.guest!, family })));
+  }));
+
+/** @spec search.whole-proof */
+test("on 100 hotels just outside the independent proof, the proof still matches the brute force", async () => {
+  await check(fc.property(borderlineHotel, hotel => {
     const proof = provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
     const brute = bruteForce(hotel);
 
     assert.ok(proof.finished);
-    assert.ok(proof.best.value.isSameAs(brute.value), `hotel #${index}: ${proof.best.value.amount} != ${brute.value.amount}`);
-    assert.equal(proof.best.guestsAtTen, brute.guestsAtTen, `hotel #${index}: guests at ten`);
-    assert.equal(proof.best.actions.length, brute.actions.length, `hotel #${index}: actions`);
-  }
+    assert.ok(proof.best.value.isSameAs(brute.value), `${proof.best.value.amount} != ${brute.value.amount}`);
+  }), 100);
+});
+
+/** @spec search.whole-proof @spec search.exact-first */
+test("on 100 small hotels with items and staff, at least 95 plans are proven optimal", async () => {
+  const proven = (await sampled(stockedHotel, 100)).filter(hotel => searchBestPlan(hotel, NEVER_OUT_OF_TIME, NO_MOVES).optimality === "proven").length;
+  assert.ok(proven >= 95, `${proven} plans proven out of 100`);
+});
+
+/** @spec search.whole-proof @spec objective.ranking */
+test("the independent proof matches brute force on ordinary hotels with gifts and night equipment", async () => {
+  const nightItem = fc.constantFrom<Equipment>("fireworks", "mattress");
+  const hotels = fc.tuple(smallHotel, nightItem, fc.integer({ min: 0, max: 3 })).map(derived((source, night, rate) =>
+    ordinaryHotel(source, Inventory.of({ [night]: 1, isolation: 1, present: 2, bigPresent: 1 }), rate)));
+  await check(fc.property(hotels, hotel => {
+    const proof = provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
+    const brute = bruteForce(hotel);
+
+    assert.ok(proof.finished);
+    assert.ok(proof.best.value.isSameAs(brute.value), `${proof.best.value.amount} != ${brute.value.amount}`);
+    assert.equal(proof.best.guestsAtTen, brute.guestsAtTen, "guests at ten");
+    assert.equal(proof.best.actions.length, brute.actions.length, "actions");
+  }), 60);
 });
 
 /** @spec search.whole-proof @spec move.cap */
-test("the local valuations follow guests through moves as well as placements", () => {
-  const random = seededRandom(20261216);
-  for (let index = 0; index < 30; index++) {
-    const source = randomSmallHotel(random);
-    const ordinary = (guest: Guest) => new Guest({ ...guest, family: guest.family === "bomb" || guest.isHysteric() ? "witch" : guest.family });
-    const bedrooms = source.bedrooms.slice(0, 3).map(bedroom => bedroom.withGuest(bedroom.guest ? ordinary(bedroom.guest) : null));
-    const hotel = new Hotel({
-      ...source,
-      bedrooms,
-      waitingGuests: source.waitingGuests.slice(0, 2).map(ordinary),
-      inventory: Inventory.of({ isolation: 1, fireworks: 1, present: 2 }, 10),
-      level: HotelLevel.of(3),
-    });
+test("the local valuations follow guests through moves as well as placements", async () => {
+  const hotels = fc.tuple(smallHotel).map(derived(source => ordinaryHotel(source, Inventory.of({ isolation: 1, fireworks: 1, present: 2 }, 10))));
+  await check(fc.property(hotels, hotel => {
     // Levels 1 and 3 have the same luxury threshold. With this pocket,
     // none of the plans can trigger the beginner item-drop rule.
     const reference = new Hotel({ ...hotel, level: HotelLevel.of(1) });
@@ -171,8 +195,8 @@ test("the local valuations follow guests through moves as well as placements", (
     const exhaustive = provenBest(reference, NEVER_OUT_OF_TIME, options);
 
     assert.ok(local.finished && exhaustive.finished);
-    assert.ok(local.best.value.isSameAs(exhaustive.best.value), `hotel #${index}: local proof ${local.best.value.amount} != exhaustive ${exhaustive.best.value.amount}`);
-    assert.equal(local.best.guestsAtTen, exhaustive.best.guestsAtTen, `hotel #${index}: guests at ten`);
-    assert.equal(local.best.actions.length, exhaustive.best.actions.length, `hotel #${index}: actions`);
-  }
+    assert.ok(local.best.value.isSameAs(exhaustive.best.value), `local proof ${local.best.value.amount} != exhaustive ${exhaustive.best.value.amount}`);
+    assert.equal(local.best.guestsAtTen, exhaustive.best.guestsAtTen, "guests at ten");
+    assert.equal(local.best.actions.length, exhaustive.best.actions.length, "actions");
+  }), 30);
 });

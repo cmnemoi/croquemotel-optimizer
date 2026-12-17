@@ -8,18 +8,16 @@ import { mayRepair } from "../../src/core/domain/repair.ts";
 import { searchBestPlan } from "../../src/core/domain/search.ts";
 import { Damage } from "../../src/core/domain/values/damage.ts";
 import { InMemoryHotelGateway } from "../drivers/unit/in-memory-gateway.ts";
-import { randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
+import * as fc from "fast-check";
+import { check, derived, roomDamages, sampled, smallHotel } from "../support/hotel-arbitraries.ts";
 
 const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
 
 /** A small random hotel whose empty bedrooms are often damaged, with one or two staff members in the hall. */
-function damagedHotel(random: () => number): Hotel {
-  let hotel = randomSmallHotel(random);
-  for (const bedroom of hotel.bedrooms) {
-    if (!bedroom.guest && !bedroom.hasStaff && random() < 0.6) hotel = hotel.withBedroom(bedroom.withDamage(Damage.of(1 + Math.floor(random() * 4))));
-  }
-  return hotel.withIdleStaff(1 + Math.floor(random() * 2));
-}
+const damagedHotel = fc.tuple(smallHotel, roomDamages(0.6, 4), fc.integer({ min: 1, max: 2 })).map(derived((source, damages, idleStaff) =>
+  source.bedrooms.reduce((hotel, bedroom, index) =>
+    !bedroom.guest && !bedroom.hasStaff && damages[index]! > 0 ? hotel.withBedroom(bedroom.withDamage(Damage.of(damages[index]!))) : hotel,
+  source).withIdleStaff(idleStaff)));
 
 /**
  * The best plan over every set of bedrooms to repair: each set made clean
@@ -54,24 +52,23 @@ function bruteForce(hotel: Hotel): number {
 }
 
 /** @spec repair.value @spec repair.idle-staff @spec repair.deferred-placement */
-test("on 100 small damaged hotels, the plan is worth the best set of repairs tried one by one", () => {
-  const random = seededRandom(20261212);
-  let repairing = 0;
-  for (let index = 0; index < 100; index++) {
-    const hotel = damagedHotel(random);
+test("on 100 small damaged hotels, the plan is worth the best set of repairs tried one by one", async () => {
+  await check(fc.property(damagedHotel, hotel => {
     const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
-    if (best.actions.some(action => action instanceof RepairAction)) repairing++;
+    assert.ok(best.value.amount >= bruteForce(hotel) - 1e-9, best.actions.map(action => action.describe()).join(", "));
+  }), 100);
+});
 
-    assert.ok(best.value.amount >= bruteForce(hotel) - 1e-9, `damaged hotel #${index}: ${best.actions.map(action => action.describe()).join(", ")}`);
-  }
+/** @spec repair.value */
+test("on 100 small damaged hotels, at least ten plans repair something", async () => {
+  const repairing = (await sampled(damagedHotel, 100))
+    .filter(hotel => searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions.some(action => action instanceof RepairAction)).length;
   assert.ok(repairing >= 10, `${repairing} plans repair something`);
 });
 
 /** @spec plan.ordered @spec apply.deferred @spec repair.deferred-placement */
 test("on 200 small damaged hotels, the game accepts every action sent, and the deferred guests are still waiting", async () => {
-  const random = seededRandom(31337);
-  for (let index = 0; index < 200; index++) {
-    const hotel = damagedHotel(random);
+  await check(fc.asyncProperty(damagedHotel, async hotel => {
     const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
     const deferred = deferredPlacementsOf(hotel, best.actions);
     const game = new InMemoryHotelGateway(hotel);
@@ -79,7 +76,6 @@ test("on 200 small damaged hotels, the game accepts every action sent, and the d
     for (const action of best.actions.filter(action => !deferred.has(action))) await game.execute(action);
 
     const reached = await game.snapshot();
-    for (const placement of deferred) assert.ok(reached.waitingGuests.some(guest => guest.id === (placement as { guestId: string }).guestId), `damaged hotel #${index}`);
-  }
+    for (const placement of deferred) assert.ok(reached.waitingGuests.some(guest => guest.id === (placement as { guestId: string }).guestId));
+  }), 200);
 });
-

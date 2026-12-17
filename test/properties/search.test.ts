@@ -7,7 +7,8 @@ import { canChangeAnythingWith } from "../../src/core/domain/equipment.ts";
 import { CollectAction, EquipAction, UseAction } from "../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../src/core/domain/search.ts";
 import { DEFAULT_MOVE_CAP } from "../../src/core/domain/search-options.ts";
-import { randomBusyHotel, randomSmallHotel, seededRandom } from "../support/random-hotels.ts";
+import * as fc from "fast-check";
+import { busyHotel, check, sampled, smallHotel } from "../support/hotel-arbitraries.ts";
 
 const HOTELS = 200;
 const NEVER_OUT_OF_TIME = SearchTime.UNLIMITED;
@@ -56,73 +57,71 @@ function bruteForceBest(hotel: Hotel): Outcome {
   return best!;
 }
 
-function eachRandomHotel(check: (hotel: Hotel, label: string) => void, hotels = HOTELS): void {
-  const random = seededRandom(20261201);
-  for (let index = 0; index < hotels; index++) check(randomSmallHotel(random), `random hotel #${index}`);
-}
-
 /** Each hotel is searched twice: fewer of them are enough to show the draws repeat. */
 const REPEATED_HOTELS = 50;
 
 /** @spec search.exact-first @spec move.free-destination @spec move.sets-penalty @spec move.staff-follows @spec plan.cycle-buffer */
-test("on 200 small random hotels, trying every disposition finds the brute-force plan, moves included, and says it is optimal", () => {
-  eachRandomHotel((hotel, label) => {
+test("on 200 small random hotels, trying every disposition finds the brute-force plan, moves included, and says it is optimal", async () => {
+  await check(fc.property(smallHotel, hotel => {
     const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
     const expected = bruteForceBest(hotel);
 
-    assert.equal(optimality, "proven", label);
-    assert.ok(best.value.isSameAs(expected.value), `${label}: ${best.value.amount} instead of ${expected.value.amount}`);
-    assert.equal(best.guestsAtTen, expected.guestsAtTen, label);
-  });
+    assert.equal(optimality, "proven");
+    assert.ok(best.value.isSameAs(expected.value), `${best.value.amount} instead of ${expected.value.amount}`);
+    assert.equal(best.guestsAtTen, expected.guestsAtTen);
+  }), HOTELS);
 });
 
 /** @spec objective.never-worse */
-test("on 200 small random hotels, the plan is never worth less than collecting only", () => {
-  eachRandomHotel((hotel, label) => {
+test("on 200 small random hotels, the plan is never worth less than collecting only", async () => {
+  await check(fc.property(smallHotel, hotel => {
     const collectOnly = Outcome.of(hotel, hotel.bedrooms.filter(bedroom => bedroom.forgottenItem).map(bedroom => new CollectAction(bedroom.id)));
     const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME);
 
-    assert.ok(best.value.amount >= collectOnly.value.amount, label);
-  });
+    assert.ok(best.value.amount >= collectOnly.value.amount);
+  }), HOTELS);
 });
 
 /** @spec search.deterministic */
-test("the same hotel always gives the same plan", () => {
-  eachRandomHotel((hotel, label) => {
-    assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions, label);
-  }, REPEATED_HOTELS);
+test("the same hotel always gives the same plan", async () => {
+  await check(fc.property(smallHotel, hotel => {
+    assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME).best.actions);
+  }), REPEATED_HOTELS);
 });
 
 /** No disposition is tried: only the local search is left. */
 const LOCAL_ONLY = { moveCap: DEFAULT_MOVE_CAP, maxDispositions: 0 };
 
 /** @spec search.fallback */
-test("with no disposition tried, the tabu search finds the brute-force plan on nearly every small hotel", () => {
-  let matches = 0;
-  eachRandomHotel((hotel, label) => {
+test("with no disposition tried, the tabu search never beats the brute force and never claims to be optimal", async () => {
+  await check(fc.property(smallHotel, hotel => {
     const { best, optimality } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY);
-    const expected = bruteForceBest(hotel);
 
-    assert.ok(!best.value.isGreaterThan(expected.value), label);
-    if (best.value.isSameAs(expected.value)) matches++;
-    assert.equal(optimality, "best-found", label);
-  });
+    assert.ok(!best.value.isGreaterThan(bruteForceBest(hotel).value));
+    assert.equal(optimality, "best-found");
+  }), HOTELS);
+});
+
+/** @spec search.fallback */
+test("with no disposition tried, the tabu search finds the brute-force plan on nearly every small hotel", async () => {
+  const matches = (await sampled(smallHotel, HOTELS)).filter(hotel =>
+    searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.value.isSameAs(bruteForceBest(hotel).value)).length;
   assert.ok(matches >= HOTELS * 0.95, `${matches} plans out of ${HOTELS} as good as the brute force`);
 });
 
 /** @spec search.fallback @spec search.deterministic */
-test("the tabu search always gives the same plan", () => {
-  eachRandomHotel((hotel, label) => {
-    assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions, label);
-  }, REPEATED_HOTELS);
+test("the tabu search always gives the same plan", async () => {
+  await check(fc.property(smallHotel, hotel => {
+    assert.deepEqual(searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions, searchBestPlan(hotel, NEVER_OUT_OF_TIME, LOCAL_ONLY).best.actions);
+  }), REPEATED_HOTELS);
 });
 
 /** @spec search.fallback @spec move.cap */
-test("the tabu search keeps to the move cap", () => {
-  eachRandomHotel((hotel, label) => {
+test("the tabu search keeps to the move cap", async () => {
+  await check(fc.property(smallHotel, hotel => {
     const { best } = searchBestPlan(hotel, NEVER_OUT_OF_TIME, { moveCap: 1, maxDispositions: 0 });
-    assert.ok(best.actions.filter(action => action.kind === "move").length <= 1, label);
-  });
+    assert.ok(best.actions.filter(action => action.kind === "move").length <= 1);
+  }), HOTELS);
 });
 
 /** Installs or uses, one at a time, the item that raises the value most, each candidate worked out again from the plan so far, with nothing kept from one round to the next. */
@@ -149,15 +148,13 @@ function referenceInstallation(placed: Outcome): Outcome {
 }
 
 /** @spec equip.greedy @spec equip.global-effect */
-test("on 300 busy hotels out of time, the installations are those of a greedy pass that keeps nothing from one round to the next", () => {
-  const random = seededRandom(5);
-  for (let index = 0; index < 300; index++) {
-    const hotel = randomBusyHotel(random);
+test("on 300 busy hotels out of time, the installations are those of a greedy pass that keeps nothing from one round to the next", async () => {
+  await check(fc.property(busyHotel, hotel => {
     const { best } = searchBestPlan(hotel, SearchTime.SPENT);
     const placements = best.actions.filter(action => action.kind !== "equip" && action.kind !== "use");
 
     const expected = referenceInstallation(Outcome.of(hotel, placements));
 
-    assert.deepEqual(best.actions.map(action => action.describe()), expected.actions.map(action => action.describe()), `busy hotel #${index}`);
-  }
+    assert.deepEqual(best.actions.map(action => action.describe()), expected.actions.map(action => action.describe()));
+  }), 300);
 });
