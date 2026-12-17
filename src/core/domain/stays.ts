@@ -164,9 +164,11 @@ export class StaysEvaluation {
 /** The midnights the guest is expected to pay at: all those before their departure, or before their explosion. */
 function plannedMidnightsIn(bedroom: Bedroom, hotel: Hotel, screamsNow: ReadonlySet<string>): number {
   const guest = bedroom.guest!;
-  const satisfaction = satisfactionAmong(bedroom, hotel.neighboursOf(bedroom), hotel, screamsHeardBy(guest.id, screamsNow));
-  const explosion = explosionOf(guest, satisfaction, hotel.now);
-  if (explosion) return hotel.now.midnightsUntil(explosion);
+  if (guest.family === "bomb") {
+    const satisfaction = satisfactionAmong(bedroom, hotel.neighboursOf(bedroom), hotel, screamsHeardBy(guest.id, screamsNow));
+    const explosion = explosionOf(guest, satisfaction, hotel.now);
+    if (explosion) return hotel.now.midnightsUntil(explosion);
+  }
   const departurePayment = 1;
   return guest.paymentsLeftAt(hotel.now) - departurePayment;
 }
@@ -226,9 +228,21 @@ class NightNeighbourhood {
     const guest = bedroom.guest!;
     const research = this.#hotel.research;
     const heardAt = (midnight: number) => screamsHeardBy(guest.id, screamersAt(screams, midnight));
-    const satisfactionNow = satisfactionAmong(bedroom, this.#hotel.neighboursOf(bedroom), this.#hotel, heardAt(0));
+    const neighbours = this.#hotel.neighboursOf(bedroom);
+    const satisfactionNow = satisfactionAmong(bedroom, neighbours, this.#hotel, heardAt(0));
     const explosion = explosionOf(guest, satisfactionNow, this.#hotel.now);
     const plannedMidnights = this.#planned(bedroom.id);
+    // With no overnight changes every midnight and the departure pay alike.
+    // Neighbours can change what reaches this room only by losing isolation.
+    if (plannedMidnights > 0 && guest.family !== "bomb" && attendedFrom === null && screams.length === 1 &&
+        !bedroom.has("mattress") && !bedroom.has("fireworks") &&
+        !neighbours.some(other => other.isIsolated() && other.has("fireworks"))) {
+      return {
+        guestId: guest.id, satisfactionNow, plannedMidnights,
+        revenue: paymentOf(guest, bedroom, satisfactionNow, research).times(plannedMidnights + 1),
+        departure: { bedroom, satisfaction: satisfactionNow, explodes: false, lostAtNight: [] },
+      };
+    }
     let explodes = explosion !== null;
     let own = bedroom;
     let satisfaction = satisfactionNow;

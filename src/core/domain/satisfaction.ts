@@ -72,7 +72,7 @@ export function satisfactionAmong(bedroom: Bedroom, neighbourBedrooms: readonly 
   const terms = [
     baseOf(guest),
     guest.masteryBonus,
-    tastesScore(guest, effectSources(bedroom, neighbours)),
+    tastesScore(guest, bedroom, neighbours),
     zombieJoy(neighbours),
     luxuryScore(guest, bedroom, hotel),
     /** @spec satisfaction.bonus @spec satisfaction.research-bonus @spec satisfaction.troubles @spec satisfaction.move-penalty */
@@ -99,9 +99,11 @@ function baseOf(guest: Guest): number {
  */
 function neighbouringGuests(bedroom: Bedroom, neighbourBedrooms: readonly Bedroom[]): Guest[] {
   if (bedroom.isIsolated()) return [];
-  return neighbourBedrooms
-    .filter(other => !other.isIsolated())
-    .flatMap(other => (other.guest ? [other.guest] : []));
+  const guests: Guest[] = [];
+  for (const other of neighbourBedrooms) {
+    if (other.guest && !other.isIsolated()) guests.push(other.guest);
+  }
+  return guests;
 }
 
 /**
@@ -111,11 +113,13 @@ function neighbouringGuests(bedroom: Bedroom, neighbourBedrooms: readonly Bedroo
  * @spec satisfaction.neighborhood
  * @spec satisfaction.ghost
  */
-function effectSources(bedroom: Bedroom, neighbours: Guest[]): Effect[] {
-  const fromEquipment = bedroom.emittedEffects();
-  const fromNeighbours = neighbours.flatMap(neighbour => neighbour.emits.list());
-  const neighbourhood = neighbours.filter(neighbour => !neighbour.isGhost()).map(() => "neighborhood" as const);
-  return [...fromEquipment, ...fromNeighbours, ...neighbourhood];
+function countSources(taste: Effect, bedroom: Bedroom, neighbours: readonly Guest[]): number {
+  let count = bedroom.equipmentEmitting(taste);
+  for (const neighbour of neighbours) {
+    if (neighbour.emits.has(taste)) count++;
+    if (taste === "neighborhood" && !neighbour.isGhost()) count++;
+  }
+  return count;
 }
 
 /**
@@ -124,9 +128,10 @@ function effectSources(bedroom: Bedroom, neighbours: Guest[]): Effect[] {
  * @spec satisfaction.disliked-present
  * @spec satisfaction.disliked-absent
  */
-function tastesScore(guest: Guest, sources: Effect[]): number {
+function tastesScore(guest: Guest, bedroom: Bedroom, neighbours: readonly Guest[]): number {
   return EVERY_EFFECT.reduce((score, taste) => {
-    const count = sources.filter(source => source === taste).length;
+    if (!guest.caresAbout(taste)) return score;
+    const count = countSources(taste, bedroom, neighbours);
     const liked = guest.likes.has(taste) ? (count > 0 ? LIKED_PRESENT * count : LIKED_ABSENT) : 0;
     const disliked = guest.dislikes.has(taste) ? (count > 0 ? DISLIKED_PRESENT * count : DISLIKED_ABSENT) : 0;
     return score + liked + disliked;
