@@ -22,7 +22,7 @@ type Gift = typeof GIFTS[number];
 type GiftOffer = { action: UseAction | null; value: number; atTen: boolean };
 type EquipmentStock = Partial<Record<Equipment, number>>;
 type GiftStock = Record<Gift, number>;
-type Room = { bedroom: Bedroom; neighbours: readonly number[]; equipmentOffers: readonly (readonly EquipAction[])[] };
+type Room = { bedroom: Bedroom; receptionKey: string; neighbours: readonly number[]; equipmentOffers: readonly (readonly EquipAction[])[] };
 
 /** A cache entry describes a local neighbourhood, not a whole hotel's disposition. */
 const MAX_CACHED_RECEPTIONS = 100_000;
@@ -179,11 +179,13 @@ class IndependentProof {
 function roomsIn(hotel: Hotel): Room[] {
   const occupied = hotel.occupiedBedrooms();
   const indexOf = new Map(occupied.map((bedroom, index) => [bedroom.id, index]));
-  return occupied.map(bedroom => ({
-    bedroom,
-    neighbours: hotel.neighboursOf(bedroom).flatMap(neighbour => indexOf.get(neighbour.id) ?? []),
-    equipmentOffers: equipmentOffersIn(bedroom, hotel),
-  }));
+  return occupied.map(bedroom => {
+    const neighbours = hotel.neighboursOf(bedroom).flatMap(neighbour => indexOf.get(neighbour.id) ?? []);
+    const guest = bedroom.guest!;
+    // Arbitrary ids need escaping only once per disposition, not per equipment combination.
+    const receptionKey = JSON.stringify([bedroom.id, guest.id, guest.movePenalty, neighbours.map(index => occupied[index]!.guest!.id)]);
+    return { bedroom, neighbours, receptionKey, equipmentOffers: equipmentOffersIn(bedroom, hotel) };
+  });
 }
 
 function equipmentOffersIn(bedroom: Bedroom, hotel: Hotel): EquipAction[][] {
@@ -213,12 +215,12 @@ function wastesEquipmentAtMidnight(bedroom: Bedroom, hotel: Hotel, equipment: re
  */
 function neighbourhoodKey(rooms: readonly Room[], equipment: readonly (readonly EquipAction[])[], index: number): string {
   const room = rooms[index]!;
-  const guest = room.bedroom.guest!;
-  const neighbouring = room.neighbours.map(neighbour => {
+  let key = room.receptionKey;
+  for (const action of equipment[index]!) key += "/" + action.equipment;
+  for (const neighbour of room.neighbours) {
     const bedroom = rooms[neighbour]!.bedroom;
     const has = (kind: Equipment) => bedroom.has(kind) || equipment[neighbour]!.some(action => action.equipment === kind);
-    const isolated = has("isolation");
-    return [bedroom.guest!.id, isolated, isolated && has("fireworks")];
-  });
-  return JSON.stringify([room.bedroom.id, guest.id, guest.movePenalty, equipment[index]!.map(action => action.equipment), neighbouring]);
+    key += has("isolation") ? (has("fireworks") ? "2" : "1") : "0";
+  }
+  return key;
 }
