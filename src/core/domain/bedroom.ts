@@ -64,8 +64,10 @@ export class Bedroom {
   }
 
   /** @spec satisfaction.equipment-effects @spec satisfaction.multi-effect-sources */
-  emittedEffects(): Effect[] {
-    return this.equipment.flatMap(equipment => effectsEmittedBy(equipment).list());
+  equipmentEmitting(effect: Effect): number {
+    let count = 0;
+    for (const item of this.equipment) if (effectsEmittedBy(item).has(effect)) count++;
+    return count;
   }
 
   /**
