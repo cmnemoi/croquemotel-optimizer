@@ -1,6 +1,7 @@
 import type { Bedroom } from "./bedroom.ts";
-import { forEachDisposition } from "./dispositions.ts";
+import { forEachLayout } from "./dispositions.ts";
 import { canImproveGuestWith, type Equipment } from "./equipment.ts";
+import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { placementSpace } from "./placement-space.ts";
@@ -56,13 +57,13 @@ class IndependentProof {
 
   run(): { best: Outcome; finished: boolean } {
     const space = placementSpace(this.#hotel, [], this.#options.moveCap);
-    const finished = forEachDisposition(space, this.#time, (partial, settled) => {
+    const finished = forEachLayout(space, this.#time, (partial, settled) => {
       if (!this.#finished) return;
       if (this.#options.counts) this.#options.counts.dispositions++;
       const placements = actionsReaching(settled, space.freeBedrooms, space.moveCap);
       if (!placements) return;
-      const rooms = roomsIn(partial.reached);
-      this.#tryEquipment(rooms, [], { ...partial.reached.inventory.copies }, [...space.collected.actions, ...placements]);
+      const rooms = roomsIn(partial);
+      this.#tryEquipment(rooms, [], { ...partial.inventory.copies }, [...space.collected.actions, ...placements]);
     });
     return { best: this.#best, finished: finished && this.#finished };
   }
@@ -180,16 +181,34 @@ function roomsIn(hotel: Hotel): Room[] {
   const occupied = hotel.occupiedBedrooms();
   const indexOf = new Map(occupied.map((bedroom, index) => [bedroom.id, index]));
   return occupied.map(bedroom => {
-    const neighbours = hotel.neighboursOf(bedroom).flatMap(neighbour => indexOf.get(neighbour.id) ?? []);
     const guest = bedroom.guest!;
+    const adjacent = hotel.neighboursOf(bedroom).flatMap(neighbour => indexOf.get(neighbour.id) ?? []);
+    const neighbours = adjacent.filter(index => affects(occupied[index]!.guest!, guest));
+    const isolationHelps = adjacent.some(index => {
+      const other = occupied[index]!.guest!;
+      return bothers(guest, other) || bothers(other, guest);
+    });
     // Arbitrary ids need escaping only once per disposition, not per equipment combination.
     const receptionKey = JSON.stringify([bedroom.id, guest.id, guest.movePenalty, neighbours.map(index => occupied[index]!.guest!.id)]);
-    return { bedroom, neighbours, receptionKey, equipmentOffers: equipmentOffersIn(bedroom, hotel) };
+    return { bedroom, neighbours, receptionKey, equipmentOffers: equipmentOffersIn(bedroom, hotel, isolationHelps) };
   });
 }
 
-function equipmentOffersIn(bedroom: Bedroom, hotel: Hotel): EquipAction[][] {
+/** Independent stays have no screams or explosions. Removing only neutral or
+ * positive influences cannot pay, even if fireworks later undo the isolation. */
+function bothers(source: Guest, recipient: Guest): boolean {
+  return (!source.isGhost() && recipient.dislikes.has("neighborhood")) ||
+    source.emits.list().some(effect => recipient.dislikes.has(effect));
+}
+
+function affects(source: Guest, recipient: Guest): boolean {
+  return source.isZombie() || (!source.isGhost() && recipient.caresAbout("neighborhood")) ||
+    source.emits.list().some(effect => recipient.caresAbout(effect));
+}
+
+function equipmentOffersIn(bedroom: Bedroom, hotel: Hotel, isolationHelps: boolean): EquipAction[][] {
   const available = hotel.inventory.equipment()
+    .filter(equipment => equipment !== "isolation" || isolationHelps)
     .filter(equipment => canImproveGuestWith(equipment, bedroom.guest!) && bedroom.acceptsEquipmentAt(equipment, hotel.now));
   const offers: Equipment[][] = [[]];
   for (const [index, first] of available.entries()) {

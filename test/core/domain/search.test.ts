@@ -249,3 +249,17 @@ test("the proof of a hotel with hysterics and staff never claims optimality afte
     assert.ok(!proof.best.value.isGreaterThan(expected.best.value));
   }
 });
+
+/** @spec search.whole-proof @spec satisfaction.zombie-joy */
+test("the proof skips isolation when the only influence is zombie joy", () => {
+  const stay = Stay.lodgedUntil(GameHour.of(5002 * 24));
+  const rooms = [aBedroom("A", 0, aGuest("Z", { family: "zombie", stay })), aBedroom("B", 1, aGuest("W", { stay }))];
+  const hotel = new Hotel({ ...aHotel(rooms, [], Inventory.of({ isolation: 1 })), level: HotelLevel.of(3) });
+  const counts = { dispositions: 0, localEvaluations: 0, cacheHits: 0 };
+
+  const proof = provenBest(hotel, NEVER_OUT_OF_TIME, { moveCap: 0, counts });
+
+  assert.ok(proof.finished);
+  assert.deepEqual(proof.best.actions, []);
+  assert.equal(counts.localEvaluations, 2);
+});
