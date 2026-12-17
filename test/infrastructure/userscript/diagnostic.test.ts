@@ -68,6 +68,8 @@ test("the cached report retains the original inputs, timings and execution mode 
   assert.equal(report.hotel.waitingGuests.length, 1);
   assert.equal(report.hotel.bedrooms[0].guest, null);
   assert.equal(report.actionCount, 1);
+  assert.equal(report.metrics.totalDispositions, 2);
+  assert.equal(report.metrics.stopReason, "proven");
 });
 
 /** @spec panel.diagnostic */
@@ -135,4 +137,51 @@ test("a fallback that ties the seed preserves the original time of selection", (
   assert.equal(result.optimality, "best-found");
   assert.equal(result.actions.length, 1);
   assert.equal(result.metrics!.bestPlanMs, 1);
+});
+
+function intermediateHotel(extraRooms = 0): Hotel {
+  const stay = Stay.lodgedUntil(GameHour.of(5002 * 24));
+  const bedrooms = Array.from({ length: 7 + extraRooms }, (_, index) =>
+    aBedroom(String(index), index, index < 2 ? aGuest("resident" + index, { stay }) : null));
+  const queue = Array.from({ length: 5 }, (_, index) => aGuest("visitor" + index));
+  return new Hotel({ ...aHotel(bedrooms, queue, Inventory.of({ radiator: 1 })), level: HotelLevel.of(3) });
+}
+
+/** @spec search.exact-first @spec search.budget @spec panel.diagnostic */
+test("the 64,932 layouts get a proof after the heuristic, keeping its plan when interrupted", () => {
+  const hotel = intermediateHotel();
+  const options = { moveCap: 10 };
+  const seed = searchPlan(hotel, SearchTime.UNLIMITED, { ...options, maxDispositions: 0 }, () => 0);
+  let checks = 0;
+  const interrupted = searchPlan(hotel, new SearchTime(() => ++checks > 2000), options, () => 0);
+
+  assert.equal(interrupted.metrics!.totalDispositions, 64_932);
+  assert.equal(interrupted.metrics!.proofLimit, 500_000);
+  assert.equal(interrupted.metrics!.stopReason, "budget");
+  assert.ok(interrupted.metrics!.dispositions > 0 && interrupted.metrics!.dispositions < 64_932);
+  assert.equal(interrupted.optimality, "best-found");
+  assert.ok(!Outcome.of(hotel, seed.actions).isBetterThan(Outcome.of(hotel, interrupted.actions)));
+
+  const complete = searchPlan(hotel, SearchTime.UNLIMITED, options, () => 0);
+  assert.equal(complete.metrics!.dispositions, 64_932);
+  assert.equal(complete.metrics!.stopReason, "proven");
+  assert.equal(complete.optimality, "proven");
+  assert.deepEqual(complete.actions, seed.actions);
+});
+
+/** @spec search.exact-first @spec panel.diagnostic */
+test("oversized and coupled hotels and explicit parcel limits still skip proof", () => {
+  const hotel = intermediateHotel();
+  for (const [basis, options, limit] of [
+    [intermediateHotel(3), { moveCap: 10 }, 500_000],
+    [hotel.withInventory(Inventory.of({ repairKit: 1 })), { moveCap: 10 }, 50_000],
+    [hotel, { moveCap: 10, maxDispositions: 1000 }, 1000],
+  ] as const) {
+    const plan = searchPlan(basis, SearchTime.UNLIMITED, options, () => 0);
+
+    assert.equal(plan.metrics!.proofLimit, limit);
+    assert.equal(plan.metrics!.stopReason, "disposition-limit");
+    assert.equal(plan.metrics!.dispositions, 0);
+    assert.equal(plan.optimality, "best-found");
+  }
 });

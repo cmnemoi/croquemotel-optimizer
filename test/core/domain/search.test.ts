@@ -9,7 +9,7 @@ import { RoomLevel } from "../../../src/core/domain/values/room-level.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import { dispositionsOf } from "../../../src/core/domain/dispositions.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
-import { canProve, provenBest } from "../../../src/core/domain/proof.ts";
+import { proofScope, provenBest } from "../../../src/core/domain/proof.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { DEFAULT_MOVE_CAP } from "../../../src/core/domain/search-options.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
@@ -72,8 +72,8 @@ test("with equipment in stock in a small hotel, every installation is tried and 
 test("the proof is not started when the dispositions are too many to try them all, and is otherwise", () => {
   const small = aHotel([aBedroom("A", 0)], [aGuest("Bob")], Inventory.of({ radiator: 1 }));
 
-  assert.equal(canProve(maxHotel(1), { moveCap: DEFAULT_MOVE_CAP }), false);
-  assert.equal(canProve(small, { moveCap: DEFAULT_MOVE_CAP }), true);
+  assert.equal(proofScope(maxHotel(1), { moveCap: DEFAULT_MOVE_CAP }).mayProve, false);
+  assert.equal(proofScope(small, { moveCap: DEFAULT_MOVE_CAP }).mayProve, true);
 });
 
 /** @spec move.cap */

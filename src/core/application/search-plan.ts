@@ -13,7 +13,14 @@ import type { SearchTime } from "../domain/search-time.ts";
 const SEARCH_SHARE = 0.85;
 
 /** What the search found: everything else in a proposed plan follows from it. */
-export type SearchMetrics = ProofCounts & { bestPlanMs: number; planMs: number; parcelMs: number };
+export type SearchMetrics = ProofCounts & {
+  totalDispositions: number;
+  proofLimit: number;
+  stopReason: "proven" | "budget" | "disposition-limit";
+  bestPlanMs: number;
+  planMs: number;
+  parcelMs: number;
+};
 export type FoundPlan = {
   metrics?: SearchMetrics;
   execution?: "worker" | "fallback";
@@ -40,12 +47,12 @@ export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOpti
   // result is available when the heuristic returns, including after fallback.
   let incumbentAt: number | undefined;
   const onProofBest = () => { incumbentAt = now?.(); };
-  const { best, optimality } = searchBestPlan(hotel, time, now ? { ...options, counts, onProofBest } : options);
+  const { best, optimality, totalDispositions, proofLimit, stopReason } = searchBestPlan(hotel, time, now ? { ...options, counts, onProofBest } : options);
   const placed = now?.() ?? 0;
   preview?.({ actions: best.actions, optimality, bestParcel: null, parcelSearchFinished: false });
   const parcel = idealParcel(hotel, best, time, options);
   const bestPlanMs = (incumbentAt ?? placed) - start;
-  const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: now() - placed } : undefined;
+  const metrics = now ? { ...counts, totalDispositions, proofLimit, stopReason, bestPlanMs, planMs: placed - start, parcelMs: now() - placed } : undefined;
   return { metrics, actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
 }
 

@@ -70,6 +70,11 @@ export function diagnosticReport(plan: ProposedPlan, version: string) {
   const { basis, metrics, execution, workerWaitMs, readMs, totalMs } = plan.diagnostic!;
   const settings = { budgetMs: plan.settings.budget!.milliseconds, moveCap: plan.settings.moveCap, tokenRate: basis.valuation.moneyPerToken.amount };
   const milliseconds = (value: number) => Math.round(value) + " ms";
+  const reason = {
+    proven: "Optimalité prouvée",
+    budget: "Budget de recherche épuisé",
+    "disposition-limit": "Preuve non lancée, seuil dépassé",
+  }[metrics.stopReason];
   const lines = [
     "Version " + version + (plan.fromCache ? " · dernier calcul en cache" : ""),
     execution === "worker" ? "Web Worker" : "Calcul de secours dans la page · attente " + milliseconds(workerWaitMs),
@@ -77,7 +82,8 @@ export function diagnosticReport(plan: ProposedPlan, version: string) {
     "Lecture " + milliseconds(readMs) + " · plan " + milliseconds(metrics.planMs) + " · colis " + milliseconds(metrics.parcelMs),
     "Total avant comparaison serveur " + milliseconds(totalMs),
     "Plan retenu à " + milliseconds(metrics.bestPlanMs) + " · recherche restante " + milliseconds(metrics.planMs - metrics.bestPlanMs),
-    metrics.dispositions + " dispositions examinées en recherche exhaustive",
+    reason + " · seuil de " + metrics.proofLimit + " dispositions",
+    metrics.totalDispositions + " dispositions estimées · " + metrics.dispositions + " visites exhaustives",
     metrics.localEvaluations + " évaluations locales · " + metrics.cacheHits + " réutilisations",
     "Le fichier contient l’hôtel avant calcul, les réglages et les mesures. Les identifiants sont remplacés.",
   ];

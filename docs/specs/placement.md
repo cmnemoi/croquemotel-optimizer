@@ -493,8 +493,13 @@ rapporte à ses voisins.
   `search.whole-proof`.
   - M 🔥 : sur 200 petits hôtels aléatoires, plan = force brute, marqué
     optimal.
-  - B : une disposition de plus que le seuil → pas d'énumération, « meilleur
-    plan trouvé ».
+  - Entre 50 001 et 500 000 dispositions incluses, si les séjours sont
+    indépendants, la recherche tabou prépare un plan puis la preuve tente de
+    l’améliorer. Elle garde le meilleur résultat en cas d’interruption et
+    laisse les derniers 10 % du temps de recherche partagé aux colis.
+  - Au-delà de 500 000 dispositions, ou de 50 000 si les séjours sont couplés,
+    la preuve est écartée. Une limite explicite reste prioritaire, notamment
+    les 1 000 dispositions des simulations de colis.
 - `{#search.fallback}` Pour les hôtels qui ne se prêtent pas à la preuve
   indépendante, ou quand celle-ci est interrompue, quatre recherches tabou
   avec perturbations,
@@ -561,7 +566,10 @@ rapporte à ses voisins.
   réponse : pour une petite recherche indépendante, 90 % du temps de
   recherche est réservé à la preuve (le reste à la recherche tabou si
   nécessaire) ; dans les autres petites recherches avec objets ou larbins,
-  20 % du temps amorce un plan avant la preuve. Hors de ce chemin, la recherche
+  20 % du temps amorce un plan avant la preuve. Pour les séjours indépendants
+  entre 50 001 et 500 000 dispositions, la recherche tabou utilise au plus
+  les premiers 20 % du temps partagé et la preuve s’arrête à 90 % de ce
+  temps. Hors de ce chemin, la recherche
   des placements s'arrête à 85 % de 85 % du budget
   quand le stock a de quoi poser, à 85 % sinon ; les recherches des poses
   et celle du colis idéal, à 85 %. La première pose gloutonne des
@@ -862,7 +870,9 @@ règles et IDs quand leur lot commencera :
   les réglages, la durée de lecture, la recherche principale, les colis, le recours
   éventuel à la page et son attente. Le temps du plan retenu correspond à sa
   sélection pendant la preuve, ou à la fin de la phase heuristique qui le fournit.
-  Les compteurs du plan principal mesurent les
+  Le diagnostic précise le nombre de dispositions estimé avant recherche,
+  le seuil applicable et le motif d’arrêt (preuve terminée, temps épuisé ou
+  seuil dépassé). Les compteurs du plan principal mesurent les
   visites de dispositions exhaustives (répétitions comprises) et les évaluations
   locales avec ou sans réutilisation. Un plan en cache garde le diagnostic initial.
   Le téléchargement JSON local permet de rejouer le calcul avant application,

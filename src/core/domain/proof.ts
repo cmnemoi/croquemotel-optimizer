@@ -15,14 +15,16 @@ import type { SearchOptions } from "./search-options.ts";
 
 const GIFTS: readonly UsableItem[] = ["present", "bigPresent"];
 
-/**
- * Whether the proof can try every disposition: beyond the cap, it is not
- * started. Otherwise it runs in the time left, which may end it first.
- *
+const MAX_INDEPENDENT_DISPOSITIONS = 500_000;
+
+/** Explicit limits (including hypothetical parcels) override both defaults.
  * @spec search.whole-proof
  */
-export function canProve(hotel: Hotel, options: SearchOptions): boolean {
-  return dispositionsIn(placementSpace(hotel, [], options.moveCap)) <= (options.maxDispositions ?? MAX_DISPOSITIONS);
+export function proofScope(hotel: Hotel, options: SearchOptions) {
+  const totalDispositions = dispositionsIn(placementSpace(hotel, [], options.moveCap));
+  const independent = hasIndependentReceptions(hotel);
+  const proofLimit = options.maxDispositions ?? (independent ? MAX_INDEPENDENT_DISPOSITIONS : MAX_DISPOSITIONS);
+  return { totalDispositions, proofLimit, independent, mayProve: totalDispositions <= proofLimit };
 }
 
 /**

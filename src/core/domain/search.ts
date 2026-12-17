@@ -4,8 +4,7 @@ import { Outcome } from "./objective.ts";
 import { AssignAction, RepairAction } from "./plan.ts";
 import { mayRepair } from "./repair.ts";
 import { withInstallations } from "./installation.ts";
-import { hasIndependentReceptions } from "./independent-proof.ts";
-import { canProve, provenBest } from "./proof.ts";
+import { proofScope, provenBest } from "./proof.ts";
 import { dispositionsIn, forEachDisposition, MAX_DISPOSITIONS } from "./dispositions.ts";
 import { collectsOf, placementSpace, type PlacementSpace } from "./placement-space.ts";
 import { DEFAULT_MOVE_CAP, type SearchOptions } from "./search-options.ts";
@@ -48,15 +47,26 @@ const INDEPENDENT_PROOF_SHARE = 0.9;
  * @spec assign.from-queue
  * @spec assign.unplaced-worth-nothing
  */
-export function searchBestPlan(hotel: Hotel, time: SearchTime, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }): SearchResult {
-  const mayProve = canProve(hotel, options);
+export function searchBestPlan(hotel: Hotel, time: SearchTime, options: SearchOptions = { moveCap: DEFAULT_MOVE_CAP }) {
+  const scope = proofScope(hotel, options);
+  const result = searchWithinScope(hotel, time, options, scope);
+  const stopReason = result.optimality === "proven" ? "proven" : scope.mayProve ? "budget" : "disposition-limit";
+  return { ...result, totalDispositions: scope.totalDispositions, proofLimit: scope.proofLimit, stopReason } as const;
+}
+
+function searchWithinScope(hotel: Hotel, time: SearchTime, options: SearchOptions, scope: ReturnType<typeof proofScope>): SearchResult {
+  const { mayProve, independent, totalDispositions } = scope;
   const needsWholeProof = !hotel.inventory.isEmpty() || hotel.idleStaff > 0;
-  if (mayProve && needsWholeProof && hasIndependentReceptions(hotel) && !time.isOver()) {
+  const afterHeuristic = mayProve && independent && totalDispositions > (options.maxDispositions ?? MAX_DISPOSITIONS);
+  if (mayProve && independent && !afterHeuristic && needsWholeProof && !time.isOver()) {
     return independentSearch(hotel, time, options);
   }
-  const found = bestFound(hotel, mayProve && needsWholeProof ? time.first(PROOF_SEED_SHARE) : time, options);
-  if (found.optimality === "proven" || time.isOver() || !mayProve) return found;
-  const proven = provenBest(hotel, time, options, found.best);
+  const seedTime = mayProve && (needsWholeProof || afterHeuristic) ? time.first(PROOF_SEED_SHARE) : time;
+  const found = bestFound(hotel, seedTime, options);
+  // Leave the last part of the shared budget for parcel advice.
+  const proofTime = afterHeuristic ? time.first(INDEPENDENT_PROOF_SHARE) : time;
+  if (found.optimality === "proven" || !mayProve || proofTime.isOver()) return found;
+  const proven = provenBest(hotel, proofTime, options, found.best);
   return { best: proven.best.isBetterThan(found.best) ? proven.best : found.best, optimality: proven.finished ? "proven" : "best-found" };
 }
 
