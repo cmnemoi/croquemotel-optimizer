@@ -1,19 +1,20 @@
 import type { Hotel } from "../domain/hotel.ts";
 import { idealParcel, type ParcelSuggestion } from "../domain/parcel-advice.ts";
 import type { Action } from "../domain/plan.ts";
+import { bestPurchase, type PurchaseSuggestion } from "../domain/purchase-advice.ts";
 import { searchBestPlan, type Optimality } from "../domain/search.ts";
 import type { ProofCounts, SearchOptions } from "../domain/search-options.ts";
 import type { SearchTime } from "../domain/search-time.ts";
 
 /**
- * The search and the parcel may use this share of the budget; the rest is
- * left to the greedy installation, which always goes to the end, in the
- * proposed plan and in the plan rebuilt around a parcel.
+ * The search, the parcel and the purchase may use this share of the budget;
+ * the rest is left to the greedy installation, which always goes to the end,
+ * in the proposed plan and in the plans rebuilt around a parcel or an item.
  */
 const SEARCH_SHARE = 0.85;
 
 /** What the search found: everything else in a proposed plan follows from it. */
-export type SearchMetrics = ProofCounts & { bestPlanMs: number; planMs: number; parcelMs: number };
+export type SearchMetrics = ProofCounts & { bestPlanMs: number; planMs: number; parcelMs: number; purchaseMs?: number };
 export type FoundPlan = {
   metrics?: SearchMetrics;
   execution?: "worker" | "fallback";
@@ -22,13 +23,15 @@ export type FoundPlan = {
   optimality: Optimality;
   bestParcel: ParcelSuggestion | null;
   parcelSearchFinished: boolean;
+  bestPurchase: PurchaseSuggestion | null;
+  purchaseSearchFinished: boolean;
 };
 
 /** Runs the search, here or elsewhere: in the userscript, a Web Worker keeps the game running meanwhile. */
 export type PlanSearcher = (hotel: Hotel, options: SearchOptions, preview?: (plan: FoundPlan) => void) => Promise<FoundPlan>;
 
 /**
- * The plan and the parcel, within the budget.
+ * The plan, the parcel and the purchase, within the budget.
  *
  * @spec search.budget
  */
@@ -42,11 +45,17 @@ export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOpti
   const onProofBest = () => { incumbentAt = now?.(); };
   const { best, optimality } = searchBestPlan(hotel, time, now ? { ...options, counts, onProofBest } : options);
   const placed = now?.() ?? 0;
-  preview?.({ actions: best.actions, optimality, bestParcel: null, parcelSearchFinished: false });
+  preview?.({ actions: best.actions, optimality, bestParcel: null, parcelSearchFinished: false, bestPurchase: null, purchaseSearchFinished: false });
   const parcel = idealParcel(hotel, best, time, options);
+  const parcelDone = now?.() ?? 0;
+  const purchase = bestPurchase(hotel, best, time);
   const bestPlanMs = (incumbentAt ?? placed) - start;
-  const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: now() - placed } : undefined;
-  return { metrics, actions: best.actions, optimality, bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect };
+  const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: parcelDone - placed, purchaseMs: now() - parcelDone } : undefined;
+  return {
+    metrics, actions: best.actions, optimality,
+    bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect,
+    bestPurchase: purchase.suggestion, purchaseSearchFinished: purchase.triedEveryItem,
+  };
 }
 
 /** A searcher that runs the search right here, within this budget. */

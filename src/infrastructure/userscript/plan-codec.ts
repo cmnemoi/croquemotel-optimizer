@@ -1,10 +1,12 @@
 import type { FoundPlan } from "../../core/application/search-plan.ts";
 import type { Equipment } from "../../core/domain/equipment.ts";
 import type { UsableItem } from "../../core/domain/item.ts";
+import type { Item } from "../../core/domain/item.ts";
 import type { ParcelSuggestion } from "../../core/domain/parcel-advice.ts";
 import { AssignAction, AttendAction, RepairAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "../../core/domain/plan.ts";
 import type { Optimality } from "../../core/domain/search.ts";
 import { Money } from "../../core/domain/values/money.ts";
+import { Tokens } from "../../core/domain/values/tokens.ts";
 
 type ActionData =
   | { kind: "collect"; bedroom: string }
@@ -21,6 +23,8 @@ export type FoundPlanData = {
   optimality: Optimality;
   bestParcel: (Omit<ParcelSuggestion, "gain"> & { gain: number }) | null;
   parcelSearchFinished: boolean;
+  bestPurchase: { item: Item; price: number; gain: number } | null;
+  purchaseSearchFinished: boolean;
 };
 
 export function encodeFoundPlan(found: FoundPlan): FoundPlanData {
@@ -30,6 +34,8 @@ export function encodeFoundPlan(found: FoundPlan): FoundPlanData {
     optimality: found.optimality,
     bestParcel: found.bestParcel && { ...found.bestParcel, gain: found.bestParcel.gain.amount },
     parcelSearchFinished: found.parcelSearchFinished,
+    bestPurchase: found.bestPurchase && { item: found.bestPurchase.item, price: found.bestPurchase.price.count, gain: found.bestPurchase.gain.amount },
+    purchaseSearchFinished: found.purchaseSearchFinished,
   };
 }
 
@@ -40,6 +46,8 @@ export function decodeFoundPlan(plain: FoundPlanData): FoundPlan {
     optimality: plain.optimality,
     bestParcel: plain.bestParcel && { ...plain.bestParcel, gain: Money.of(plain.bestParcel.gain) },
     parcelSearchFinished: plain.parcelSearchFinished,
+    bestPurchase: plain.bestPurchase && { item: plain.bestPurchase.item, price: Tokens.of(plain.bestPurchase.price), gain: Money.of(plain.bestPurchase.gain) },
+    purchaseSearchFinished: plain.purchaseSearchFinished,
   };
 }
 

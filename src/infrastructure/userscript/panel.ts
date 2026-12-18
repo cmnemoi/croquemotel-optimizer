@@ -68,7 +68,7 @@ class PanelController {
       const plan = await this.#services.proposePlan(this.#previousPlan, preview => {
         if (revision !== this.#revision) return;
         const display = this.#presenter.display(preview, [], Duration.between(started, performance.now()));
-        this.#view.showPlan({ ...display, parcelAdvice: "Calcul du colis et vérification en cours…" });
+        this.#view.showPlan({ ...display, parcelAdvice: "Calcul du colis, de l'achat et vérification en cours…", purchaseAdvice: "" });
       });
       const searchTime = Duration.between(started, performance.now());
       if (revision !== this.#revision) return;

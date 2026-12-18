@@ -58,6 +58,11 @@ const DROP_WEIGHTS: Readonly<Partial<Record<ForgottenItem, number>>> = {
   decoration: 2,
 };
 
+/** What the Supermarket asks for an item, in tokens. */
+export function supermarketPrice(item: Item): Tokens {
+  return PRICES[item];
+}
+
 const DEFAULT_MONEY_PER_TOKEN = Money.of(3);
 /** `MONEY_PICKUP`: a purse turns into money as soon as it is picked up. */
 const PURSE = Money.of(25);
