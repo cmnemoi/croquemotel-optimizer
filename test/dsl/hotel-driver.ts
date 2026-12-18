@@ -54,6 +54,9 @@ export type ParcelView = {
   gain: number;
 };
 
+/** A purchase the panel advises, and what it adds to the stay. */
+export type PurchaseView = { item: Item; price: number; gain: number };
+
 export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: number; computed: number };
 
 export type PlanView = {
@@ -74,6 +77,7 @@ export type PlanView = {
   bestParcel: ParcelView | null;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
+  bestPurchase: PurchaseView | null;
 };
 
 export type ApplicationView =

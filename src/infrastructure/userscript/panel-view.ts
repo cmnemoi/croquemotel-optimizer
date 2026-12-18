@@ -100,17 +100,20 @@ export class PanelView {
       this.#text(display.status, "cmo-status"),
       ...(display.gaps.length > 0 ? [this.#gaps(display.gaps)] : []),
     ];
-    const parcel = this.#text(display.parcelAdvice, "cmo-status");
-    if (display.steps.length === 0) return this.#show(...summary, this.#text("Rien à faire : l'hôtel est déjà au mieux."), parcel);
+    const advice = [
+      this.#text(display.parcelAdvice, "cmo-status"),
+      ...(display.purchaseAdvice ? [this.#text(display.purchaseAdvice, "cmo-status")] : []),
+    ];
+    if (display.steps.length === 0) return this.#show(...summary, this.#text("Rien à faire : l'hôtel est déjà au mieux."), ...advice);
     const steps = this.#list("ol", display.steps);
-    if (!onApply || display.applyLabel === null) return this.#show(...summary, steps, parcel);
+    if (!onApply || display.applyLabel === null) return this.#show(...summary, steps, ...advice);
     const apply = this.#button(display.applyLabel);
     apply.addEventListener("click", () => {
       apply.disabled = true;
       apply.textContent = "Application en cours…";
       onApply();
     });
-    this.#show(...summary, steps, apply, parcel);
+    this.#show(...summary, steps, apply, ...advice);
   }
 
   /** @spec panel.diagnostic */

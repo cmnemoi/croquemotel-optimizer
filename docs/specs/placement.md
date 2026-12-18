@@ -479,6 +479,32 @@ rapporte à ses voisins.
   - B : à gain égal, le colis qui ne demande pas d'autre plan l'emporte.
   - B : 3 colis attendent déjà → aucun colis n'est suggéré.
 
+## Achat conseillé
+
+Le Supermarché vend des objets en jetons (`supermarket.service.ts` du
+remake) ; ils arrivent dans l'inventaire tout de suite. Un objet n'est utile
+que pour les clients du moment : l'outil ne conseille donc que l'achat d'un
+objet que la nuit utilise.
+
+- `{#purchase.best-suggestion}` Après le plan proposé, l'outil garde ses
+  placements et essaie, pour chaque objet du Supermarché, les installations
+  et les cadeaux avec un exemplaire de plus. Il propose l'objet qui augmente
+  le plus la valeur du séjour, son prix en jetons et ce gain, l'objet compté
+  à sa valeur au taux du joueur. À gain égal, l'objet le moins cher ; puis
+  l'ordre est stable.
+  - S : une cliente qui aime la chaleur, sans radiateur en stock → un
+    radiateur est conseillé.
+- `{#purchase.only-what-helps}` Aucun achat n'est conseillé s'il ne rapporte
+  pas plus que ce qu'il vaut, ou si le plan n'utiliserait pas l'objet
+  acheté ; le panneau le dit.
+- `{#purchase.same-placements}` Les placements restent ceux du plan
+  proposé : le conseil ne voit pas un objet qui ferait placer les clients
+  autrement, comme un kit de réparation qui libère une chambre pour un
+  client déjà placé ailleurs. Le panneau le précise.
+- `{#purchase.out-of-time}` Si le budget s'épuise avant que chaque objet ait
+  été essayé, le panneau propose le meilleur achat trouvé et dit que la
+  recherche n'a pas pu tout essayer.
+
 ## Recherche
 
 - `{#search.exact-first}` Quand l'hôtel compte au plus 50 000 dispositions

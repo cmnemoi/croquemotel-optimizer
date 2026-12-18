@@ -31,14 +31,15 @@ test("replay preserves search inputs but replaces room and guest identifiers", (
 });
 
 /** @spec panel.diagnostic */
-test("the plan and parcel are timed separately and each search starts with fresh counters", () => {
+test("the plan, parcel and purchase are timed separately and each search starts with fresh counters", () => {
   const hotel = smallStockedHotel();
-  const readings = [10, 30, 35];
+  const readings = [10, 30, 35, 42];
   const options = { moveCap: 0, maxDispositions: 0 };
   const plan = searchPlan(hotel, SearchTime.SPENT, options, () => readings.shift()!);
 
   assert.equal(plan.metrics?.planMs, 20);
   assert.equal(plan.metrics?.parcelMs, 5);
+  assert.equal(plan.metrics?.purchaseMs, 7);
   assert.equal(plan.metrics?.dispositions, 0);
 });
 
@@ -68,6 +69,8 @@ test("the cached report retains the original inputs, timings and execution mode 
   assert.equal(report.hotel.waitingGuests.length, 1);
   assert.equal(report.hotel.bedrooms[0].guest, null);
   assert.equal(report.actionCount, 1);
+  assert.equal(report.purchaseSearchFinished, true);
+  assert.match(diagnosticReport(cached, "1.2.3").lines.join("\n"), / · colis \d+ ms · achat \d+ ms/);
 });
 
 /** @spec panel.diagnostic */

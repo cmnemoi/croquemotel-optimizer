@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
-import { EQUIPMENT_NAMES, USABLE_ITEM_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
+import { ADVICE_IN_PROGRESS_LABEL, EQUIPMENT_NAMES, ITEM_NAMES, USABLE_ITEM_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
 import type { Item, UsableItem } from "../../../src/core/domain/item.ts";
 import type { Effect } from "../../../src/core/domain/values/effects.ts";
 import type {
@@ -13,6 +13,7 @@ import type {
   ParcelView,
   PlannedAction,
   PlanView,
+  PurchaseView,
   SearchSettingsView,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
@@ -21,7 +22,8 @@ import type { Sandbox } from "./sandbox.ts";
 import { freshPage, userscriptSource } from "./browser.ts";
 
 const PANEL = "#cmo-panel";
-const STILL_COMPUTING = /Calcul du meilleur plan|Calcul du colis et vérification en cours/;
+/** The panel is still computing: no plan yet, or the advice still on its way. */
+const STILL_COMPUTING = { test: (text: string) => text.includes("Calcul du meilleur plan") || text.includes(ADVICE_IN_PROGRESS_LABEL) };
 const TOKEN_RATE = "#cmo-token-rate";
 const SEARCH_BUDGET = "#cmo-search-budget";
 const MOVE_CAP = "#cmo-move-cap";
@@ -35,6 +37,7 @@ const AFTER_REPAIR = /^(.+) après la réparation, vers \d+ h \d{2} : relance al
 const ATTENTION = /^Petites attentions pour .+, chambre (\d+) \(\+\d+ C€ en moyenne\)$/;
 const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;
 const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
+const PURCHASE = /Achat conseillé : (.+) \((\d+) jetons?\) → ([+-]?[\d,]+) C€ sur le séjour/;
 const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour(?: en plaçant aussi (.+), avec un autre plan)?/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
@@ -288,6 +291,7 @@ export class E2eDriver implements HotelDriver {
       predictedSatisfactions,
       bestParcel: this.#parcelFrom(text),
       parcelsWaiting: Number(/(\d+) colis en attente/.exec(text)?.[1] ?? 0),
+      bestPurchase: purchaseFrom(text),
     };
   }
 
@@ -369,4 +373,13 @@ function tastesFrom(description: string): { likes: Effect[]; dislikes: Effect[] 
       .flatMap(part => part.slice(verb.length).split(" et "))
       .map(name => TASTES[name]!);
   return { likes: tastesOf("aimant "), dislikes: tastesOf("détestant ") };
+}
+
+/** @spec purchase.best-suggestion @spec purchase.only-what-helps */
+function purchaseFrom(text: string): PurchaseView | null {
+  const purchase = PURCHASE.exec(text);
+  if (!purchase) return null;
+  const item = (Object.keys(ITEM_NAMES) as Item[]).find(key => ITEM_NAMES[key] === purchase[1]);
+  if (!item) throw new Error(`Unknown item in the purchase advice: ${purchase[1]}`);
+  return { item, price: Number(purchase[2]), gain: amountOf(purchase[3]!) };
 }

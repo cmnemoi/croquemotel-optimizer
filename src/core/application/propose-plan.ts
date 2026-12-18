@@ -3,6 +3,7 @@ import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
 import { parcelsWaitingIn } from "../domain/parcel.ts";
 import type { ParcelSuggestion } from "../domain/parcel-advice.ts";
+import type { PurchaseSuggestion } from "../domain/purchase-advice.ts";
 import type { Optimality } from "../domain/search.ts";
 import { DEFAULT_MOVE_CAP, type SearchOptions } from "../domain/search-options.ts";
 import type { Duration } from "../domain/values/duration.ts";
@@ -42,6 +43,10 @@ export type ProposedPlan = {
   parcelSearchFinished: boolean;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
+  /** The Supermarket item that tonight's placements would use best; the plan does not count on it. */
+  bestPurchase: PurchaseSuggestion | null;
+  /** False when the budget ran out before every item could be tried. */
+  purchaseSearchFinished: boolean;
   /** The settings the plan was worked out with. */
   settings: PlanSettings;
   /** By bedroom: what each attention of the plan adds on average. */
@@ -90,6 +95,8 @@ function proposal(hotel: Hotel, settings: PlanSettings, found: FoundPlan): Propo
     bestParcel: found.bestParcel,
     parcelSearchFinished: found.parcelSearchFinished,
     parcelsWaiting: parcelsWaitingIn(hotel.after(found.actions)),
+    bestPurchase: found.bestPurchase,
+    purchaseSearchFinished: found.purchaseSearchFinished,
     settings,
     attentionGains: attentionGainsIn(hotel, best),
   };

@@ -74,7 +74,8 @@ export function diagnosticReport(plan: ProposedPlan, version: string) {
     "Version " + version + (plan.fromCache ? " · dernier calcul en cache" : ""),
     execution === "worker" ? "Web Worker" : "Calcul de secours dans la page · attente " + milliseconds(workerWaitMs),
     "Budget " + settings.budgetMs / 1000 + " s · " + settings.moveCap + " déplacements · " + settings.tokenRate + " C€/jeton",
-    "Lecture " + milliseconds(readMs) + " · plan " + milliseconds(metrics.planMs) + " · colis " + milliseconds(metrics.parcelMs),
+    "Lecture " + milliseconds(readMs) + " · plan " + milliseconds(metrics.planMs) + " · colis " + milliseconds(metrics.parcelMs)
+      + " · achat " + milliseconds(metrics.purchaseMs),
     "Total avant comparaison serveur " + milliseconds(totalMs),
     "Plan retenu à " + milliseconds(metrics.bestPlanMs) + " · recherche restante " + milliseconds(metrics.planMs - metrics.bestPlanMs),
     metrics.dispositions + " dispositions examinées en recherche exhaustive",
@@ -86,7 +87,8 @@ export function diagnosticReport(plan: ProposedPlan, version: string) {
     json: () => JSON.stringify({
       format: 1, version, settings, hotel: snapshotForReplay(basis),
       fromCache: plan.fromCache, execution, workerWaitMs, readMs, totalMs, metrics,
-      optimality: plan.optimality, parcelSearchFinished: plan.parcelSearchFinished, actionCount: plan.actions.length,
+      optimality: plan.optimality, parcelSearchFinished: plan.parcelSearchFinished, purchaseSearchFinished: plan.purchaseSearchFinished,
+      actionCount: plan.actions.length,
     }, null, 2),
   };
 }

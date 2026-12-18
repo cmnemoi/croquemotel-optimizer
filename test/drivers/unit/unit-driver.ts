@@ -227,6 +227,7 @@ function planView(plan: ProposedPlan): PlanView {
         gain: plan.bestParcel.gain.amount,
       },
       parcelsWaiting: plan.parcelsWaiting,
+      bestPurchase: plan.bestPurchase && { item: plan.bestPurchase.item, price: plan.bestPurchase.price.count, gain: plan.bestPurchase.gain.amount },
     };
 }
 
