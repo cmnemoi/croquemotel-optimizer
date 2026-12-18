@@ -4,6 +4,7 @@ import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { proposePlan, type ProposedPlan } from "../../../src/core/application/propose-plan.ts";
 import { searchingWithin } from "../../../src/core/application/search-plan.ts";
 import { Bedroom } from "../../../src/core/domain/bedroom.ts";
+import { Lab } from "../../../src/core/domain/lab.ts";
 import { ItemValuation, type Item } from "../../../src/core/domain/item.ts";
 import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
@@ -25,6 +26,7 @@ import type {
   BedroomDeclaration,
   GuestDeclaration,
   GuestTraits,
+  LabDeclaration,
   ApplicationView,
   HotelDriver,
   PlannedAction,
@@ -42,6 +44,7 @@ const CHECKOUT_HOUR = 10;
 /** The unit driver: runs the core directly, with a hotel held in memory. Aliases are used as ids. */
 export class UnitDriver implements HotelDriver {
   readonly #bedrooms = new Map<string, Bedroom>();
+  readonly #labs: Lab[] = [];
   readonly #waitingGuests: Guest[] = [];
   readonly #stock: Partial<Record<Item, number>> = {};
   #now = NOON.day * HOURS_PER_DAY + NOON.hour;
@@ -83,6 +86,11 @@ export class UnitDriver implements HotelDriver {
     this.#bedrooms.set(alias, bedroom.repairing ? declared.withRepairUntil(repairEnd) : declared);
   }
 
+  declareLab(alias: string, lab: LabDeclaration): void {
+    const inHours = (hours: number | null) => (hours === null ? null : GameHour.of(this.#now + hours));
+    this.#labs.push(new Lab({ id: alias, constructionEnd: inHours(lab.constructionEndsInHours), serviceEnd: inHours(lab.busyForHours) }));
+  }
+
   declareIdleStaff(count: number): void {
     this.#idleStaff = count;
   }
@@ -122,6 +130,11 @@ export class UnitDriver implements HotelDriver {
   async roomOf(guestAlias: string): Promise<string | null> {
     const hotel = await this.#gateway().snapshot();
     return hotel.bedrooms.find(bedroom => bedroom.guest?.id === guestAlias)?.id ?? null;
+  }
+
+  async isInHotel(guestAlias: string): Promise<boolean> {
+    const hotel = await this.#gateway().snapshot();
+    return hotel.bedrooms.some(bedroom => bedroom.guest?.id === guestAlias) || hotel.waitingGuests.some(guest => guest.id === guestAlias);
   }
 
   async repairedRooms(): Promise<string[]> {
@@ -185,7 +198,7 @@ export class UnitDriver implements HotelDriver {
     if (result.kind === "applied") return result;
     if (result.kind === "outdated") return { kind: "outdated", newPlan: planView(result.newPlan) };
     if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");
-    return { kind: "refused", done: result.done.map(plannedAction), refusedGuest: result.refused.guestId, reason: result.reason };
+    return { kind: "refused", done: result.done.map(action => plannedAction(action, this.#lastPlan!)), refusedGuest: result.refused.guestId, reason: result.reason };
   }
 
   #gateway(): InMemoryHotelGateway {
@@ -205,6 +218,7 @@ export class UnitDriver implements HotelDriver {
       waitingGuests: [...this.#waitingGuests],
       inventory: Inventory.of(this.#stock),
       idleStaff: this.#idleStaff,
+      labs: [...this.#labs],
     });
   }
 }
@@ -234,12 +248,13 @@ function planView(plan: ProposedPlan): PlanView {
 function plannedActions(plan: ProposedPlan): PlannedAction[] {
   const deferred = deferredPlacementsOf(plan.basis, plan.actions);
   return plan.actions.map(action => {
-    const planned = plannedAction(action);
+    const planned = plannedAction(action, plan);
     return deferred.has(action) ? { ...planned, afterRepair: true } as PlannedAction : planned;
   });
 }
 
-function plannedAction(action: Action): PlannedAction {
+function plannedAction(action: Action, plan: ProposedPlan): PlannedAction {
+  if (action.kind === "sacrifice") return { kind: "sacrifice", guest: action.guestId, lab: action.labId, cost: Math.round(plan.sacrificeCosts.get(action.guestId)!.amount) };
   if (action.kind === "collect") return { kind: "collect", room: action.bedroomId };
   if (action.kind === "equip") return { kind: "equip", equipment: action.equipment, room: action.bedroomId };
   if (action.kind === "use") return { kind: "use", item: action.item, room: action.bedroomId };

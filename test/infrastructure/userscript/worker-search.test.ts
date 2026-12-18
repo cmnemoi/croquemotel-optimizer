@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { searchingWithin, searchPlan } from "../../../src/core/application/search-plan.ts";
 import { valuedAt } from "../../../src/core/application/valued-gateway.ts";
 import { ItemValuation } from "../../../src/core/domain/item.ts";
-import { AssignAction, AttendAction, CollectAction, RepairAction, EquipAction, MoveAction, UseAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, RepairAction, EquipAction, MoveAction, SacrificeAction, UseAction } from "../../../src/core/domain/plan.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Tokens } from "../../../src/core/domain/values/tokens.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
@@ -73,6 +73,7 @@ test("every kind of action and the parcel cross over to the page unchanged", () 
       new EquipAction({ equipment: "radiator", bedroom: "C" }),
       new UseAction({ item: "repairKit", bedroom: "A" }),
       new AttendAction("B"),
+      new SacrificeAction({ guest: "Dan", lab: "L" }),
       new RepairAction({ bedroom: "D", points: 3 }),
     ],
     optimality: "best-found" as const,

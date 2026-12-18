@@ -3,7 +3,7 @@ import type { Equipment } from "../../core/domain/equipment.ts";
 import type { UsableItem } from "../../core/domain/item.ts";
 import type { Item } from "../../core/domain/item.ts";
 import type { ParcelSuggestion } from "../../core/domain/parcel-advice.ts";
-import { AssignAction, AttendAction, RepairAction, CollectAction, EquipAction, MoveAction, UseAction, type Action } from "../../core/domain/plan.ts";
+import { AssignAction, AttendAction, RepairAction, CollectAction, EquipAction, MoveAction, SacrificeAction, UseAction, type Action } from "../../core/domain/plan.ts";
 import type { Optimality } from "../../core/domain/search.ts";
 import { Money } from "../../core/domain/values/money.ts";
 import { Tokens } from "../../core/domain/values/tokens.ts";
@@ -14,7 +14,8 @@ type ActionData =
   | { kind: "equip"; equipment: Equipment; bedroom: string }
   | { kind: "use"; item: UsableItem; bedroom: string }
   | { kind: "attend"; bedroom: string }
-  | { kind: "repair"; bedroom: string; points: number };
+  | { kind: "repair"; bedroom: string; points: number }
+  | { kind: "sacrifice"; guest: string; lab: string };
 
 /** A found plan as plain data, the only kind a Web Worker can send. */
 export type FoundPlanData = {
@@ -66,6 +67,8 @@ function encodeAction(action: Action): ActionData {
       return { kind: "attend", bedroom: action.bedroomId };
     case "repair":
       return { kind: "repair", bedroom: action.bedroomId, points: action.points };
+    case "sacrifice":
+      return { kind: "sacrifice", guest: action.guestId, lab: action.labId };
   }
 }
 
@@ -85,5 +88,7 @@ function decodeAction(plain: ActionData): Action {
       return new AttendAction(plain.bedroom);
     case "repair":
       return new RepairAction({ bedroom: plain.bedroom, points: plain.points });
+    case "sacrifice":
+      return new SacrificeAction({ guest: plain.guest, lab: plain.lab });
   }
 }

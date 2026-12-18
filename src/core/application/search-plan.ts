@@ -1,4 +1,5 @@
 import type { Hotel } from "../domain/hotel.ts";
+import { sacrificesAfter } from "../domain/lab-sacrifice.ts";
 import { idealParcel, type ParcelSuggestion } from "../domain/parcel-advice.ts";
 import type { Action } from "../domain/plan.ts";
 import { bestPurchase, type PurchaseSuggestion } from "../domain/purchase-advice.ts";
@@ -31,7 +32,8 @@ export type FoundPlan = {
 export type PlanSearcher = (hotel: Hotel, options: SearchOptions, preview?: (plan: FoundPlan) => void) => Promise<FoundPlan>;
 
 /**
- * The plan, the parcel and the purchase, within the budget.
+ * The plan, the parcel and the purchase, within the budget. The sacrifices
+ * come last: they change neither the placements nor the advice.
  *
  * @spec search.budget
  */
@@ -52,7 +54,7 @@ export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOpti
   const bestPlanMs = (incumbentAt ?? placed) - start;
   const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: parcelDone - placed, purchaseMs: now() - parcelDone } : undefined;
   return {
-    metrics, actions: best.actions, optimality,
+    metrics, actions: [...best.actions, ...sacrificesAfter(hotel, best.actions)], optimality,
     bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect,
     bestPurchase: purchase.suggestion, purchaseSearchFinished: purchase.triedEveryItem,
   };

@@ -206,7 +206,35 @@ export class RepairAction {
   }
 }
 
-export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction | RepairAction;
+/** Send a waiting guest to an Institut du bonheur, where they are sacrificed. */
+export class SacrificeAction {
+  readonly kind = "sacrifice";
+  readonly guestId: string;
+  readonly labId: string;
+
+  constructor(sacrifice: { guest: string; lab: string }) {
+    this.guestId = sacrifice.guest;
+    this.labId = sacrifice.lab;
+  }
+
+  /**
+   * The server's `sacrificeGuest`: the guest is gone, the Institute closes
+   * for two hours, and every other guest takes a trouble, none spared.
+   *
+   * @spec plan.ordered
+   * @spec lab.witnesses
+   */
+  appliedTo(hotel: Hotel): Hotel {
+    const without = hotel.withoutWaitingGuest(hotel.waitingGuest(this.guestId));
+    return without.withEveryGuestTroubled().withLab(hotel.lab(this.labId).servingFrom(hotel.now));
+  }
+
+  describe(): string {
+    return `sacrifice ${this.guestId} ${this.labId}`;
+  }
+}
+
+export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction | RepairAction | SacrificeAction;
 
 /**
  * The placements that wait for the end of a repair: the server refuses a

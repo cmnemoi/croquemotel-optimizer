@@ -18,6 +18,15 @@ export type BedroomDeclaration = {
   forgottenItem: string | null;
 };
 
+/** An Institut du bonheur: where a guest is sacrificed. */
+export type LabDeclaration = {
+  floor: number;
+  position: number;
+  /** Still closed for this long after a sacrifice; null when free. */
+  busyForHours: number | null;
+  constructionEndsInHours: number | null;
+};
+
 export type GuestTraits = {
   family: GuestFamily;
   vip: boolean;
@@ -41,7 +50,9 @@ export type PlannedAction =
   | { kind: "equip"; equipment: Equipment; room: string }
   | { kind: "use"; item: UsableItem; room: string }
   | { kind: "attend"; room: string }
-  | { kind: "repair"; room: string };
+  | { kind: "repair"; room: string }
+  /** `cost`: what the other guests' trouble costs the stay, rounded to the C€. */
+  | { kind: "sacrifice"; guest: string; lab: string; cost: number };
 
 /** A proposed plan, in business terms. */
 export type ParcelView = {
@@ -91,6 +102,7 @@ export interface HotelDriver {
   declareHotelLevel(level: number): void;
   declareResearch(research: ResearchLevels): void;
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void;
+  declareLab(alias: string, lab: LabDeclaration): void;
   declareStock(item: Item, count: number): void;
   declareIdleStaff(count: number): void;
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void;
@@ -102,6 +114,8 @@ export interface HotelDriver {
   refuseToPlace(guestAlias: string, reason: string): void;
   welcomeWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void;
   roomOf(guestAlias: string): Promise<string | null>;
+  /** Whether the guest is still in the hotel, in a bedroom or in the queue. */
+  isInHotel(guestAlias: string): Promise<boolean>;
   /** The bedrooms where a staff member is giving attentions. */
   attendedRooms(): Promise<string[]>;
   /** Bedrooms where a staff member is repairing. */

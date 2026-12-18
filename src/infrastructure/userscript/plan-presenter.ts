@@ -21,6 +21,7 @@ import {
   PURCHASE_OUT_OF_TIME_LABEL,
   placementLabel,
   repairLabel,
+  sacrificeLabel,
   searchStatusLabel,
   searchTimeLabel,
   useLabel,
@@ -73,6 +74,14 @@ export class PlanPresenter {
 
   describe(action: Action, plan: ProposedPlan): string {
     const guestName = (guestId: string) => this.#directory.guestName(guestId);
+    if (action.kind === "sacrifice") {
+      return sacrificeLabel({
+        guestName: guestName(action.guestId),
+        roomNumber: this.#directory.roomNumber(action.labId),
+        cost: plan.sacrificeCosts.get(action.guestId)!.amount,
+        someSpared: plan.basis.research.paddedCell > 0,
+      });
+    }
     const roomNumber = this.#directory.roomNumber(action.bedroomId);
     const satisfactionOf = (guestId: string) => plan.predictedSatisfactions.get(guestId)!.value;
     switch (action.kind) {

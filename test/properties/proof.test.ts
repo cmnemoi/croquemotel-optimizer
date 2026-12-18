@@ -11,7 +11,7 @@ import { Money } from "../../src/core/domain/values/money.ts";
 import { Inventory } from "../../src/core/domain/inventory.ts";
 import { isUsable, type Item } from "../../src/core/domain/item.ts";
 import { Outcome } from "../../src/core/domain/objective.ts";
-import { AssignAction, AttendAction, CollectAction, EquipAction, RepairAction, UseAction, type Action } from "../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, EquipAction, RepairAction, UseAction, type Action, type StockAction } from "../../src/core/domain/plan.ts";
 import { mayRepair } from "../../src/core/domain/repair.ts";
 import { provenBest } from "../../src/core/domain/proof.ts";
 import { searchBestPlan } from "../../src/core/domain/search.ts";
@@ -67,7 +67,7 @@ function bruteForce(hotel: Hotel): Outcome {
     }
   };
   const installations = (reached: Hotel, actions: Action[]) => {
-    const candidates: Action[] = [];
+    const candidates: StockAction[] = [];
     for (const item of Object.keys(reached.inventory.copies) as Item[]) {
       for (const bedroom of reached.bedrooms) {
         candidates.push(isUsable(item) ? new UseAction({ item, bedroom: bedroom.id }) : new EquipAction({ equipment: item as Equipment, bedroom: bedroom.id }));

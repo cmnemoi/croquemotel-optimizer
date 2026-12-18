@@ -6,7 +6,7 @@ import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
 import { proposePlan } from "../../../src/core/application/propose-plan.ts";
 import { searchingWithin } from "../../../src/core/application/search-plan.ts";
-import { AssignAction, AttendAction, CollectAction, EquipAction, MoveAction, RepairAction, UseAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, CollectAction, EquipAction, MoveAction, RepairAction, SacrificeAction, UseAction } from "../../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import { FakeGameServer } from "./fake-game-server.ts";
@@ -153,7 +153,7 @@ test("research bonuses are read, and a talent never bought counts as 0", async (
 
   assert.deepEqual(
     { ...snapshot.research },
-    { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0, repairCost: 3, damageResistance: 1, fireMastery: 2, itemDrop: 2, adaptability: 1, attendCost: 0, attendChance: 3, attendDuration: 1 },
+    { satisfactionBonus: 1, bombMastery: 0, deafFishMastery: 2, plantMastery: 0, repairCost: 3, damageResistance: 1, fireMastery: 2, itemDrop: 2, adaptability: 1, attendCost: 0, attendChance: 3, attendDuration: 1, paddedCell: 0 },
   );
 });
 
@@ -390,4 +390,36 @@ test("a plan is still applied when the server's two clocks drift by a millisecon
   const applied = await applyPlan(gateway, plan, searchingWithin(SearchTime.UNLIMITED));
 
   assert.equal(applied.kind, "applied");
+});
+
+function gameLab(id: number, overrides: Record<string, unknown> = {}) {
+  return { id, type: "special", position: 1, service: "lab", buildingEndAt: null, serviceEndAt: null, progress: 0, guest: null, ...overrides };
+}
+
+/** @spec snapshot.labs */
+test("the Instituts du bonheur are read with their construction and service ends; other special rooms are not", async () => {
+  const rooms = [
+    gameLab(20, { serviceEndAt: new Date(SERVER_TIME + HOUR_MS).toISOString() }),
+    gameLab(21, { service: { name: "lab" }, buildingEndAt: new Date(SERVER_TIME + 2 * HOUR_MS).toISOString() }),
+    gameLab(22, { service: "disco" }),
+  ];
+
+  const snapshot = await new CroquemotelGateway(serverWith(gameHotel({ rooms }), { padded_cell: 2 }).http).snapshot();
+
+  assert.deepEqual(snapshot.labs.map(lab => lab.id), ["20", "21"]);
+  assert.equal(snapshot.lab("20").isFreeAt(snapshot.now), false);
+  assert.equal(snapshot.lab("20").serviceEnd!.hours, NOW_HOURS + 1);
+  assert.equal(snapshot.lab("21").constructionEnd!.hours, NOW_HOURS + 2);
+  assert.equal(snapshot.research.paddedCell, 2);
+});
+
+/** @spec apply.lab */
+test("a sacrifice is sent to the Institute with the game's own request", async () => {
+  const server = serverWith(gameHotel({ rooms: [gameLab(20)], waitingList: [gameGuest(5)] })).replies("POST", "/api/guest/assignLab", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+
+  await gateway.snapshot();
+  await gateway.execute(new SacrificeAction({ guest: "5", lab: "20" }));
+
+  assert.deepEqual(server.requests.at(-1), { method: "POST", path: "/api/guest/assignLab", body: { guestId: 5, roomId: 20 } });
 });
