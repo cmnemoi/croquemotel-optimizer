@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.13.1...croquemotel-optimizer-v0.14.0) (2026-12-18)
+
+
+### Nouveautés
+
+* le panneau conseille l'achat au Supermarché qui rapporte le plus cette nuit ([#39](https://github.com/cmnemoi/croquemotel-optimizer/issues/39)) ([3f92543](https://github.com/cmnemoi/croquemotel-optimizer/commit/3f92543121b6493830d8d348e1a0447143082833))
+* le plan sacrifie à l'Institut du bonheur les clients qu'il ne place pas ([#41](https://github.com/cmnemoi/croquemotel-optimizer/issues/41)) ([e2a88c7](https://github.com/cmnemoi/croquemotel-optimizer/commit/e2a88c7f339a3a0eb5bdc0f5c3e33ffd8b2ee3da))
+
 ## [0.13.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.13.0...croquemotel-optimizer-v0.13.1) (2026-12-17)
 
 
