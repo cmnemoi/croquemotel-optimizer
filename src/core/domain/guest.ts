@@ -79,6 +79,11 @@ export class Guest {
     return new Guest({ ...this, bonus: this.bonus + points });
   }
 
+  /** The same guest, upset by one more small trouble: a sacrifice witnessed. */
+  withExtraTrouble(): Guest {
+    return new Guest({ ...this, troubles: this.troubles + 1 });
+  }
+
   /** The same guest, attended to by a staff member until then. */
   withAttentionUntil(end: GameHour): Guest {
     return new Guest({ ...this, attentionEndsAt: end });

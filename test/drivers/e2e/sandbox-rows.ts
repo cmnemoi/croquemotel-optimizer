@@ -38,6 +38,7 @@ const TALENT_IDS = {
   attendCost: "attendCost",
   attendChance: "attendChance",
   attendDuration: "attendDuration",
+  paddedCell: "labFear",
 } as const;
 
 export function talentRows(hotelId: number, research: Partial<Record<keyof typeof TALENT_IDS, number>>) {

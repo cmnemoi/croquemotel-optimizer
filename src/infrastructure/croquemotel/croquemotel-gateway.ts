@@ -5,6 +5,7 @@ import type { Equipment } from "../../core/domain/equipment.ts";
 import type { Item, UsableItem } from "../../core/domain/item.ts";
 import { Guest, type GuestFamily } from "../../core/domain/guest.ts";
 import { Hotel } from "../../core/domain/hotel.ts";
+import { Lab } from "../../core/domain/lab.ts";
 import { Inventory } from "../../core/domain/inventory.ts";
 import type { Action } from "../../core/domain/plan.ts";
 import { ResearchBonuses } from "../../core/domain/research.ts";
@@ -104,6 +105,7 @@ export class CroquemotelGateway implements HotelGateway {
    * @spec snapshot.research-bonuses
    * @spec snapshot.staff
    * @spec snapshot.repairs
+   * @spec snapshot.labs
    * @spec read.fail-loudly
    */
   async snapshotWithServerFigures(): Promise<{ hotel: Hotel; figures: ServerFigures[] }> {
@@ -116,8 +118,9 @@ export class CroquemotelGateway implements HotelGateway {
     return { hotel, figures: serverFiguresIn(game) };
   }
 
-  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair */
+  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair @spec apply.lab */
   async execute(action: Action): Promise<void> {
+    if (action.kind === "sacrifice") return this.#send("POST", "/api/guest/assignLab", { guestId: Number(action.guestId), roomId: Number(action.labId) });
     const roomId = Number(action.bedroomId);
     switch (action.kind) {
       case "collect":
@@ -202,6 +205,21 @@ function hotelFrom(game: GameHotel, research: GameResearch, staff: StaffAtRead):
     bedrooms: game.floors.flatMap(floor => floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staff))),
     waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
     inventory: inventoryFrom(game.items ?? {}),
+    labs: roomsOf(game).filter(isLab).map(room => labFrom(room, clock)),
+  });
+}
+
+/** @spec snapshot.labs */
+function isLab(room: GameRoom): boolean {
+  const service = typeof room.service === "object" ? room.service.name : room.service;
+  return room.type === "special" && service === "lab";
+}
+
+function labFrom(room: GameRoom, clock: ServerClock): Lab {
+  return new Lab({
+    id: String(room.id),
+    constructionEnd: room.buildingEndAt ? clock.at(room.buildingEndAt) : null,
+    serviceEnd: room.serviceEndAt ? clock.at(room.serviceEndAt) : null,
   });
 }
 
@@ -219,6 +237,7 @@ function researchFrom(research: GameResearch): ResearchBonuses {
     attendCost: research.attend_cost ?? 0,
     attendChance: research.attend_chance ?? 0,
     attendDuration: research.attend_duration ?? 0,
+    paddedCell: research.padded_cell ?? 0,
   });
 }
 

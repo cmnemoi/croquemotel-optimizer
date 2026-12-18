@@ -10,6 +10,7 @@ import type {
   GapView,
   GuestDeclaration,
   HotelDriver,
+  LabDeclaration,
   ParcelView,
   PlannedAction,
   PlanView,
@@ -34,6 +35,7 @@ const MOVE = /^Déménager (.+) de la chambre \d+ en chambre \d+ \(satisfaction 
 const USE = /^(Offrir|Utiliser) (.+) en chambre \d+(?: \((.+) : satisfaction (\d+)\/10\))?$/;
 const REPAIR = /^Réparer la chambre (\d+) \(\d+ points?, \d+ C€\)$/;
 const AFTER_REPAIR = /^(.+) après la réparation, vers \d+ h \d{2} : relance alors$/;
+const SACRIFICE = /^Sacrifier (.+) à l'Institut du bonheur \(salle (\d+)\) : −(\d+) C€(?: en moyenne)? pour les autres clients$/;
 const ATTENTION = /^Petites attentions pour .+, chambre (\d+) \(\+\d+ C€ en moyenne\)$/;
 const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;
 const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
@@ -93,6 +95,14 @@ export class E2eDriver implements HotelDriver {
 
   declareIdleStaff(count: number): void {
     this.#server.declareIdleStaff(count);
+  }
+
+  declareLab(alias: string, lab: LabDeclaration): void {
+    this.#server.declareLab(alias, lab);
+  }
+
+  isInHotel(guestAlias: string): Promise<boolean> {
+    return this.#server.isInHotel(guestAlias);
   }
 
   attendedRooms(): Promise<string[]> {
@@ -311,6 +321,8 @@ export class E2eDriver implements HotelDriver {
   }
 
   #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
+    const sacrifice = SACRIFICE.exec(step);
+    if (sacrifice) return { kind: "sacrifice", guest: sacrifice[1]!, lab: this.#server.labAliasNumbered(Number(sacrifice[2])), cost: Number(sacrifice[3]) };
     const attention = ATTENTION.exec(step);
     if (attention) return { kind: "attend", room: this.#server.bedroomAliasNumbered(Number(attention[1])) };
     const repair = REPAIR.exec(step);

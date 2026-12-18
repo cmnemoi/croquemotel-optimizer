@@ -163,7 +163,7 @@ export class OptimizerDsl {
   }
 
   async thenPlanMoves(guest: string, room: string): Promise<void> {
-    const moves = this.#proposed().actions.filter(action => action.kind === "move" && action.guest === guest);
+    const moves = this.#proposed().actions.filter(action => action.kind === "move").filter(action => action.guest === guest);
     assert.equal(moves.at(-1)?.room, room, `last bedroom the plan moves ${guest} to`);
   }
 
@@ -179,6 +179,15 @@ export class OptimizerDsl {
   async thenPlanLeavesWaiting(guest: string): Promise<void> {
     const placement = this.#proposed().actions.find(action => action.kind === "assign" && action.guest === guest);
     assert.equal(placement, undefined, `${guest} should stay in the queue`);
+  }
+
+  async thenPlanSacrifices(sacrifices: Array<{ guest: string; lab: string; cost: number }>): Promise<void> {
+    const planned = this.#proposed().actions.filter(action => action.kind === "sacrifice");
+    assert.deepEqual(planned, sacrifices.map(sacrifice => ({ kind: "sacrifice", ...sacrifice })), "the plan's sacrifices");
+  }
+
+  async thenPlanSacrificesNobody(): Promise<void> {
+    await this.thenPlanSacrifices([]);
   }
 
   async thenPlanStartsByCollectingIn(room: string): Promise<void> {

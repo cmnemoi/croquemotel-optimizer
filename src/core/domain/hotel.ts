@@ -2,6 +2,7 @@ import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
 import type { Inventory } from "./inventory.ts";
 import { ItemValuation } from "./item.ts";
+import type { Lab } from "./lab.ts";
 import type { ResearchBonuses } from "./research.ts";
 import { sortedById } from "./stable-order.ts";
 import { GameHour } from "./values/game-hour.ts";
@@ -20,6 +21,8 @@ export type HotelState = {
   valuation?: ItemValuation;
   /** Staff members waiting in the hall, free to be sent anywhere. */
   idleStaff?: number;
+  /** The Instituts du bonheur. */
+  labs?: readonly Lab[];
 };
 
 /** The hotel at one instant: the aggregate every rule reads. Changing it gives a new hotel. */
@@ -32,6 +35,7 @@ export class Hotel {
   readonly inventory: Inventory;
   readonly valuation: ItemValuation;
   readonly idleStaff: number;
+  readonly labs: readonly Lab[];
   /** Built on first use, and shared with the hotels derived from this one that keep every bedroom in its place. */
   #layout: Layout | null = null;
   #occupiedBedrooms: readonly Bedroom[] | null = null;
@@ -45,6 +49,28 @@ export class Hotel {
     this.inventory = state.inventory;
     this.valuation = state.valuation ?? ItemValuation.DEFAULT;
     this.idleStaff = Integer.from(0).require(state.idleStaff ?? 0, "A count of idle staff");
+    this.labs = state.labs ?? [];
+  }
+
+  lab(labId: string): Lab {
+    const lab = this.labs.find(candidate => candidate.id === labId);
+    if (!lab) throw new Error(`No lab ${labId}`);
+    return lab;
+  }
+
+  withLab(replacement: Lab): Hotel {
+    return this.#with({ labs: this.labs.map(lab => (lab.id === replacement.id ? replacement : lab)) });
+  }
+
+  /**
+   * Every guest of the hotel, lodged or waiting, with one more trouble:
+   * what witnessing a sacrifice does when nobody is spared.
+   */
+  withEveryGuestTroubled(): Hotel {
+    const bedrooms = this.bedrooms.map(bedroom => (bedroom.guest ? bedroom.withGuest(bedroom.guest.withExtraTrouble()) : bedroom));
+    const troubled = this.#with({ bedrooms, waitingGuests: this.waitingGuests.map(guest => guest.withExtraTrouble()) });
+    troubled.#layout = this.#layout;
+    return troubled;
   }
 
   bedroom(bedroomId: string): Bedroom {
@@ -155,6 +181,7 @@ export class Hotel {
       ...withoutClock,
       bedrooms: sortedById(this.bedrooms),
       waitingGuests: sortedById(this.waitingGuests),
+      labs: sortedById(this.labs),
     };
     return JSON.stringify(inStableOrder, (key, value) => {
       if (planningDate && value instanceof GameHour) return planningDate(key, value);

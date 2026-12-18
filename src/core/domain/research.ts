@@ -21,11 +21,13 @@ export type ResearchLevels = {
   attendChance?: number;
   /** Vite fait, bien fait. */
   attendDuration?: number;
+  /** Cellule capitonnée. */
+  paddedCell?: number;
 };
 
 const TALENT_LEVELS = Integer.from(0);
 /** `BONUS_MAX`: the formulas read a talent as its level divided by its highest level. */
-const HIGHEST_LEVELS = { repairCost: 3, damageResistance: 3, fireMastery: 2, itemDrop: 3, attendCost: 3, attendChance: 3, attendDuration: 3 } as const;
+const HIGHEST_LEVELS = { repairCost: 3, damageResistance: 3, fireMastery: 2, itemDrop: 3, attendCost: 3, attendChance: 3, attendDuration: 3, paddedCell: 3 } as const;
 
 /**
  * Levels of the lab talents the rules read.
@@ -45,6 +47,7 @@ export class ResearchBonuses {
   readonly attendCost: number;
   readonly attendChance: number;
   readonly attendDuration: number;
+  readonly paddedCell: number;
 
   constructor(levels: ResearchLevels) {
     this.satisfactionBonus = TALENT_LEVELS.require(levels.satisfactionBonus, "The satisfaction bonus");
@@ -59,6 +62,7 @@ export class ResearchBonuses {
     this.attendCost = TALENT_LEVELS.require(levels.attendCost ?? 0, "The attention cost talent");
     this.attendChance = TALENT_LEVELS.require(levels.attendChance ?? 0, "The attention chance talent");
     this.attendDuration = TALENT_LEVELS.require(levels.attendDuration ?? 0, "The attention duration talent");
+    this.paddedCell = TALENT_LEVELS.require(levels.paddedCell ?? 0, "The padded cell talent");
   }
 
   /** `talentRatio`: from 0 for a talent never bought to 1 at its highest level. */

@@ -21,6 +21,8 @@ export type GameRoom = {
   id: number;
   type: string;
   position: number;
+  /** What a special room is: `"lab"` for an Institut du bonheur. */
+  service?: string | { name: string };
   level?: number | { level: number };
   damages?: number;
   equipment1?: GameEquipment;
@@ -43,4 +45,4 @@ export type GameHotel = {
   floors: Array<{ level: number; rooms: GameRoom[] }>;
 };
 
-export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop" | "adaptability" | "attend_cost" | "attend_chance" | "attend_duration", number>>;
+export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop" | "adaptability" | "attend_cost" | "attend_chance" | "attend_duration" | "padded_cell", number>>;

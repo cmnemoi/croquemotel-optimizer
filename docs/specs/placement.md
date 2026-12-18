@@ -133,6 +133,11 @@ ne se confondent donc jamais.
   sait poser (voir `equip.greedy`). Les autres objets connus du jeu sont
   ignorés. Un objet inconnu suit `read.unknown-data`.
   - Z : pas de champ `items` → inventaire vide.
+- `{#snapshot.labs}` La photo contient les Instituts du bonheur (salles
+  `type: "special"`, `service: "lab"`) : leur fin de travaux et la fin de
+  leurs deux heures de service (`serviceEndAt`), et le talent « Cellule
+  capitonnée » (`padded_cell`).
+  - Z : aucun Institut → aucun sacrifice.
 
 ## Satisfaction
 
@@ -505,6 +510,38 @@ objet que la nuit utilise.
   été essayé, le panneau propose le meilleur achat trouvé et dit que la
   recherche n'a pas pu tout essayer.
 
+## Institut du bonheur
+
+Un client envoyé à l'Institut est sacrifié (`assignGuestToLabRoom`,
+`sacrificeGuest` du remake). L'Institut gagne 1 point de recherche (2 pour
+une Abomination ; 5 points donnent une fiole), puis reste occupé deux
+heures. Chaque autre client de l'hôtel, en chambre ou en file, prend un
+tracas (−1 de satisfaction), sauf s'il est épargné : la chance est de
+`padded_cell / 3 × 66 %`. Les clients laissés en file partent à minuit : un
+client que la nuit ne place pas est perdu de toute façon.
+
+- `{#lab.sacrifice-unplaced}` Après le plan proposé, chaque Institut
+  construit et libre reçoit un client que le plan laisse dans la file : une
+  Abomination d'abord (elle compte double), sinon le dernier de la file.
+  Jamais un colis. Le sacrifice vient à la fin du plan ; les placements ne
+  changent pas.
+  - S : une chambre, deux clients en file, un Institut libre → l'un est
+    placé, l'autre sacrifié.
+  - Z : Institut occupé ou en travaux → aucun sacrifice.
+- `{#lab.keeps-for-tonight}` Une chambre qui se libère avant minuit (départ,
+  fin de travaux ou de réparation) pourra accueillir un client de la file :
+  le plan en garde autant en file, les premiers de la file, et ne sacrifie
+  que les autres.
+  - B : un départ à 10 h, il est 8 h, un seul client non placé → il n'est
+    pas sacrifié.
+- `{#lab.witnesses}` Le plan compte le tracas de chaque autre client : la
+  valeur du plan et les satisfactions prévues sont celles où personne n'est
+  épargné. Le panneau donne le coût de chaque sacrifice en C€, en moyenne
+  quand la Cellule capitonnée en épargne certains, sans le comparer à la
+  recherche gagnée, que l'outil ne sait pas chiffrer.
+  - S : un client logé à 5 de satisfaction passe à 4 ; le sacrifice coûte
+    ce qu'il paiera en moins.
+
 ## Recherche
 
 - `{#search.exact-first}` Quand l'hôtel compte au plus 50 000 dispositions
@@ -637,6 +674,8 @@ objet que la nuit utilise.
   vers la chambre vide, comme une attention.
 - `{#apply.deferred}` Les placements différés (`repair.deferred-placement`)
   ne partent pas ; le bouton ne compte que les actions envoyées.
+- `{#apply.lab}` Un sacrifice part par `POST /api/guest/assignLab`
+  (`guestId`, `roomId` de l'Institut).
   - 🔥 : réparation puis placement d'Alice → seule la réparation part,
     Alice reste en file.
 - `{#apply.sequential}` Les actions partent une par une, dans l'ordre.

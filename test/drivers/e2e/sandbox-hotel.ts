@@ -7,7 +7,7 @@ import type { GameHotel } from "../../../src/infrastructure/croquemotel/game-for
 import { NOON } from "../../dsl/hotel-dsl.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import type { Sandbox } from "./sandbox.ts";
-import type { BedroomDeclaration, GuestDeclaration, WaitingGuestDeclaration } from "../../dsl/hotel-driver.ts";
+import type { BedroomDeclaration, GuestDeclaration, LabDeclaration, WaitingGuestDeclaration } from "../../dsl/hotel-driver.ts";
 import { gameEquipment, gameMask, gameType, talentRows } from "./sandbox-rows.ts";
 import type { Item } from "../../../src/core/domain/item.ts";
 import { GAME_ITEM_NAMES } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
@@ -26,6 +26,7 @@ function weekdayOf(day: number): number {
 
 type Declared = {
   bedrooms: Map<string, BedroomDeclaration & { id: number }>;
+  labs: Map<string, LabDeclaration & { id: number }>;
   lodged: Map<string, GuestDeclaration & { id: number }>;
   waiting: Map<string, WaitingGuestDeclaration & { id: number }>;
 };
@@ -36,7 +37,7 @@ type Declared = {
  * and gains are the ones expected.
  */
 export class SandboxHotel {
-  readonly #declared: Declared = { bedrooms: new Map(), lodged: new Map(), waiting: new Map() };
+  readonly #declared: Declared = { bedrooms: new Map(), labs: new Map(), lodged: new Map(), waiting: new Map() };
   #level = 1;
   readonly #stock: Record<string, number> = {};
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
@@ -71,6 +72,10 @@ export class SandboxHotel {
 
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void {
     this.#declared.bedrooms.set(alias, { ...bedroom, id: this.#nextId++ });
+  }
+
+  declareLab(alias: string, lab: LabDeclaration): void {
+    this.#declared.labs.set(alias, { ...lab, id: this.#nextId++ });
   }
 
   declareIdleStaff(count: number): void {
@@ -123,6 +128,12 @@ export class SandboxHotel {
     return room ? this.#bedroomAlias(String(room.id)) : null;
   }
 
+  async isInHotel(guestAlias: string): Promise<boolean> {
+    const hotel = await this.#gameHotel();
+    const lodged = hotel.floors.flatMap(floor => floor.rooms).some(room => room.guest?.name === guestAlias);
+    return lodged || (hotel.waitingList ?? []).some(guest => guest.name === guestAlias);
+  }
+
   async #serverFigures(guestAlias: string): Promise<{ satisfaction: number; gain: number }> {
     const room = (await this.#gameHotel()).floors.flatMap(floor => floor.rooms).find(candidate => candidate.guest?.name === guestAlias);
     if (room?.satisfaction === undefined || room.gain === undefined) throw new Error(`The server shows no figures for ${guestAlias}`);
@@ -147,10 +158,22 @@ export class SandboxHotel {
 
   /** The alias of the declared bedroom the game shows under this number. */
   bedroomAliasNumbered(number: number): string {
-    const positions = [LOBBY_POSITION, ...[...this.#declared.bedrooms.values()].map(bedroom => bedroom.position)];
-    const firstColumn = Math.min(0, ...positions);
-    const floor = Math.floor(number / 100);
-    return this.bedroomAliasAt(floor, (number % 100) - 1 + firstColumn);
+    const { floor, position } = this.#placeNumbered(number);
+    return this.bedroomAliasAt(floor, position);
+  }
+
+  /** The alias of the declared Institute the game shows under this number. */
+  labAliasNumbered(number: number): string {
+    const { floor, position } = this.#placeNumbered(number);
+    const found = [...this.#declared.labs].find(([, lab]) => lab.floor === floor && lab.position === position);
+    if (!found) throw new Error(`No declared lab at floor ${floor}, position ${position}`);
+    return found[0];
+  }
+
+  #placeNumbered(number: number): { floor: number; position: number } {
+    const rooms = [...this.#declared.bedrooms.values(), ...this.#declared.labs.values()];
+    const firstColumn = Math.min(0, LOBBY_POSITION, ...rooms.map(room => room.position));
+    return { floor: Math.floor(number / 100), position: (number % 100) - 1 + firstColumn };
   }
 
   /** The alias of the declared bedroom at this place. */
@@ -173,6 +196,7 @@ export class SandboxHotel {
       for (const [alias, guest] of this.#declared.lodged) await this.#insertGuest(client, alias, guest, 0);
       for (const alias of this.#declared.waiting.keys()) await this.#insertWaiting(client, alias);
       for (const bedroom of this.#declared.bedrooms.values()) await this.#insertBedroom(client, bedroom, floorIds);
+      for (const lab of this.#declared.labs.values()) await this.#insertLab(client, lab, floorIds);
       await client.query(`INSERT INTO room (type, "floorId", position, level, damages) VALUES ('lobby', $1, $2, 0, 0)`, [floorIds.get(0), LOBBY_POSITION]);
       for (let staff = 0; staff < this.#idleStaff; staff++) await client.query(`INSERT INTO staff ("hotelId") VALUES ($1)`, [HOTEL_ID]);
       for (const talent of talentRows(HOTEL_ID, this.#research)) {
@@ -197,7 +221,7 @@ export class SandboxHotel {
   }
 
   async #writeFloors(client: pg.Client): Promise<Map<number, number>> {
-    const levels = new Set([0, ...[...this.#declared.bedrooms.values()].map(bedroom => bedroom.floor)]);
+    const levels = new Set([0, ...[...this.#declared.bedrooms.values(), ...this.#declared.labs.values()].map(room => room.floor)]);
     const floorIds = new Map<number, number>();
     for (const level of levels) {
       const inserted = await client.query(
@@ -243,6 +267,14 @@ export class SandboxHotel {
         bedroom.id,
       ]);
     }
+  }
+
+  async #insertLab(client: pg.Client, lab: LabDeclaration & { id: number }, floorIds: Map<number, number>): Promise<void> {
+    const inHours = (hours: number | null) => (hours === null ? null : this.#dateAt(this.#nowHours() + hours));
+    await client.query(
+      `INSERT INTO room (id, type, "floorId", position, service, "buildingEndAt", "serviceEndAt", progress) VALUES ($1, 'special', $2, $3, 'lab', $4, $5, 0)`,
+      [lab.id, floorIds.get(lab.floor), lab.position, inHours(lab.constructionEndsInHours), inHours(lab.busyForHours)],
+    );
   }
 
   async #insertWaiting(client: pg.Client, alias: string): Promise<void> {

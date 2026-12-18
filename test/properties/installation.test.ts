@@ -5,7 +5,7 @@ import type { Equipment } from "../../src/core/domain/equipment.ts";
 import type { Hotel } from "../../src/core/domain/hotel.ts";
 import { isUsable, type Item } from "../../src/core/domain/item.ts";
 import { Outcome } from "../../src/core/domain/objective.ts";
-import { EquipAction, UseAction, type Action } from "../../src/core/domain/plan.ts";
+import { EquipAction, UseAction, type Action, type StockAction } from "../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../src/core/domain/search.ts";
 import * as fc from "fast-check";
 import { check, derived, sampled, smallHotel, stock } from "../support/hotel-arbitraries.ts";
@@ -18,7 +18,7 @@ const stockedHotel = fc.tuple(smallHotel, stock(2, 4, 3)).map(derived((hotel, in
 /** Every set of installations and uses the stock allows on these placements: slow, obviously right. */
 function bruteForceInstallations(hotel: Hotel, placements: readonly Action[]): Outcome {
   const placed = hotel.after(placements);
-  const candidates: Action[] = [];
+  const candidates: StockAction[] = [];
   for (const item of Object.keys(placed.inventory.copies) as Item[]) {
     for (const bedroom of placed.bedrooms) {
       candidates.push(isUsable(item) ? new UseAction({ item, bedroom: bedroom.id }) : new EquipAction({ equipment: item as Equipment, bedroom: bedroom.id }));

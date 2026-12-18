@@ -41,6 +41,11 @@ export class InMemoryHotelGateway implements HotelGateway {
   }
 
   async execute(action: Action): Promise<void> {
+    if (action.kind === "sacrifice") {
+      this.#sacrifice(action.guestId, action.labId);
+      this.executed.push(action);
+      return;
+    }
     const bedroom = this.#hotel.bedrooms.find(candidate => candidate.id === action.bedroomId);
     if (!bedroom) throw new Error("Pièce introuvable");
     if (action.kind === "collect") {
@@ -70,6 +75,17 @@ export class InMemoryHotelGateway implements HotelGateway {
       this.#replaceBedroom(bedroom.withGuest(guest));
     }
     this.executed.push(action);
+  }
+
+  /** The server's `assignGuestToLabRoom`, in its order of refusals; nobody is spared here. */
+  #sacrifice(guestId: string, labId: string): void {
+    const guest = this.#hotel.waitingGuests.find(waiting => waiting.id === guestId);
+    if (!guest) throw new Error("Client introuvable");
+    const lab = this.#hotel.labs.find(candidate => candidate.id === labId);
+    if (!lab) throw new Error("Pièce introuvable");
+    if (lab.constructionEnd !== null && lab.constructionEnd.hours > this.#hotel.now.hours) throw new Error("RoomUnderConstruction");
+    if (lab.serviceEnd !== null && lab.serviceEnd.hours > this.#hotel.now.hours) throw new Error("RoomUnderService");
+    this.#hotel = this.#hotel.withoutWaitingGuest(guest).withEveryGuestTroubled().withLab(lab.servingFrom(this.#hotel.now));
   }
 
   /** The server's `equipRoom`, in its order of refusals. */

@@ -7,6 +7,7 @@ import {
   attendLabel,
   deferredPlacementLabel,
   repairLabel,
+  sacrificeLabel,
   departureCostsLabel,
   equipLabel,
   PARCEL_OUT_OF_TIME_LABEL,
@@ -195,5 +196,17 @@ test("the advised purchase names the item as the game does, its price and what i
   assert.equal(
     purchaseLabel({ item: "repairKit", price: 1, gain: Money.of(7.5) }),
     "Achat conseillé : Vitaclou (1 jeton) → +7,5 C€ sur le séjour, avec les mêmes placements 🛒",
+  );
+});
+
+/** @spec lab.witnesses */
+test("a sacrifice names the guest, the Institute and what the other guests' trouble costs", () => {
+  assert.equal(
+    sacrificeLabel({ guestName: "Bob", roomNumber: 102, cost: 4.4, someSpared: false }),
+    "Sacrifier Bob à l'Institut du bonheur (salle 102) : −4 C€ pour les autres clients",
+  );
+  assert.equal(
+    sacrificeLabel({ guestName: "Bob", roomNumber: 102, cost: 2.04, someSpared: true }),
+    "Sacrifier Bob à l'Institut du bonheur (salle 102) : −2 C€ en moyenne pour les autres clients",
   );
 });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Item } from "../../src/core/domain/item.ts";
 import type { ResearchLevels } from "../../src/core/domain/research.ts";
-import type { BedroomDeclaration, GuestDeclaration, GuestTraits, HotelDriver, WaitingGuestDeclaration } from "./hotel-driver.ts";
+import type { BedroomDeclaration, GuestDeclaration, LabDeclaration, GuestTraits, HotelDriver, WaitingGuestDeclaration } from "./hotel-driver.ts";
 
 export const NO_RESEARCH: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
 export const NOON = { day: 5000, hour: 12 };
@@ -51,6 +51,14 @@ export class HotelDsl {
       forgottenItem: null,
       ...bedroom,
     });
+  }
+
+  hasLab(alias: string, lab: Pick<LabDeclaration, "floor" | "position"> & Partial<LabDeclaration>): void {
+    this.#driver.declareLab(alias, { busyForHours: null, constructionEndsInHours: null, ...lab });
+  }
+
+  async thenGuestHasLeftTheHotel(guestAlias: string): Promise<void> {
+    assert.equal(await this.#driver.isInHotel(guestAlias), false, `${guestAlias} should no longer be in the hotel`);
   }
 
   hasInStock(item: Item, count = 1): void {

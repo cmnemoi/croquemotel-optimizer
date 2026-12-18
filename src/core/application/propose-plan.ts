@@ -1,4 +1,5 @@
 import type { Hotel } from "../domain/hotel.ts";
+import { sacrificeCostsIn } from "../domain/lab-sacrifice.ts";
 import { Outcome } from "../domain/objective.ts";
 import type { Action } from "../domain/plan.ts";
 import { parcelsWaitingIn } from "../domain/parcel.ts";
@@ -51,6 +52,8 @@ export type ProposedPlan = {
   settings: PlanSettings;
   /** By bedroom: what each attention of the plan adds on average. */
   attentionGains: ReadonlyMap<string, Money>;
+  /** By guest sacrificed: what the other guests' trouble costs on average. */
+  sacrificeCosts: ReadonlyMap<string, Money>;
 };
 
 /**
@@ -99,6 +102,7 @@ function proposal(hotel: Hotel, settings: PlanSettings, found: FoundPlan): Propo
     purchaseSearchFinished: found.purchaseSearchFinished,
     settings,
     attentionGains: attentionGainsIn(hotel, best),
+    sacrificeCosts: sacrificeCostsIn(hotel, found.actions),
   };
 }
 
