@@ -6,7 +6,7 @@ import { Duration } from "../../core/domain/values/duration.ts";
 import { messageOf } from "../../core/application/failure-message.ts";
 import { note, PanelView, warning, type NumberField } from "./panel-view.ts";
 import { PlanPresenter, type Directory } from "./plan-presenter.ts";
-import { MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
+import { ADVICE_IN_PROGRESS_LABEL, MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
 
 declare const SCRIPT_VERSION: string;
 
@@ -68,7 +68,7 @@ class PanelController {
       const plan = await this.#services.proposePlan(this.#previousPlan, preview => {
         if (revision !== this.#revision) return;
         const display = this.#presenter.display(preview, [], Duration.between(started, performance.now()));
-        this.#view.showPlan({ ...display, parcelAdvice: "Calcul du colis, de l'achat et vérification en cours…", purchaseAdvice: "" });
+        this.#view.showPlan({ ...display, parcelAdvice: ADVICE_IN_PROGRESS_LABEL, purchaseAdvice: "" });
       });
       const searchTime = Duration.between(started, performance.now());
       if (revision !== this.#revision) return;

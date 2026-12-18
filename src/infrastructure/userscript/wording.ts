@@ -165,6 +165,9 @@ function listed(words: string[]): string {
   return words.length === 1 ? words[0]! : `${words.slice(0, -1).join(", ")} et ${words.at(-1)}`;
 }
 
+/** Shown in place of the parcel and the purchase while they are worked out, and the plan checked. */
+export const ADVICE_IN_PROGRESS_LABEL = "Calcul du colis, de l'achat et vérification en cours…";
+
 /** Every item by the name the game gives it. */
 export const ITEM_NAMES: Readonly<Record<Item, string>> = { ...EQUIPMENT_NAMES, ...USABLE_ITEM_NAMES };
 

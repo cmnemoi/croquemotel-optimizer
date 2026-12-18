@@ -1,7 +1,7 @@
 import type { Page } from "playwright-core";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
-import { EQUIPMENT_NAMES, ITEM_NAMES, USABLE_ITEM_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
+import { ADVICE_IN_PROGRESS_LABEL, EQUIPMENT_NAMES, ITEM_NAMES, USABLE_ITEM_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
 import type { Item, UsableItem } from "../../../src/core/domain/item.ts";
 import type { Effect } from "../../../src/core/domain/values/effects.ts";
 import type {
@@ -22,7 +22,8 @@ import type { Sandbox } from "./sandbox.ts";
 import { freshPage, userscriptSource } from "./browser.ts";
 
 const PANEL = "#cmo-panel";
-const STILL_COMPUTING = /Calcul du meilleur plan|Calcul du colis et vérification en cours/;
+/** The panel is still computing: no plan yet, or the advice still on its way. */
+const STILL_COMPUTING = { test: (text: string) => text.includes("Calcul du meilleur plan") || text.includes(ADVICE_IN_PROGRESS_LABEL) };
 const TOKEN_RATE = "#cmo-token-rate";
 const SEARCH_BUDGET = "#cmo-search-budget";
 const MOVE_CAP = "#cmo-move-cap";
