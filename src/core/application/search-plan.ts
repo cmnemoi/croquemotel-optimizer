@@ -14,7 +14,7 @@ import type { SearchTime } from "../domain/search-time.ts";
 const SEARCH_SHARE = 0.85;
 
 /** What the search found: everything else in a proposed plan follows from it. */
-export type SearchMetrics = ProofCounts & { bestPlanMs: number; planMs: number; parcelMs: number; purchaseMs?: number };
+export type SearchMetrics = ProofCounts & { bestPlanMs: number; planMs: number; parcelMs: number; purchaseMs: number };
 export type FoundPlan = {
   metrics?: SearchMetrics;
   execution?: "worker" | "fallback";

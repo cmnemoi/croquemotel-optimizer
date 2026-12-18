@@ -75,7 +75,7 @@ export function diagnosticReport(plan: ProposedPlan, version: string) {
     execution === "worker" ? "Web Worker" : "Calcul de secours dans la page · attente " + milliseconds(workerWaitMs),
     "Budget " + settings.budgetMs / 1000 + " s · " + settings.moveCap + " déplacements · " + settings.tokenRate + " C€/jeton",
     "Lecture " + milliseconds(readMs) + " · plan " + milliseconds(metrics.planMs) + " · colis " + milliseconds(metrics.parcelMs)
-      + (metrics.purchaseMs === undefined ? "" : " · achat " + milliseconds(metrics.purchaseMs)),
+      + " · achat " + milliseconds(metrics.purchaseMs),
     "Total avant comparaison serveur " + milliseconds(totalMs),
     "Plan retenu à " + milliseconds(metrics.bestPlanMs) + " · recherche restante " + milliseconds(metrics.planMs - metrics.bestPlanMs),
     metrics.dispositions + " dispositions examinées en recherche exhaustive",
