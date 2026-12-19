@@ -1,5 +1,6 @@
 import type { Bedroom } from "./bedroom.ts";
 import { forEachLayout } from "./dispositions.ts";
+import { repairCostOf } from "./departure.ts";
 import { canImproveGuestWith, type Equipment } from "./equipment.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
@@ -11,19 +12,27 @@ import type { SearchOptions } from "./search-options.ts";
 import type { SearchTime } from "./search-time.ts";
 import { Money } from "./values/money.ts";
 
-/** Gifts cannot change a neighbour's stay here, nor the chance of a drop across the hotel. */
+/**
+ * Gifts and repair kits cannot change a neighbour's stay here, nor the
+ * chance of a drop across the hotel: from level 2 on, a kit only changes its
+ * own bedroom's damage, so its guest's satisfaction, its departure cost and
+ * the repair it saves.
+ */
 export function hasIndependentReceptions(hotel: Hotel): boolean {
   const guests = [...hotel.waitingGuests, ...hotel.occupiedBedrooms().map(bedroom => bedroom.guest!)];
-  return hotel.idleStaff === 0 && !hotel.inventory.has("repairKit") && !hotel.level.isAtMost(1) &&
+  return hotel.idleStaff === 0 && !hotel.level.isAtMost(1) &&
     hotel.valuation.moneyPerToken.amount >= 0 && guests.every(guest => guest.family !== "bomb" && !guest.isHysteric());
 }
 
 const GIFTS = ["present", "bigPresent"] as const;
-type Gift = typeof GIFTS[number];
-type GiftOffer = { action: UseAction | null; value: number; atTen: boolean };
+/** What a bedroom may be given once its equipment is chosen: a gift, a repair kit, or both. */
+const USES = [...GIFTS, "repairKit"] as const;
+type Use = typeof USES[number];
+type UseOffer = { actions: readonly UseAction[]; value: number; atTen: boolean };
 type EquipmentStock = Partial<Record<Equipment, number>>;
-type GiftStock = Record<Gift, number>;
-type Room = { bedroom: Bedroom; receptionKey: string; neighbours: readonly number[]; equipmentOffers: readonly (readonly EquipAction[])[] };
+type UseStock = Record<Use, number>;
+/** An empty bedroom only takes part for the repair kit it may receive. */
+type Room = { bedroom: Bedroom; receptionKey: string; neighbours: readonly number[]; equipmentOffers: readonly (readonly EquipAction[])[]; isEmpty: boolean };
 
 /** A cache entry describes a local neighbourhood, not a whole hotel's disposition. */
 const MAX_CACHED_RECEPTIONS = 100_000;
@@ -44,7 +53,7 @@ class IndependentProof {
   readonly #hotel: Hotel;
   readonly #time: SearchTime;
   readonly #options: SearchOptions;
-  readonly #receptions = new Map<string, readonly GiftOffer[]>();
+  readonly #receptions = new Map<string, readonly UseOffer[]>();
   #best: Outcome;
   #finished = true;
 
@@ -72,7 +81,7 @@ class IndependentProof {
     if (!this.#withinBudget()) return;
     const room = rooms[chosen.length];
     if (!room) {
-      this.#tryGifts(rooms, chosen, placements);
+      this.#tryUses(rooms, chosen, placements);
       return;
     }
     for (const offer of room.equipmentOffers) {
@@ -86,7 +95,7 @@ class IndependentProof {
     }
   }
 
-  #tryGifts(rooms: readonly Room[], equipment: readonly (readonly EquipAction[])[], placements: readonly Action[]): void {
+  #tryUses(rooms: readonly Room[], equipment: readonly (readonly EquipAction[])[], placements: readonly Action[]): void {
     let equipped: Outcome | null = null;
     const reached = () => equipped ??= Outcome.of(this.#hotel, [...placements, ...equipment.flat()]);
     const offers = rooms.map((room, index) => this.#offersIn(room, equipment[index]!, neighbourhoodKey(rooms, equipment, index), reached));
@@ -95,43 +104,61 @@ class IndependentProof {
       remainingBest[index] = remainingBest[index + 1]! + offers[index]![0]!.value;
     }
     if (this.#best.value.isGreaterThan(Money.of(remainingBest[0]!))) return;
-    const stock: GiftStock = { present: this.#hotel.inventory.copies.present ?? 0, bigPresent: this.#hotel.inventory.copies.bigPresent ?? 0 };
-    this.#tryGiftOffers(offers, remainingBest, stock, [], 0, 0, 0, [...placements, ...equipment.flat()]);
+    const copies = this.#hotel.inventory.copies;
+    const stock: UseStock = { present: copies.present ?? 0, bigPresent: copies.bigPresent ?? 0, repairKit: copies.repairKit ?? 0 };
+    this.#tryUseOffers(offers, remainingBest, stock, [], 0, 0, 0, [...placements, ...equipment.flat()]);
   }
 
-  #offersIn(room: Room, equipment: readonly EquipAction[], key: string, reached: () => Outcome): readonly GiftOffer[] {
+  #offersIn(room: Room, equipment: readonly EquipAction[], key: string, reached: () => Outcome): readonly UseOffer[] {
     const cached = this.#receptions.get(key);
     if (cached) {
       if (this.#options.counts) this.#options.counts.cacheHits++;
       return cached;
     }
     if (this.#options.counts) this.#options.counts.localEvaluations++;
-    const outcome = reached();
-    const equipmentCost = equipment.reduce((cost, action) => cost + this.#hotel.valuation.valueOf(action.equipment).amount, 0);
-    const priced = (candidate: Outcome, action: UseAction | null): GiftOffer => {
-      const stay = candidate.stayValueIn(room.bedroom.id);
-      const giftCost = action ? this.#hotel.valuation.valueOf(action.item).amount : 0;
-      return { action, value: stay.value.amount - equipmentCost - giftCost, atTen: stay.atTen };
-    };
-    const offers = [priced(outcome, null)];
-    for (const gift of GIFTS) {
-      const action = new UseAction({ item: gift, bedroom: room.bedroom.id });
-      if (action.isAcceptedIn(outcome.reached)) offers.push(priced(outcome.then(action), action));
-    }
+    const offers = room.isEmpty ? this.#kitOffersIn(room, reached()) : this.#offersInStay(room, equipment, reached());
     offers.sort((first, second) => second.value - first.value);
     if (this.#receptions.size < MAX_CACHED_RECEPTIONS) this.#receptions.set(key, offers);
     return offers;
+  }
+
+  /** In an empty bedroom, a kit is only worth the repair it saves, less what the kit is worth. */
+  #kitOffersIn(room: Room, outcome: Outcome): UseOffer[] {
+    const offers: UseOffer[] = [{ actions: [], value: 0, atTen: false }];
+    const kit = new UseAction({ item: "repairKit", bedroom: room.bedroom.id });
+    if (kit.isAcceptedIn(outcome.reached)) offers.push({ actions: [kit], value: this.#savedBy(kit, room.bedroom), atTen: false });
+    return offers;
+  }
+
+  /** Each gift, or none, with a repair kit or without, priced on the stay of this bedroom alone. */
+  #offersInStay(room: Room, equipment: readonly EquipAction[], outcome: Outcome): UseOffer[] {
+    const equipmentCost = equipment.reduce((cost, action) => cost + this.#hotel.valuation.valueOf(action.equipment).amount, 0);
+    const priced = (actions: readonly UseAction[]): UseOffer => {
+      const stay = actions.reduce((extended, action) => extended.then(action), outcome).stayValueIn(room.bedroom.id);
+      const uses = actions.reduce((total, action) => total + this.#savedBy(action, room.bedroom), 0);
+      return { actions, value: stay.value.amount - equipmentCost + uses, atTen: stay.atTen };
+    };
+    const kit = new UseAction({ item: "repairKit", bedroom: room.bedroom.id });
+    const kits: UseAction[][] = kit.isAcceptedIn(outcome.reached) ? [[], [kit]] : [[]];
+    const gifts: UseAction[][] = [[], ...GIFTS.map(gift => new UseAction({ item: gift, bedroom: room.bedroom.id })).filter(gift => gift.isAcceptedIn(outcome.reached)).map(gift => [gift])];
+    return gifts.flatMap(gift => kits.map(withKit => priced([...gift, ...withKit])));
+  }
+
+  /** What a use brings besides the stay: the repair a kit saves, less what the item is worth. */
+  #savedBy(action: UseAction, bedroom: Bedroom): number {
+    const repair = action.item === "repairKit" ? repairCostOf(bedroom, this.#hotel.research, bedroom.damage.points).amount : 0;
+    return repair - this.#hotel.valuation.valueOf(action.item).amount;
   }
 
   /**
    * The sum of the best remaining offers, ignoring the stock, is an
    * upper bound. Even the best imaginable continuation cannot beat it.
    */
-  #tryGiftOffers(
-    offers: readonly (readonly GiftOffer[])[],
+  #tryUseOffers(
+    offers: readonly (readonly UseOffer[])[],
     remainingBest: readonly number[],
-    stock: GiftStock,
-    gifts: UseAction[],
+    stock: UseStock,
+    uses: UseAction[],
     index: number,
     value: number,
     atTen: number,
@@ -141,31 +168,30 @@ class IndependentProof {
     if (!this.#withinBudget()) return;
     const choices = offers[index];
     if (!choices) {
-      this.#consider(value, atTen, actions, gifts);
+      this.#consider(value, atTen, actions, uses);
       return;
     }
     for (const offer of choices) {
       if (!this.#finished) break;
-      const gift = offer.action;
-      if (gift && stock[gift.item as Gift] === 0) continue;
-      if (gift) {
-        stock[gift.item as Gift]--;
-        gifts.push(gift);
+      if (offer.actions.some(action => stock[action.item as Use] === 0)) continue;
+      for (const action of offer.actions) {
+        stock[action.item as Use]--;
+        uses.push(action);
       }
-      this.#tryGiftOffers(offers, remainingBest, stock, gifts, index + 1, value + offer.value, atTen + Number(offer.atTen), actions);
-      if (gift) {
-        stock[gift.item as Gift]++;
-        gifts.pop();
+      this.#tryUseOffers(offers, remainingBest, stock, uses, index + 1, value + offer.value, atTen + Number(offer.atTen), actions);
+      for (const action of offer.actions) {
+        stock[action.item as Use]++;
+        uses.pop();
       }
     }
   }
 
-  #consider(value: number, atTen: number, actions: readonly Action[], gifts: readonly UseAction[]): void {
+  #consider(value: number, atTen: number, actions: readonly Action[], uses: readonly UseAction[]): void {
     if (this.#best.value.isSameAs(Money.of(value))) {
       if (atTen < this.#best.guestsAtTen) return;
-      if (atTen === this.#best.guestsAtTen && actions.length + gifts.length > this.#best.actions.length) return;
+      if (atTen === this.#best.guestsAtTen && actions.length + uses.length > this.#best.actions.length) return;
     }
-    const candidate = Outcome.of(this.#hotel, [...actions, ...gifts]);
+    const candidate = Outcome.of(this.#hotel, [...actions, ...uses]);
     if (!candidate.isBetterThan(this.#best)) return;
     this.#best = candidate;
     this.#options.onProofBest?.();
@@ -180,7 +206,7 @@ class IndependentProof {
 function roomsIn(hotel: Hotel): Room[] {
   const occupied = hotel.occupiedBedrooms();
   const indexOf = new Map(occupied.map((bedroom, index) => [bedroom.id, index]));
-  return occupied.map(bedroom => {
+  const lodgedRooms = occupied.map((bedroom): Room => {
     const guest = bedroom.guest!;
     const adjacent = hotel.neighboursOf(bedroom).flatMap(neighbour => indexOf.get(neighbour.id) ?? []);
     const neighbours = adjacent.filter(index => affects(occupied[index]!.guest!, guest));
@@ -190,8 +216,18 @@ function roomsIn(hotel: Hotel): Room[] {
     });
     // Arbitrary ids need escaping only once per disposition, not per equipment combination.
     const receptionKey = JSON.stringify([bedroom.id, guest.id, guest.movePenalty, neighbours.map(index => occupied[index]!.guest!.id)]);
-    return { bedroom, neighbours, receptionKey, equipmentOffers: equipmentOffersIn(bedroom, hotel, isolationHelps) };
+    return { bedroom, neighbours, receptionKey, equipmentOffers: equipmentOffersIn(bedroom, hotel, isolationHelps), isEmpty: false };
   });
+  return [...lodgedRooms, ...damagedEmptyRoomsIn(hotel)];
+}
+
+/** The empty bedrooms a repair kit of the stock could repair. */
+function damagedEmptyRoomsIn(hotel: Hotel): Room[] {
+  if (!hotel.inventory.has("repairKit")) return [];
+  return hotel.bedrooms.filter(bedroom => bedroom.guest === null && bedroom.damage.points > 0).map(bedroom => ({
+    bedroom, neighbours: [], equipmentOffers: [[]], isEmpty: true,
+    receptionKey: JSON.stringify(["empty", bedroom.id]),
+  }));
 }
 
 /** Independent stays have no screams or explosions. Removing only neutral or

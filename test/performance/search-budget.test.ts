@@ -15,6 +15,8 @@ import { searchTimeWithin } from "../../src/infrastructure/userscript/search-bud
 import { InMemoryHotelGateway } from "../drivers/unit/in-memory-gateway.ts";
 import { maxHotel } from "../support/max-hotel.ts";
 import { smallStockedHotel } from "../support/small-stocked-hotel.ts";
+import { readFileSync } from "node:fs";
+import { restoreHotel } from "../../src/infrastructure/userscript/diagnostic.ts";
 
 const DEFAULT_BUDGET = Duration.ofSeconds(2);
 const DEFAULT_LIMIT = Duration.ofMilliseconds(2_200);
@@ -119,5 +121,23 @@ test("two resident zombies and a third in the queue prove the optimum within the
   context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
   assert.equal(value.amount, 248);
   assert.equal(plan.optimality, "proven");
+  assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+});
+
+/**
+ * A player's level 3 hotel: seven damaged bedrooms, five guests waiting, two
+ * repair kits, a buffet, an isolation and five friends in stock. The proof
+ * took 111 s to find the best plan, 17 C€ above what the heuristics found.
+ *
+ * @spec search.whole-proof @spec search.budget @spec item.repair-kit
+ */
+test("a hotel with damaged bedrooms and repair kits in stock is proven optimal within the default budget", async context => {
+  const hotel = restoreHotel(JSON.parse(readFileSync(new URL("../fixtures/diagnostics/damaged-kit-hotel.json", import.meta.url), "utf8")).hotel);
+
+  const { plan, spent, value } = await measurePlan(hotel);
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
+  assert.equal(plan.optimality, "proven");
+  assert.equal(value.amount, 309);
   assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
 });
