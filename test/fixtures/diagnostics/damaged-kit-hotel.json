@@ -1,0 +1,246 @@
+{
+  "hotel": {
+    "now": 137805.62489222223,
+    "level": 3,
+    "idleStaff": 0,
+    "research": {
+      "satisfactionBonus": 0,
+      "bombMastery": 0,
+      "deafFishMastery": 0,
+      "plantMastery": 0,
+      "repairCost": 3,
+      "damageResistance": 0,
+      "fireMastery": 0,
+      "itemDrop": 0,
+      "adaptability": 1,
+      "attendCost": 0,
+      "attendChance": 0,
+      "attendDuration": 0,
+      "paddedCell": 0
+    },
+    "tokenRate": 3,
+    "copies": {
+      "buffet": 1,
+      "friend": 5,
+      "isolation": 1,
+      "repairKit": 2
+    },
+    "otherItems": 5,
+    "waitingGuests": [
+      {
+        "id": "G0001",
+        "family": "witch",
+        "isVip": false,
+        "likes": [
+          "humidity",
+          "smells"
+        ],
+        "dislikes": [],
+        "emits": [
+          "heat"
+        ],
+        "masteryBonus": 0,
+        "bonus": 0,
+        "troubles": 0,
+        "movePenalty": 0,
+        "attentionEnd": null,
+        "nights": 1,
+        "departure": null
+      },
+      {
+        "id": "G0002",
+        "family": "pyromaniac",
+        "isVip": false,
+        "likes": [],
+        "dislikes": [
+          "heat",
+          "noise"
+        ],
+        "emits": [
+          "heat"
+        ],
+        "masteryBonus": 0,
+        "bonus": 0,
+        "troubles": 0,
+        "movePenalty": 0,
+        "attentionEnd": null,
+        "nights": 1,
+        "departure": null
+      },
+      {
+        "id": "G0003",
+        "family": "zombie",
+        "isVip": false,
+        "likes": [
+          "heat",
+          "smells"
+        ],
+        "dislikes": [],
+        "emits": [
+          "humidity"
+        ],
+        "masteryBonus": 0,
+        "bonus": 0,
+        "troubles": 0,
+        "movePenalty": 0,
+        "attentionEnd": null,
+        "nights": 1,
+        "departure": null
+      },
+      {
+        "id": "G0004",
+        "family": "zombie",
+        "isVip": false,
+        "likes": [
+          "smells",
+          "food"
+        ],
+        "dislikes": [],
+        "emits": [
+          "smells"
+        ],
+        "masteryBonus": 0,
+        "bonus": 0,
+        "troubles": 0,
+        "movePenalty": 0,
+        "attentionEnd": null,
+        "nights": 1,
+        "departure": null
+      },
+      {
+        "id": "G0005",
+        "family": "zombie",
+        "isVip": false,
+        "likes": [
+          "heat",
+          "noise"
+        ],
+        "dislikes": [],
+        "emits": [
+          "food"
+        ],
+        "masteryBonus": 0,
+        "bonus": 0,
+        "troubles": 0,
+        "movePenalty": 0,
+        "attentionEnd": null,
+        "nights": 1,
+        "departure": null
+      }
+    ],
+    "bedrooms": [
+      {
+        "id": "R0006",
+        "floor": 1,
+        "position": -1,
+        "level": 1,
+        "damage": 1,
+        "equipment": [],
+        "guest": null,
+        "constructionEnd": null,
+        "repairEnd": null,
+        "hasStaff": false,
+        "forgotten": false
+      },
+      {
+        "id": "R0000",
+        "floor": 1,
+        "position": 0,
+        "level": 2,
+        "damage": 5,
+        "equipment": [],
+        "guest": null,
+        "constructionEnd": null,
+        "repairEnd": null,
+        "hasStaff": false,
+        "forgotten": false
+      },
+      {
+        "id": "R0001",
+        "floor": 1,
+        "position": 1,
+        "level": 1,
+        "damage": 5,
+        "equipment": [],
+        "guest": null,
+        "constructionEnd": null,
+        "repairEnd": null,
+        "hasStaff": false,
+        "forgotten": false
+      },
+      {
+        "id": "R0002",
+        "floor": 1,
+        "position": 2,
+        "level": 1,
+        "damage": 2,
+        "equipment": [],
+        "guest": null,
+        "constructionEnd": null,
+        "repairEnd": null,
+        "hasStaff": false,
+        "forgotten": false
+      },
+      {
+        "id": "R0004",
+        "floor": 2,
+        "position": 1,
+        "level": 1,
+        "damage": 2,
+        "equipment": [
+          "radiator"
+        ],
+        "guest": {
+          "id": "G0000",
+          "family": "witch",
+          "isVip": false,
+          "likes": [
+            "heat",
+            "smells"
+          ],
+          "dislikes": [],
+          "emits": [
+            "smells"
+          ],
+          "masteryBonus": 0,
+          "bonus": 0,
+          "troubles": 2,
+          "movePenalty": 0,
+          "attentionEnd": null,
+          "nights": null,
+          "departure": 137818
+        },
+        "constructionEnd": null,
+        "repairEnd": null,
+        "hasStaff": false,
+        "forgotten": false
+      },
+      {
+        "id": "R0003",
+        "floor": 2,
+        "position": 0,
+        "level": 1,
+        "damage": 5,
+        "equipment": [],
+        "guest": null,
+        "constructionEnd": null,
+        "repairEnd": null,
+        "hasStaff": false,
+        "forgotten": false
+      },
+      {
+        "id": "R0005",
+        "floor": 2,
+        "position": 2,
+        "level": 1,
+        "damage": 5,
+        "equipment": [],
+        "guest": null,
+        "constructionEnd": null,
+        "repairEnd": null,
+        "hasStaff": false,
+        "forgotten": false
+      }
+    ]
+  }
+}

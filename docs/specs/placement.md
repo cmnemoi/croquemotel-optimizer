@@ -580,13 +580,15 @@ client que la nuit ne place pas est perdu de toute façon.
   façon de poser et d'utiliser les objets du stock, puis chaque ensemble
   d'attentions. Un équipement n'est essayé que chez un client qu'il peut
   changer : ailleurs, il ne fait que coûter. Dans un hôtel hors débutant,
-  sans larbin libre, kit de réparation, Bombe ni Hystérique, la preuve
+  sans larbin libre, Bombe ni Hystérique, la preuve
   peut éliminer les effets seulement détestés et les équipements détruits
   avant de produire un effet utile. Les séjours sont mémorisés par
-  configuration locale ; à équipements fixés, les cadeaux sont évalués
-  indépendamment, puis combinés dans les limites du stock. Une branche
-  dont même les meilleurs cadeaux restants ne peuvent battre le plan
-  courant est écartée. La preuve est tentée dès que les
+  configuration locale ; à équipements fixés, les cadeaux et les kits de
+  réparation sont évalués indépendamment, puis combinés dans les limites
+  du stock : hors débutant, un kit ne change que sa chambre (la
+  satisfaction de son client, son coût de départ, la réparation évitée),
+  qu'elle soit occupée ou vide. Une branche dont même les meilleures
+  utilisations restantes ne peuvent battre le plan courant est écartée. La preuve est tentée dès que les
   dispositions peuvent toutes être essayées (`search.exact-first`), et
   s'arrête à la fin du budget : le meilleur plan trouvé jusque-là est conservé,
   même si la preuve n'a pas abouti. Plus
