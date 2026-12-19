@@ -91,8 +91,10 @@ scenarioTest("applying the plan uses the repair kit in the game", async ({ hotel
   hotel.hasBedroom("A", { floor: 1, position: 0, level: 2, damages: 3 });
   hotel.hasLodgedGuest("Alice", { room: "A", bonus: 1 });
   hotel.hasInStock("repairKit");
+  await optimizer.setsTokenRate(3);
 
   await optimizer.proposesPlan();
+  await optimizer.thenPlanIs([{ kind: "use", item: "repairKit", room: "A" }]);
   await optimizer.appliesPlan();
 
   await optimizer.thenApplicationSucceeded();
