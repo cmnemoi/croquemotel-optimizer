@@ -1,3 +1,5 @@
+import { ItemValuation } from "../../../src/core/domain/item.ts";
+import { Money } from "../../../src/core/domain/values/money.ts";
 import { proposePlan } from "../../../src/core/application/propose-plan.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
@@ -108,7 +110,7 @@ for (const scenario of [
   test(`the diagnostic dates the improvement over the seed during ${scenario.phase}`, () => {
     const base = smallStockedHotel();
     const hotel = new Hotel({
-      ...base, level: HotelLevel.of(scenario.level), inventory: Inventory.of({ present: 1 }),
+      ...base, level: HotelLevel.of(scenario.level), inventory: Inventory.of({ present: 1 }), valuation: ItemValuation.atRate(Money.of(3)),
       bedrooms: base.bedrooms.slice(0, 4), waitingGuests: base.waitingGuests.slice(0, 3),
     });
     const budget = new SearchTime(share => share <= scenario.elapsedShare);

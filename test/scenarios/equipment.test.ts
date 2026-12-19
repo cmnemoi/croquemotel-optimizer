@@ -20,6 +20,7 @@ scenarioTest("a guest who would leave at 0 gets the two items that save her, tho
   hotel.hasInStock("radiator");
   hotel.hasInStock("humidifier");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanEquips("A", ["humidifier", "radiator"]);
@@ -78,6 +79,7 @@ scenarioTest("a radiator that brings 14 C€ over the stay is installed, and the
   hotel.hasLodgedGuest("Alice", { room: "A", likes: ["heat"], troubles: 2 });
   hotel.hasInStock("radiator");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanEquips("A", ["radiator"]);
@@ -163,6 +165,7 @@ scenarioTest("a diamond bed goes to a guest at 10", async ({ hotel, optimizer })
   hotel.hasLodgedGuest("Alice", { room: "A", bonus: 7 });
   hotel.hasInStock("diamondBed");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanEquips("A", ["diamondBed"]);

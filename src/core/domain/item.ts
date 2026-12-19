@@ -63,7 +63,13 @@ export function supermarketPrice(item: Item): Tokens {
   return PRICES[item];
 }
 
-const DEFAULT_MONEY_PER_TOKEN = Money.of(3);
+/**
+ * What the game's own prices make a token worth: about a guest from
+ * advertising for the 5 tokens of « Attirer un client ».
+ *
+ * @spec item.token-rate
+ */
+const DEFAULT_MONEY_PER_TOKEN = Money.of(12);
 /** `MONEY_PICKUP`: a purse turns into money as soon as it is picked up. */
 const PURSE = Money.of(25);
 

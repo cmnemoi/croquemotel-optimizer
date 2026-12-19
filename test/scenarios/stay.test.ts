@@ -16,6 +16,7 @@ scenarioTest("a Matelalala in stock goes to a guest who stays several nights", a
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 3 });
   hotel.hasInStock("mattress");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanEquips("A", ["mattress"]);
@@ -27,6 +28,7 @@ scenarioTest("Fireworks give 6 at the first midnight, then 3 damage points: an o
   hotel.hasLodgedGuest("Bob", { room: "A", leavesAfterNights: 2 });
   hotel.hasInStock("fireworks");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanEquips("A", ["fireworks"]);
@@ -49,6 +51,7 @@ scenarioTest("Fireworks take all the equipment away: a Matelalala in the same be
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["mattress", "fireworks"] });
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 2 });
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanValueBeforeIs(27 + 27 + 27);
