@@ -16,6 +16,7 @@ scenarioTest("a bedroom already at 5 damage costs no repair, but its equipment i
   hotel.hasBedroom("A", { floor: 1, position: 0, damages: 5, equipment: ["radiator"] });
   hotel.hasLodgedGuest("Alice", { room: "A" });
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenDepartureCostsAre(12);
@@ -76,6 +77,7 @@ scenarioTest("a Pyromaniac always breaks the equipment, and destroys the bedroom
   hotel.hasBedroom("A", { floor: 1, position: 0, equipment: ["radiator"] });
   hotel.hasLodgedGuest("Pyro", { room: "A", family: "pyromaniac", bonus: 4 });
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenDepartureCostsAre(29);

@@ -1,3 +1,6 @@
+import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { ItemValuation } from "../../../src/core/domain/item.ts";
+import { Money } from "../../../src/core/domain/values/money.ts";
 import { SearchTime } from "../../../src/core/domain/search-time.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -356,10 +359,14 @@ test("the hotel's money is not read: an empty till plans like a full one", async
   assert.equal(inDebt.planningFingerprint(), wealthy.planningFingerprint());
 });
 
+/** These two plans were settled when a token was worth 3 C€ by default. */
+const AT_3_PER_TOKEN = ItemValuation.atRate(Money.of(3));
+
 /** @spec search.whole-proof */
 test("on a real hotel with items in stock, the proof finds the guest worth placing only with the humidifier", async () => {
   const stocked = JSON.parse(readFileSync(new URL("./fixtures/stocked-hotel.json", import.meta.url), "utf8"));
-  const hotel = await new CroquemotelGateway(serverWith(stocked).http).snapshot();
+  const read = await new CroquemotelGateway(serverWith(stocked).http).snapshot();
+  const hotel = new Hotel({ ...read, valuation: AT_3_PER_TOKEN });
 
   const { best, optimality } = searchBestPlan(hotel, SearchTime.UNLIMITED);
 
@@ -369,7 +376,8 @@ test("on a real hotel with items in stock, the proof finds the guest worth placi
 
 /** @spec search.whole-proof @spec repair.idle-staff @spec attend.idle-staff */
 test("on a real hotel whose staff are all at the reception, nobody is sent and the plan is proven", async () => {
-  const hotel = await new CroquemotelGateway(serverWith(JSON.parse(readFileSync(new URL("./fixtures/reception-hotel.json", import.meta.url), "utf8")).hotel).http).snapshot();
+  const read = await new CroquemotelGateway(serverWith(JSON.parse(readFileSync(new URL("./fixtures/reception-hotel.json", import.meta.url), "utf8")).hotel).http).snapshot();
+  const hotel = new Hotel({ ...read, valuation: AT_3_PER_TOKEN });
 
   const { best, optimality } = searchBestPlan(hotel, SearchTime.UNLIMITED);
 

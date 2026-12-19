@@ -5,6 +5,7 @@ scenarioTest("a guest who likes heat, with no radiator in stock: a radiator is a
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenBestPurchaseIs({ item: "radiator", price: 4, gain: 18 });
@@ -16,6 +17,7 @@ scenarioTest("with a radiator already in stock, the plan uses it and advises wha
   hotel.hasWaitingGuest("Alice", { likes: ["heat", "humidity"] });
   hotel.hasInStock("radiator");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenBestPurchaseIs({ item: "humidifier", price: 4, gain: 30 });
@@ -42,6 +44,7 @@ scenarioTest("the advice keeps the placements of the proposed plan, even for a r
   hotel.hasBedroom("Plain", { floor: 2, position: 0 });
   hotel.hasWaitingGuest("Alice");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanPlaces("Alice", "Plain");

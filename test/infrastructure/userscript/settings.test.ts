@@ -45,8 +45,8 @@ test("a budget or a cap that is not one is refused and the previous one stays", 
 });
 
 /** @spec panel.token-rate */
-test("with nothing saved, a token is worth 3 C€", () => {
-  assert.equal(new Settings(memoryStorage()).tokenRate.value(), 3);
+test("with nothing saved, a token is worth 12 C€", () => {
+  assert.equal(new Settings(memoryStorage()).tokenRate.value(), 12);
 });
 
 /** @spec panel.token-rate */

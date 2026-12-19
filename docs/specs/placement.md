@@ -269,11 +269,21 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
 ## Valeur des objets
 
 - `{#item.value}` La valeur d'un objet en stock vaut son prix au Supermarché
-  en jetons × un taux réglable (3 C€/jeton par défaut). L'objet « argent »
+  en jetons × un taux réglable (12 C€/jeton par défaut, voir
+  `item.token-rate`). L'objet « argent »
   vaut 25 C€. Prix : 2 jetons pour le cadeau ; 4 pour Radiateur, Climatiseur,
   Momie, Buffet, Chaîne HIFI, Ami, DJ, Buffet d'il y a un an ; 5 pour Gros
   cadeau, Caisson, Lit de diamants, Matelalala, Feux d'artifice, Armoire,
   kit de réparation, Décoration surprise.
+- `{#item.token-rate}` Le taux par défaut, 12 C€/jeton, se lit dans les
+  prix du jeu qui permettent d'obtenir la même chose en jetons ou en C€ :
+  « Attirer un client » (5 jetons) contre un client de la pub (environ
+  45 C€, plus 12,5 C€ par étoile et une part des frais de l'offre), soit
+  environ 12 C€/jeton sans étoile ; le 5ᵉ employé (45 jetons) contre le 4ᵉ
+  (1 000 C€), environ 22 ; le Détournement de fonds du jeu original
+  (30 jetons pour 500 C€), environ 17, retiré du remake. Un jeton se gagne
+  lentement (client à 10, VIP, quête) et ne se change plus en C€ : le
+  joueur règle le taux selon l'usage qu'il en prévoit (`panel.token-rate`).
 - `{#item.expected-drop}` La valeur moyenne d'un objet oublié est la moyenne
   des valeurs pondérée par les poids de tirage du serveur.
 
@@ -371,8 +381,7 @@ Valeur prévue par le serveur pour un client logé, à un instant donné.
     n'y arrive que 194 fois.
   - B : le même hôtel → les mêmes poses.
 - `{#equip.cost}` Poser un équipement consomme l'objet : la valeur nette du
-  plan perd sa valeur (`item.value`, à 3 C€/jeton tant que le réglage
-  n'existe pas). Les recettes affichées ne comptent pas ce coût.
+  plan perd sa valeur (`item.value`). Les recettes affichées ne comptent pas ce coût.
   - B 🔥 : un Radiateur qui rapporte 4 C€ sur le séjour n'est pas posé ; un
     Radiateur qui rapporte 14 C€ l'est.
 - `{#item.present}` Cadeau : +1 de `bonusHappy` ; Gros cadeau : +2. Refusé si
@@ -756,9 +765,9 @@ client que la nuit ne place pas est perdu de toute façon.
   5/10) », « Utiliser Vitaclou en chambre 102 ».
 
 - `{#panel.token-rate}` Réglage « Valeur d'un jeton » : le taux C€/jeton de
-  `item.value` (3 par défaut). Il est gardé d'une visite à l'autre ; le
+  `item.value` (12 par défaut, `item.token-rate`). Il est gardé d'une visite à l'autre ; le
   changer recalcule le plan. Une valeur négative ou vide est ignorée.
-  - Z : rien d'enregistré → 3 C€.
+  - Z : rien d'enregistré → 12 C€.
   - B : jeton à 10 C€ → un Cadeau (20 C€) qui rapporte moins reste en stock.
 - `{#panel.settings}` Réglages : budget de temps, plafond de déménagements.
   Ils sont gardés d'une visite à l'autre, comme `panel.token-rate`.

@@ -1,3 +1,5 @@
+import { Money } from "../../src/core/domain/values/money.ts";
+import { ItemValuation } from "../../src/core/domain/item.ts";
 import { Bedroom } from "../../src/core/domain/bedroom.ts";
 import { Hotel } from "../../src/core/domain/hotel.ts";
 import { Inventory } from "../../src/core/domain/inventory.ts";
@@ -26,5 +28,6 @@ export function smallStockedHotel(): Hotel {
     aGuest("Volcagus", { family: "pyromaniac", dislikes: Effects.of("humidity", "noise"), emits: Effects.of("noise") }),
   ];
   const inventory = Inventory.of({ radiator: 1, humidifier: 1, isolation: 1, fireworks: 1, friend: 5, present: 2 }, 5);
-  return new Hotel({ ...aHotel(bedrooms, guests, inventory), level: HotelLevel.of(3), now: GameHour.of(5737 * 24 + 22) });
+  // The optima the tests pin were worked out when a token was worth 3 C€.
+  return new Hotel({ ...aHotel(bedrooms, guests, inventory), level: HotelLevel.of(3), now: GameHour.of(5737 * 24 + 22), valuation: ItemValuation.atRate(Money.of(3)) });
 }

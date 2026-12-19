@@ -6,6 +6,7 @@ scenarioTest("a present raises a guest who has no bonus yet", async ({ hotel, op
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 3 });
   hotel.hasInStock("present");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanUses("present", ["A"]);
@@ -17,6 +18,7 @@ scenarioTest("two presents for the same guest: only one is offered", async ({ ho
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 3 });
   hotel.hasInStock("present", 2);
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanUses("present", ["A"]);
@@ -29,6 +31,7 @@ scenarioTest("a big present goes before a small one", async ({ hotel, optimizer 
   hotel.hasInStock("present");
   hotel.hasInStock("bigPresent");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanUses("bigPresent", ["A"]);
@@ -63,6 +66,7 @@ scenarioTest("a repair kit is used on a damaged bedroom", async ({ hotel, optimi
   hotel.hasLodgedGuest("Alice", { room: "A", bonus: 1 });
   hotel.hasInStock("repairKit");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanUses("repairKit", ["A"]);
@@ -74,6 +78,7 @@ scenarioTest("applying the plan offers the present in the game", async ({ hotel,
   hotel.hasLodgedGuest("Alice", { room: "A", leavesAfterNights: 3 });
   hotel.hasInStock("present");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
   await optimizer.appliesPlan();
 
@@ -86,8 +91,10 @@ scenarioTest("applying the plan uses the repair kit in the game", async ({ hotel
   hotel.hasBedroom("A", { floor: 1, position: 0, level: 2, damages: 3 });
   hotel.hasLodgedGuest("Alice", { room: "A", bonus: 1 });
   hotel.hasInStock("repairKit");
+  await optimizer.setsTokenRate(3);
 
   await optimizer.proposesPlan();
+  await optimizer.thenPlanIs([{ kind: "use", item: "repairKit", room: "A" }]);
   await optimizer.appliesPlan();
 
   await optimizer.thenApplicationSucceeded();
@@ -115,6 +122,7 @@ scenarioTest("in a stocked hotel, the big present goes to the longer stay and ea
   hotel.hasInStock("present");
   hotel.hasInStock("bigPresent");
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanUses("present", ["A"]);
