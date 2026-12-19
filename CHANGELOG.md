@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.14.1...croquemotel-optimizer-v0.15.0) (2026-12-19)
+
+
+### Nouveautés
+
+* un jeton vaut 12 C€ par défaut ([#44](https://github.com/cmnemoi/croquemotel-optimizer/issues/44)) ([0d68dd5](https://github.com/cmnemoi/croquemotel-optimizer/commit/0d68dd58e1a97654824fdcfcb739a077df6feae0))
+
 ## [0.14.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.14.0...croquemotel-optimizer-v0.14.1) (2026-12-19)
 
 
