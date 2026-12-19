@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.14.0...croquemotel-optimizer-v0.14.1) (2026-12-19)
+
+
+### Performances
+
+* la preuve indépendante prend en compte les kits de réparation ([#42](https://github.com/cmnemoi/croquemotel-optimizer/issues/42)) ([a6f7424](https://github.com/cmnemoi/croquemotel-optimizer/commit/a6f7424c9af5ddf31d1b4a33f646ef915be41fb2))
+
 ## [0.14.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.13.1...croquemotel-optimizer-v0.14.0) (2026-12-18)
 
 
