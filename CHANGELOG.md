@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.17.0...croquemotel-optimizer-v0.17.1) (2026-12-21)
+
+
+### Corrections
+
+* le plan s'applique même quand un Institut est en service ([#53](https://github.com/cmnemoi/croquemotel-optimizer/issues/53)) ([c2a102a](https://github.com/cmnemoi/croquemotel-optimizer/commit/c2a102a4820f78929e858bcc8d531cb06615ca59))
+
 ## [0.17.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.16.0...croquemotel-optimizer-v0.17.0) (2026-12-21)
 
 
