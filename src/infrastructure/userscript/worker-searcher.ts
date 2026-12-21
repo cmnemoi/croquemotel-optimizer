@@ -86,6 +86,7 @@ class LazyWorker {
         tokenRate: this.#setup.tokenRate(),
         budgetMilliseconds: budget.milliseconds,
         moveCap: options.moveCap,
+        buys: options.buys === true,
       });
     });
   }

@@ -136,6 +136,9 @@ export const SEARCH_BUDGET_LABEL = "Temps de calcul :";
 /** @spec panel.settings */
 export const MOVE_CAP_LABEL = "Déménagements au plus :";
 
+/** @spec panel.buys */
+export const BUYS_LABEL = "Acheter au Supermarché";
+
 /** The names the game gives the items used at once. */
 export const USABLE_ITEM_NAMES: Readonly<Record<UsableItem, string>> = {
   present: "Cadeau de bienvenue",

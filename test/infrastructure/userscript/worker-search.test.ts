@@ -28,7 +28,7 @@ async function realHotel() {
 }
 
 function requestFor(fingerprint: string): SearchRequest {
-  return { id: 7, answers: ANSWERS, fingerprint, tokenRate: TOKEN_RATE, budgetMilliseconds: 60_000, moveCap: 10 };
+  return { id: 7, answers: ANSWERS, fingerprint, tokenRate: TOKEN_RATE, budgetMilliseconds: 60_000, moveCap: 10, buys: false };
 }
 
 /** A worker that answers in a later turn, like a real one. */
@@ -224,4 +224,22 @@ test("when the worker stays silent 3 s past its budget, the page searches on its
   assert.ok(fallback.workerWaitMs! >= 0);
 
   assert.equal(searchedInPage, true);
+});
+
+/** @spec purchase.opt-in @spec search.in-worker */
+test("the worker is told whether the plan may buy, and buys only then", async () => {
+  const answers = { ...ANSWERS, "/api/hotel": { ...REAL.hotel, tokens: 50 } };
+  const hotel = await valuedAt(new CroquemotelGateway(replayedHttp(answers)), ItemValuation.atRate(Money.of(0))).snapshot();
+  const searcher = workerSearcher({
+    startWorker: fakeWorker,
+    answers: () => answers,
+    tokenRate: () => 0,
+    budget: () => Duration.ofSeconds(60),
+    fallback: async () => assert.fail("the page searched on its own"),
+  });
+  const buysWith = async (buys?: boolean) => (await searcher(hotel, { moveCap: 0, buys })).actions.some(action => action.kind === "buy");
+
+  assert.equal(await buysWith(true), true);
+  assert.equal(await buysWith(false), false);
+  assert.equal(await buysWith(), false);
 });

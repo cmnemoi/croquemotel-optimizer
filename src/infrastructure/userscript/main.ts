@@ -21,7 +21,7 @@ type NuxtWindow = Window & { $nuxt?: { $store?: { dispatch(action: string): Prom
 const settings = new Settings(localStorage);
 
 function planSettings(): PlanSettings {
-  return { moveCap: settings.moveCap.value(), budget: settings.searchBudget(), tokenRate: settings.tokenRate.value() };
+  return { moveCap: settings.moveCap.value(), budget: settings.searchBudget(), tokenRate: settings.tokenRate.value(), buys: settings.buys.value() };
 }
 
 function startWorker(): SearchWorker {

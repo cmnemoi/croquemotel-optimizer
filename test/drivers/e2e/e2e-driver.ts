@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
 import { ADVICE_IN_PROGRESS_LABEL, EQUIPMENT_NAMES, ITEM_NAMES, USABLE_ITEM_NAMES } from "../../../src/infrastructure/userscript/wording.ts";
@@ -27,6 +27,7 @@ const STILL_COMPUTING = { test: (text: string) => text.includes("Calcul du meill
 const TOKEN_RATE = "#cmo-token-rate";
 const SEARCH_BUDGET = "#cmo-search-budget";
 const MOVE_CAP = "#cmo-move-cap";
+const BUYS = "#cmo-buys";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
@@ -190,6 +191,10 @@ export class E2eDriver implements HotelDriver {
     await this.#setSetting(MOVE_CAP, moves);
   }
 
+  async setBuys(buys: boolean): Promise<void> {
+    await this.#changeSetting(BUYS, field => field.setChecked(buys));
+  }
+
   async runningWorkers(): Promise<number> {
     return this.#opened().workers().length;
   }
@@ -200,15 +205,21 @@ export class E2eDriver implements HotelDriver {
     return { budgetSeconds: Number(await page.locator(SEARCH_BUDGET).inputValue()), moveCap: Number(await page.locator(MOVE_CAP).inputValue()) };
   }
 
-  /** Types a setting in the panel, as the player would, and waits for the plan it changes. */
   async #setSetting(selector: string, value: number): Promise<void> {
+    await this.#changeSetting(selector, async field => {
+      await field.fill(String(value));
+      await field.dispatchEvent("change");
+    });
+  }
+
+  /** Changes a setting in the panel, as the player would, and waits for the plan it changes. */
+  async #changeSetting(selector: string, change: (field: Locator) => Promise<void>): Promise<void> {
     await this.#server.writeHotel();
     const page = this.#page ?? await this.#openGame();
     if (!(await page.locator(PANEL).isVisible())) await page.click("#cmo-toggle");
     // Opening the panel starts a plan, which redraws the settings when done: type once it is drawn.
     await this.#waitForPanel(text => !STILL_COMPUTING.test(text));
-    await page.locator(selector).fill(String(value));
-    await page.locator(selector).dispatchEvent("change");
+    await change(page.locator(selector));
     await this.#waitForPanel(text => !STILL_COMPUTING.test(text));
   }
 

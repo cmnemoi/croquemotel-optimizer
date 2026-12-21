@@ -8,6 +8,7 @@ type KeptBetweenVisits = Pick<Storage, "getItem" | "setItem">;
 const TOKEN_RATE_KEY = "cmo.tokenRate";
 const BUDGET_KEY = "cmo.searchBudget";
 const MOVE_CAP_KEY = "cmo.moveCap";
+const BUYS_KEY = "cmo.buys";
 const DEFAULT_BUDGET_SECONDS = 2;
 /** Below this, the search would barely start; above, the player would wait for nothing. */
 const SHORTEST_BUDGET_SECONDS = 0.5;
@@ -41,10 +42,30 @@ export class NumberSetting {
   }
 }
 
+/** A choice the player ticks, kept between visits; unticked until then. */
+export class SwitchSetting {
+  readonly #storage: KeptBetweenVisits;
+  readonly #key: string;
+
+  constructor(setting: { storage: KeptBetweenVisits; key: string }) {
+    this.#storage = setting.storage;
+    this.#key = setting.key;
+  }
+
+  value(): boolean {
+    return this.#storage.getItem(this.#key) === "true";
+  }
+
+  save(value: boolean): void {
+    this.#storage.setItem(this.#key, String(value));
+  }
+}
+
 /**
  * What the player sets on the panel: what a token is worth, how long the
- * search may run and how many guests a plan may move.
+ * search may run, how many guests a plan may move and whether it may buy.
  *
+ * @spec panel.buys
  * @spec panel.settings
  * @spec panel.token-rate
  */
@@ -54,11 +75,14 @@ export class Settings {
   readonly searchBudgetSeconds: NumberSetting;
   /** The most guests a plan may move. */
   readonly moveCap: NumberSetting;
+  /** Whether the plan may buy from the Supermarket. */
+  readonly buys: SwitchSetting;
 
   constructor(storage: KeptBetweenVisits) {
     this.tokenRate = new NumberSetting({ storage, key: TOKEN_RATE_KEY, fallback: ItemValuation.DEFAULT.moneyPerToken.amount, isValid: isValidRate });
     this.searchBudgetSeconds = new NumberSetting({ storage, key: BUDGET_KEY, fallback: DEFAULT_BUDGET_SECONDS, isValid: isValidBudget });
     this.moveCap = new NumberSetting({ storage, key: MOVE_CAP_KEY, fallback: DEFAULT_MOVE_CAP, isValid: isValidMoveCap });
+    this.buys = new SwitchSetting({ storage, key: BUYS_KEY });
   }
 
   valuation(): ItemValuation {

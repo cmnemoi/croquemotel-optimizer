@@ -1,5 +1,33 @@
 import { scenarioTest } from "../dsl/scenario.ts";
 
+/** @spec purchase.opt-in @spec panel.buys */
+scenarioTest("the player keeps the tokens: unless allowed, the plan buys nothing", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
+  hotel.hasTokens(50);
+
+  await optimizer.setsTokenRate(3);
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanBuys([]);
+});
+
+/** @spec panel.buys */
+scenarioTest("forbidding the purchases again takes them out of the plan", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
+  hotel.hasTokens(4);
+
+  await optimizer.setsTokenRate(3);
+  await optimizer.allowsPurchases();
+  await optimizer.proposesPlan();
+  await optimizer.thenPlanBuys(["radiator"]);
+  await optimizer.forbidsPurchases();
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanBuys([]);
+});
+
 /** With 4 tokens, the radiator is all the plan can afford. @spec purchase.in-plan */
 scenarioTest("a guest who likes heat, with no radiator in stock: the plan buys one and installs it", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
@@ -7,6 +35,7 @@ scenarioTest("a guest who likes heat, with no radiator in stock: the plan buys o
   hotel.hasTokens(4);
 
   await optimizer.setsTokenRate(3);
+  await optimizer.allowsPurchases();
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanIs([
@@ -29,6 +58,7 @@ scenarioTest("a wrecked luxury bedroom: the plan buys a repair kit and puts the 
   hotel.hasTokens(5);
 
   await optimizer.setsTokenRate(3);
+  await optimizer.allowsPurchases();
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanBuys(["repairKit"]);
@@ -42,6 +72,7 @@ scenarioTest("with tokens to spare, the plan keeps buying as long as a purchase 
   hotel.hasTokens(10);
 
   await optimizer.setsTokenRate(3);
+  await optimizer.allowsPurchases();
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanBuys(["radiator", "bigPresent"]);
@@ -53,6 +84,7 @@ scenarioTest("with no guest to please, nothing is bought", async ({ hotel, optim
   hotel.hasTokens(50);
 
   await optimizer.setsTokenRate(3);
+  await optimizer.allowsPurchases();
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanBuys([]);
@@ -65,6 +97,7 @@ scenarioTest("when a token is worth more than what the item brings, nothing is b
   hotel.hasTokens(10);
 
   await optimizer.setsTokenRate(12);
+  await optimizer.allowsPurchases();
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanBuys([]);
@@ -77,6 +110,7 @@ scenarioTest("without the tokens for the radiator, it is not bought", async ({ h
   hotel.hasTokens(3);
 
   await optimizer.setsTokenRate(3);
+  await optimizer.allowsPurchases();
   await optimizer.proposesPlan();
 
   await optimizer.thenPlanBuys([]);
@@ -89,6 +123,7 @@ scenarioTest("applying the plan buys the radiator at the Supermarket, then insta
   hotel.hasTokens(4);
 
   await optimizer.setsTokenRate(3);
+  await optimizer.allowsPurchases();
   await optimizer.proposesPlan();
   await optimizer.appliesPlan();
 

@@ -4,9 +4,9 @@ import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { messageOf } from "../../core/application/failure-message.ts";
-import { note, PanelView, warning, type NumberField } from "./panel-view.ts";
+import { note, PanelView, warning, type SettingFields } from "./panel-view.ts";
 import { PlanPresenter, type Directory } from "./plan-presenter.ts";
-import { ADVICE_IN_PROGRESS_LABEL, MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
+import { ADVICE_IN_PROGRESS_LABEL, BUYS_LABEL, MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
 
 declare const SCRIPT_VERSION: string;
 
@@ -20,6 +20,8 @@ export type PanelSettings = {
   searchBudgetSeconds: NumberSetting;
   /** The most guests a plan may move. */
   moveCap: NumberSetting;
+  /** Whether the plan may buy from the Supermarket. */
+  buys: { value(): boolean; save(value: boolean): void };
 };
 
 /** What the panel needs from the rest of the userscript. */
@@ -109,11 +111,15 @@ class PanelController {
 /**
  * @spec panel.token-rate
  * @spec panel.settings
+ * @spec panel.buys
  */
-function settingFields(settings: PanelSettings): NumberField[] {
-  return [
-    { id: "cmo-token-rate", label: TOKEN_RATE_LABEL, unit: "C€", min: 0, step: 0.5, setting: settings.tokenRate },
-    { id: "cmo-search-budget", label: SEARCH_BUDGET_LABEL, unit: "s", min: 0.5, step: 0.5, setting: settings.searchBudgetSeconds },
-    { id: "cmo-move-cap", label: MOVE_CAP_LABEL, unit: "", min: 0, step: 1, setting: settings.moveCap },
-  ];
+function settingFields(settings: PanelSettings): SettingFields {
+  return {
+    numbers: [
+      { id: "cmo-token-rate", label: TOKEN_RATE_LABEL, unit: "C€", min: 0, step: 0.5, setting: settings.tokenRate },
+      { id: "cmo-search-budget", label: SEARCH_BUDGET_LABEL, unit: "s", min: 0.5, step: 0.5, setting: settings.searchBudgetSeconds },
+      { id: "cmo-move-cap", label: MOVE_CAP_LABEL, unit: "", min: 0, step: 1, setting: settings.moveCap },
+    ],
+    switches: [{ id: "cmo-buys", label: BUYS_LABEL, setting: settings.buys }],
+  };
 }

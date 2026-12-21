@@ -40,6 +40,7 @@ export type PlanSearcher = (hotel: Hotel, options: SearchOptions, preview?: (pla
  * placements nor the parcel.
  *
  * @spec search.budget
+ * @spec purchase.opt-in
  */
 export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOptions, now?: () => number, preview?: (plan: FoundPlan) => void): FoundPlan {
   const time = budget.first(SEARCH_SHARE);
@@ -49,13 +50,14 @@ export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOpti
   // result is available when the heuristic returns, including after fallback.
   let incumbentAt: number | undefined;
   const onProofBest = () => { incumbentAt = now?.(); };
-  const placing = canBuyAnything(hotel) ? time.first(PLACEMENT_SHARE_WHEN_BUYING) : time;
+  const buys = options.buys === true && canBuyAnything(hotel);
+  const placing = buys ? time.first(PLACEMENT_SHARE_WHEN_BUYING) : time;
   const { best, optimality } = searchBestPlan(hotel, placing, now ? { ...options, counts, onProofBest } : options);
   const placed = now?.() ?? 0;
   preview?.({ actions: best.actions, optimality, bestParcel: null, parcelSearchFinished: false, purchaseSearchFinished: false });
   const parcel = idealParcel(hotel, best, time, options);
   const parcelDone = now?.() ?? 0;
-  const purchased = withPurchases(hotel, best, time, options, canBuyAnything(hotel) ? PLACEMENT_SHARE_WHEN_BUYING : 1);
+  const purchased = buys ? withPurchases(hotel, best, time, options, PLACEMENT_SHARE_WHEN_BUYING) : { best, triedEveryCandidate: true };
   const bestPlanMs = (incumbentAt ?? placed) - start;
   const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: parcelDone - placed, purchaseMs: now() - parcelDone } : undefined;
   return {

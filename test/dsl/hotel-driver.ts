@@ -132,6 +132,8 @@ export interface HotelDriver {
   setSearchBudget(seconds: number): Promise<void>;
   /** The most guests a plan may move. */
   setMoveCap(moves: number): Promise<void>;
+  /** Whether the plan may buy from the Supermarket. */
+  setBuys(buys: boolean): Promise<void>;
   /** The search settings the panel shows. */
   shownSearchSettings(): Promise<SearchSettingsView>;
   /** Leaves the game and comes back, like the next day. */

@@ -29,6 +29,14 @@ export class OptimizerDsl {
     await this.#driver.setMoveCap(moves);
   }
 
+  async allowsPurchases(): Promise<void> {
+    await this.#driver.setBuys(true);
+  }
+
+  async forbidsPurchases(): Promise<void> {
+    await this.#driver.setBuys(false);
+  }
+
   async thenSearchSettingsShownAre(expected: SearchSettingsView): Promise<void> {
     assert.deepEqual(await this.#driver.shownSearchSettings(), expected, "search settings shown in the panel");
   }

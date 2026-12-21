@@ -70,12 +70,12 @@ export function restoreHotel(snapshot: Snapshot): Hotel {
 
 export function diagnosticReport(plan: ProposedPlan, version: string) {
   const { basis, metrics, execution, workerWaitMs, readMs, totalMs } = plan.diagnostic!;
-  const settings = { budgetMs: plan.settings.budget!.milliseconds, moveCap: plan.settings.moveCap, tokenRate: basis.valuation.moneyPerToken.amount };
+  const settings = { budgetMs: plan.settings.budget!.milliseconds, moveCap: plan.settings.moveCap, tokenRate: basis.valuation.moneyPerToken.amount, buys: plan.settings.buys === true };
   const milliseconds = (value: number) => Math.round(value) + " ms";
   const lines = [
     "Version " + version + (plan.fromCache ? " · dernier calcul en cache" : ""),
     execution === "worker" ? "Web Worker" : "Calcul de secours dans la page · attente " + milliseconds(workerWaitMs),
-    "Budget " + settings.budgetMs / 1000 + " s · " + settings.moveCap + " déplacements · " + settings.tokenRate + " C€/jeton",
+    "Budget " + settings.budgetMs / 1000 + " s · " + settings.moveCap + " déplacements · " + settings.tokenRate + " C€/jeton · achats " + (settings.buys ? "permis" : "coupés"),
     "Lecture " + milliseconds(readMs) + " · plan " + milliseconds(metrics.planMs) + " · colis " + milliseconds(metrics.parcelMs)
       + " · achat " + milliseconds(metrics.purchaseMs),
     "Total avant comparaison serveur " + milliseconds(totalMs),

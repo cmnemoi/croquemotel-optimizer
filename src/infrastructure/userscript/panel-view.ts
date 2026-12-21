@@ -25,6 +25,7 @@ const STYLE = `
 #cmo-panel .cmo-settings label { display: block; }
 #cmo-panel .cmo-settings label + label { margin-top: 4px; }
 #cmo-panel .cmo-settings input { width: 5em; margin: 0 4px; font: inherit; }
+#cmo-panel .cmo-settings input[type="checkbox"] { width: auto; margin: 0 4px 0 0; vertical-align: middle; }
 `;
 
 /** A line of the panel: something to read, or something to worry about. */
@@ -41,6 +42,11 @@ export function warning(content: string): Line {
 /** A number the player types in the panel, with where it is read and saved. */
 export type NumberField = { id: string; label: string; unit: string; min: number; step: number; setting: { value(): number; save(value: number): boolean } };
 
+/** A choice the player ticks in the panel, with where it is read and saved. */
+export type SwitchField = { id: string; label: string; setting: { value(): boolean; save(value: boolean): void } };
+
+export type SettingFields = { numbers: readonly NumberField[]; switches: readonly SwitchField[] };
+
 /** What the player does on the panel. */
 export type PanelEvents = { onOpen(): void; onSettingChanged(): void };
 
@@ -53,10 +59,10 @@ export type PanelEvents = { onOpen(): void; onSettingChanged(): void };
 export class PanelView {
   readonly #page: Document;
   readonly #panel: HTMLElement;
-  readonly #fields: readonly NumberField[];
+  readonly #fields: SettingFields;
   readonly #events: PanelEvents;
 
-  constructor(page: Document, fields: readonly NumberField[], events: PanelEvents) {
+  constructor(page: Document, fields: SettingFields, events: PanelEvents) {
     this.#page = page;
     this.#fields = fields;
     this.#events = events;
@@ -141,11 +147,12 @@ export class PanelView {
   /**
    * @spec panel.token-rate
    * @spec panel.settings
+   * @spec panel.buys
    */
   #settings(): Node {
     const block = this.#page.createElement("div");
     block.className = "cmo-settings";
-    block.append(...this.#fields.map(field => this.#numberField(field)));
+    block.append(...this.#fields.numbers.map(field => this.#numberField(field)), ...this.#fields.switches.map(field => this.#switchField(field)));
     return block;
   }
 
@@ -163,6 +170,20 @@ export class PanelView {
       else input.value = String(field.setting.value());
     });
     label.append(field.label, input, field.unit);
+    return label;
+  }
+
+  #switchField(field: SwitchField): Node {
+    const label = this.#page.createElement("label");
+    const input = this.#page.createElement("input");
+    input.id = field.id;
+    input.type = "checkbox";
+    input.checked = field.setting.value();
+    input.addEventListener("change", () => {
+      field.setting.save(input.checked);
+      this.#events.onSettingChanged();
+    });
+    label.append(input, field.label);
     return label;
   }
 

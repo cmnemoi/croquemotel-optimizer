@@ -56,6 +56,7 @@ export class UnitDriver implements HotelDriver {
   #lastPlan: ProposedPlan | null = null;
   #valuation = ItemValuation.DEFAULT;
   #moveCap = DEFAULT_MOVE_CAP;
+  #buys: boolean | undefined;
   readonly #pendingRefusals = new Map<string, string>();
 
   declareTime(time: { day: number; hour: number }): void {
@@ -180,6 +181,10 @@ export class UnitDriver implements HotelDriver {
     this.#moveCap = moves;
   }
 
+  async setBuys(buys: boolean): Promise<void> {
+    this.#buys = buys;
+  }
+
   async runningWorkers(): Promise<number> {
     throw new Error("Only a browser runs Web Workers");
   }
@@ -197,13 +202,13 @@ export class UnitDriver implements HotelDriver {
   }
 
   async proposePlan(): Promise<PlanView> {
-    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), NEVER_OUT_OF_TIME, undefined, { moveCap: this.#moveCap });
+    this.#lastPlan = await proposePlan(valuedAt(this.#gateway(), this.#valuation), NEVER_OUT_OF_TIME, undefined, { moveCap: this.#moveCap, buys: this.#buys });
     return planView(this.#lastPlan);
   }
 
   async applyLastPlan(): Promise<ApplicationView> {
     if (!this.#lastPlan) throw new Error("No plan to apply");
-    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, NEVER_OUT_OF_TIME, { moveCap: this.#moveCap });
+    const result = await applyPlan(valuedAt(this.#gateway(), this.#valuation), this.#lastPlan, NEVER_OUT_OF_TIME, { moveCap: this.#moveCap, buys: this.#buys });
     if (result.kind === "applied") return result;
     if (result.kind === "outdated") return { kind: "outdated", newPlan: planView(result.newPlan) };
     if (result.refused.kind !== "assign") throw new Error("Only placements can be refused in these scenarios");
