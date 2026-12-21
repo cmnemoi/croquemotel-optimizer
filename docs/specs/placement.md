@@ -121,9 +121,13 @@ ne se confondent donc jamais.
 - `{#snapshot.from-api}` L'adaptateur traduit `/api/hotel` en photo : famille
   et équipement en texte ou en objet, champs absents à leur valeur neutre.
   - I 🔥 : un JSON réel et anonymisé de `/api/hotel` donne la photo attendue.
-- `{#snapshot.staff}` La photo contient les larbins libres (`staffs` de
-  `/api/hotel` sans chambre) et les petites attentions en cours : la chambre
-  et l'heure de fin (`job: "attend"`, `jobEndHours`).
+- `{#snapshot.staff}` La photo contient les larbins libres : ceux du hall
+  (`staffs` de `/api/hotel` sans chambre), puis ceux de l'accueil
+  (`job: "lobby"`), que le plan envoie après ceux du hall. Les retirer de
+  l'accueil ralentit les arrivées suivantes : le plan ne le compte pas, il
+  vaut pour l'instant où le joueur l'applique. La photo contient aussi les
+  petites attentions en cours : la chambre et l'heure de fin
+  (`job: "attend"`, `jobEndHours`).
   - Z : pas de champ `staffs` → aucun larbin.
 - `{#snapshot.repairs}` La photo contient les réparations en cours
   (`job: "housework"`) : la chambre est propre à leur fin, soit

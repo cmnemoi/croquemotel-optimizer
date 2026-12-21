@@ -112,7 +112,7 @@ export class CroquemotelGateway implements HotelGateway {
     const game = (await this.#read("/api/hotel")) as GameHotel;
     const research = (await this.#read("/api/research/bonuses")) as GameResearch;
     const staff = new StaffAtRead(game.staffs ?? []);
-    this.#idleStaffIds = staff.idleIds();
+    this.#idleStaffIds = staff.availableIds();
     const hotel = hotelFrom(game, research, staff);
     this.directory.remember(game);
     return { hotel, figures: serverFiguresIn(game) };
@@ -167,8 +167,17 @@ class StaffAtRead {
     this.#staff = staff;
   }
 
-  idleIds(): number[] {
-    return this.#staff.filter(member => !member.room).map(member => member.id);
+  /**
+   * Who the plan may send: those waiting in the hall first, then those at
+   * the reception. Calling them away slows the next arrivals, which the plan
+   * does not count: it works for now, not for the guests to come.
+   *
+   * @spec snapshot.staff
+   */
+  availableIds(): number[] {
+    const inTheHall = this.#staff.filter(member => !member.room);
+    const atTheReception = this.#staff.filter(member => member.room && member.job === "lobby");
+    return [...inTheHall, ...atTheReception].map(member => member.id);
   }
 
   isIn(roomId: number): boolean {
@@ -201,7 +210,7 @@ function hotelFrom(game: GameHotel, research: GameResearch, staff: StaffAtRead):
     now: clock.now(),
     level: HotelLevel.of(game.level),
     research: researchFrom(research),
-    idleStaff: staff.idleIds().length,
+    idleStaff: staff.availableIds().length,
     bedrooms: game.floors.flatMap(floor => floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staff))),
     waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
     inventory: inventoryFrom(game.items ?? {}),
