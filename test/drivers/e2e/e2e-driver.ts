@@ -14,7 +14,6 @@ import type {
   ParcelView,
   PlannedAction,
   PlanView,
-  PurchaseView,
   SearchSettingsView,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
@@ -39,7 +38,7 @@ const SACRIFICE = /^Sacrifier (.+) à l'Institut du bonheur \(salle (\d+)\) : �
 const ATTENTION = /^Petites attentions pour .+, chambre (\d+) \(\+\d+ C€ en moyenne\)$/;
 const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;
 const EQUIPMENT_NAMED = Object.fromEntries(Object.entries(EQUIPMENT_NAMES).map(([equipment, name]) => [name, equipment])) as Record<string, Equipment>;
-const PURCHASE = /Achat conseillé : (.+) \((\d+) jetons?\) → ([+-]?[\d,]+) C€ sur le séjour/;
+const BUY = /^Acheter (.+) au Supermarché \(\d+ jetons?\) 🛒$/;
 const PARCEL = /Colis idéal : (.+), dégageant (.+), en chambre (\d+) → ([+-]?[\d,]+) C€ sur le séjour(?: en plaçant aussi (.+), avec un autre plan)?/;
 const TASTES: Record<string, Effect> = {
   "le voisinage": "neighborhood",
@@ -99,6 +98,14 @@ export class E2eDriver implements HotelDriver {
 
   declareLab(alias: string, lab: LabDeclaration): void {
     this.#server.declareLab(alias, lab);
+  }
+
+  declareTokens(count: number): void {
+    this.#server.declareTokens(count);
+  }
+
+  tokensLeft(): Promise<number> {
+    return this.#server.tokensLeft();
   }
 
   isInHotel(guestAlias: string): Promise<boolean> {
@@ -301,7 +308,6 @@ export class E2eDriver implements HotelDriver {
       predictedSatisfactions,
       bestParcel: this.#parcelFrom(text),
       parcelsWaiting: Number(/(\d+) colis en attente/.exec(text)?.[1] ?? 0),
-      bestPurchase: purchaseFrom(text),
     };
   }
 
@@ -321,6 +327,12 @@ export class E2eDriver implements HotelDriver {
   }
 
   #plannedAction(step: string, predictedSatisfactions: Map<string, number>): PlannedAction {
+    const buy = BUY.exec(step);
+    if (buy) {
+      const item = (Object.keys(ITEM_NAMES) as Item[]).find(key => ITEM_NAMES[key] === buy[1]);
+      if (!item) throw new Error(`Unknown item bought: ${buy[1]}`);
+      return { kind: "buy", item };
+    }
     const sacrifice = SACRIFICE.exec(step);
     if (sacrifice) return { kind: "sacrifice", guest: sacrifice[1]!, lab: this.#server.labAliasNumbered(Number(sacrifice[2])), cost: Number(sacrifice[3]) };
     const attention = ATTENTION.exec(step);
@@ -387,11 +399,3 @@ function tastesFrom(description: string): { likes: Effect[]; dislikes: Effect[] 
   return { likes: tastesOf("aimant "), dislikes: tastesOf("détestant ") };
 }
 
-/** @spec purchase.best-suggestion @spec purchase.only-what-helps */
-function purchaseFrom(text: string): PurchaseView | null {
-  const purchase = PURCHASE.exec(text);
-  if (!purchase) return null;
-  const item = (Object.keys(ITEM_NAMES) as Item[]).find(key => ITEM_NAMES[key] === purchase[1]);
-  if (!item) throw new Error(`Unknown item in the purchase advice: ${purchase[1]}`);
-  return { item, price: Number(purchase[2]), gain: amountOf(purchase[3]!) };
-}

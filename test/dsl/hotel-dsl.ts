@@ -65,6 +65,14 @@ export class HotelDsl {
     this.#driver.declareStock(item, count);
   }
 
+  hasTokens(count: number): void {
+    this.#driver.declareTokens(count);
+  }
+
+  async thenTokensLeftAre(count: number): Promise<void> {
+    assert.equal(await this.#driver.tokensLeft(), count, "tokens left");
+  }
+
   hasIdleStaff(count = 1): void {
     this.#driver.declareIdleStaff(count);
   }

@@ -1,5 +1,5 @@
 import type { Equipment } from "../../core/domain/equipment.ts";
-import type { Item, UsableItem } from "../../core/domain/item.ts";
+import { supermarketPrice, type Item, type UsableItem } from "../../core/domain/item.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import type { Effect } from "../../core/domain/values/effects.ts";
 import type { Optimality } from "../../core/domain/search.ts";
@@ -182,17 +182,13 @@ export const ADVICE_IN_PROGRESS_LABEL = "Calcul du colis, de l'achat et vérific
 /** Every item by the name the game gives it. */
 export const ITEM_NAMES: Readonly<Record<Item, string>> = { ...EQUIPMENT_NAMES, ...USABLE_ITEM_NAMES };
 
-/** @spec purchase.best-suggestion @spec purchase.same-placements */
-export function purchaseLabel(purchase: { item: Item; price: number; gain: Money }): string {
-  const tokens = purchase.price === 1 ? "1 jeton" : `${purchase.price} jetons`;
-  return `Achat conseillé : ${ITEM_NAMES[purchase.item]} (${tokens}) → ${signed(purchase.gain)} sur le séjour, avec les mêmes placements 🛒`;
+/** @spec purchase.in-plan */
+export function buyLabel(item: Item): string {
+  const price = supermarketPrice(item).count;
+  return `Acheter ${ITEM_NAMES[item]} au Supermarché (${price === 1 ? "1 jeton" : `${price} jetons`}) 🛒`;
 }
 
-/** @spec purchase.only-what-helps */
-export const NO_PURCHASE_LABEL = "Aucun achat au Supermarché ne rapporterait plus que son prix, avec les mêmes placements.";
 
-/** @spec purchase.out-of-time */
-export const PURCHASE_OUT_OF_TIME_LABEL = "Le temps a manqué pour essayer tous les objets du Supermarché.";
 
 /** @spec parcel.out-of-time */
 export const PARCEL_OUT_OF_TIME_LABEL = "Le temps a manqué pour essayer tous les colis.";

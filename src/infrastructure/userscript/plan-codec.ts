@@ -3,7 +3,7 @@ import type { Equipment } from "../../core/domain/equipment.ts";
 import type { UsableItem } from "../../core/domain/item.ts";
 import type { Item } from "../../core/domain/item.ts";
 import type { ParcelSuggestion } from "../../core/domain/parcel-advice.ts";
-import { AssignAction, AttendAction, RepairAction, CollectAction, EquipAction, MoveAction, SacrificeAction, UseAction, type Action } from "../../core/domain/plan.ts";
+import { AssignAction, BuyAction, AttendAction, RepairAction, CollectAction, EquipAction, MoveAction, SacrificeAction, UseAction, type Action } from "../../core/domain/plan.ts";
 import type { Optimality } from "../../core/domain/search.ts";
 import { Money } from "../../core/domain/values/money.ts";
 import { Tokens } from "../../core/domain/values/tokens.ts";
@@ -15,7 +15,8 @@ type ActionData =
   | { kind: "use"; item: UsableItem; bedroom: string }
   | { kind: "attend"; bedroom: string }
   | { kind: "repair"; bedroom: string; points: number }
-  | { kind: "sacrifice"; guest: string; lab: string };
+  | { kind: "sacrifice"; guest: string; lab: string }
+  | { kind: "buy"; item: Item };
 
 /** A found plan as plain data, the only kind a Web Worker can send. */
 export type FoundPlanData = {
@@ -24,7 +25,6 @@ export type FoundPlanData = {
   optimality: Optimality;
   bestParcel: (Omit<ParcelSuggestion, "gain"> & { gain: number }) | null;
   parcelSearchFinished: boolean;
-  bestPurchase: { item: Item; price: number; gain: number } | null;
   purchaseSearchFinished: boolean;
 };
 
@@ -35,7 +35,6 @@ export function encodeFoundPlan(found: FoundPlan): FoundPlanData {
     optimality: found.optimality,
     bestParcel: found.bestParcel && { ...found.bestParcel, gain: found.bestParcel.gain.amount },
     parcelSearchFinished: found.parcelSearchFinished,
-    bestPurchase: found.bestPurchase && { item: found.bestPurchase.item, price: found.bestPurchase.price.count, gain: found.bestPurchase.gain.amount },
     purchaseSearchFinished: found.purchaseSearchFinished,
   };
 }
@@ -47,7 +46,6 @@ export function decodeFoundPlan(plain: FoundPlanData): FoundPlan {
     optimality: plain.optimality,
     bestParcel: plain.bestParcel && { ...plain.bestParcel, gain: Money.of(plain.bestParcel.gain) },
     parcelSearchFinished: plain.parcelSearchFinished,
-    bestPurchase: plain.bestPurchase && { item: plain.bestPurchase.item, price: Tokens.of(plain.bestPurchase.price), gain: Money.of(plain.bestPurchase.gain) },
     purchaseSearchFinished: plain.purchaseSearchFinished,
   };
 }
@@ -69,6 +67,8 @@ function encodeAction(action: Action): ActionData {
       return { kind: "repair", bedroom: action.bedroomId, points: action.points };
     case "sacrifice":
       return { kind: "sacrifice", guest: action.guestId, lab: action.labId };
+    case "buy":
+      return { kind: "buy", item: action.item };
   }
 }
 
@@ -90,5 +90,7 @@ function decodeAction(plain: ActionData): Action {
       return new RepairAction({ bedroom: plain.bedroom, points: plain.points });
     case "sacrifice":
       return new SacrificeAction({ guest: plain.guest, lab: plain.lab });
+    case "buy":
+      return new BuyAction(plain.item);
   }
 }

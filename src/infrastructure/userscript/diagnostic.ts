@@ -33,7 +33,7 @@ export function snapshotForReplay(hotel: Hotel) {
   });
   const copies = hotel.inventory.copies;
   return {
-    now: hotel.now.hours, level: hotel.level.level, idleStaff: hotel.idleStaff,
+    now: hotel.now.hours, level: hotel.level.level, idleStaff: hotel.idleStaff, tokens: hotel.tokens,
     research: { ...hotel.research }, tokenRate: hotel.valuation.moneyPerToken.amount,
     copies, otherItems: hotel.inventory.itemsInPocket - Object.values(copies).reduce((sum, count) => sum + count, 0),
     waitingGuests: hotel.waitingGuests.map(guest),
@@ -57,6 +57,8 @@ export function restoreHotel(snapshot: Snapshot): Hotel {
   });
   return new Hotel({
     now: GameHour.of(snapshot.now), level: HotelLevel.of(snapshot.level), idleStaff: snapshot.idleStaff,
+    // Diagnostics older than the purchases carry no tokens: nothing is bought from them.
+    tokens: (snapshot as { tokens?: number }).tokens ?? 0,
     research: new ResearchBonuses(snapshot.research), valuation: ItemValuation.atRate(Money.of(snapshot.tokenRate)),
     inventory: Inventory.of(snapshot.copies, snapshot.otherItems), waitingGuests: snapshot.waitingGuests.map(guest),
     bedrooms: snapshot.bedrooms.map(room => new Bedroom({

@@ -21,6 +21,8 @@ export type HotelState = {
   valuation?: ItemValuation;
   /** Staff members waiting in the hall, free to be sent anywhere. */
   idleStaff?: number;
+  /** The tokens in the till, to buy at the Supermarket. */
+  tokens?: number;
   /** The Instituts du bonheur. */
   labs?: readonly Lab[];
 };
@@ -35,6 +37,7 @@ export class Hotel {
   readonly inventory: Inventory;
   readonly valuation: ItemValuation;
   readonly idleStaff: number;
+  readonly tokens: number;
   readonly labs: readonly Lab[];
   /** Built on first use, and shared with the hotels derived from this one that keep every bedroom in its place. */
   #layout: Layout | null = null;
@@ -49,6 +52,7 @@ export class Hotel {
     this.inventory = state.inventory;
     this.valuation = state.valuation ?? ItemValuation.DEFAULT;
     this.idleStaff = Integer.from(0).require(state.idleStaff ?? 0, "A count of idle staff");
+    this.tokens = Integer.from(0).require(state.tokens ?? 0, "A count of tokens");
     this.labs = state.labs ?? [];
   }
 
@@ -143,6 +147,10 @@ export class Hotel {
 
   withInventory(inventory: Inventory): Hotel {
     return this.#with({ inventory });
+  }
+
+  withTokens(tokens: number): Hotel {
+    return this.#with({ tokens });
   }
 
   withIdleStaff(idleStaff: number): Hotel {

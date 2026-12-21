@@ -16,9 +16,7 @@ import {
   parcelCeilingLabel,
   parcelLabel,
   parcelsWaitingLabel,
-  purchaseLabel,
-  NO_PURCHASE_LABEL,
-  PURCHASE_OUT_OF_TIME_LABEL,
+  buyLabel,
   placementLabel,
   repairLabel,
   sacrificeLabel,
@@ -45,7 +43,6 @@ export type PlanDisplay = {
   applyLabel: string | null;
   parcelAdvice: string;
   /** Empty while the advice is being worked out. */
-  purchaseAdvice: string;
 };
 
 /** Turns a plan into what the player reads. */
@@ -68,12 +65,12 @@ export class PlanPresenter {
       steps: plan.actions.map(action => this.describe(action, plan)),
       applyLabel: sentNow === 0 ? null : applyLabel(sentNow),
       parcelAdvice: this.#parcelAdvice(plan),
-      purchaseAdvice: purchaseAdvice(plan),
     };
   }
 
   describe(action: Action, plan: ProposedPlan): string {
     const guestName = (guestId: string) => this.#directory.guestName(guestId);
+    if (action.kind === "buy") return buyLabel(action.item);
     if (action.kind === "sacrifice") {
       return sacrificeLabel({
         guestName: guestName(action.guestId),
@@ -137,13 +134,6 @@ export class PlanPresenter {
     const advice = plan.parcelSearchFinished ? (suggestion ?? NO_PARCEL_LABEL) : [suggestion, PARCEL_OUT_OF_TIME_LABEL].filter(Boolean).join(" ");
     return plan.parcelsWaiting > 0 ? `${advice} ${parcelsWaitingLabel(plan.parcelsWaiting)}` : advice;
   }
-}
-
-/** @spec purchase.best-suggestion @spec purchase.only-what-helps @spec purchase.out-of-time */
-function purchaseAdvice(plan: ProposedPlan): string {
-  const suggestion = plan.bestPurchase ? purchaseLabel({ ...plan.bestPurchase, price: plan.bestPurchase.price.count }) : null;
-  if (plan.purchaseSearchFinished) return suggestion ?? NO_PURCHASE_LABEL;
-  return [suggestion, PURCHASE_OUT_OF_TIME_LABEL].filter(Boolean).join(" ");
 }
 
 /** @spec panel.departure-costs */
