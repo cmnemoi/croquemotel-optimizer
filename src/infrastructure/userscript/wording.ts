@@ -90,13 +90,13 @@ export function repairLabel(repair: { roomNumber: number; points: number; cost: 
 }
 
 /**
- * A placement that waits for the end of a repair, and when to ask again:
- * the minute is rounded up, so that the repair is over by then.
+ * A placement that waits for the end of a repair, and when it goes: the
+ * minute is rounded up, so that the repair is over by then.
  *
  * @spec panel.repair-label
  */
 export function deferredPlacementLabel(placement: { guestName: string; roomNumber: number; satisfaction: number; repairEndHour: number }): string {
-  return `${placementLabel(placement)} après la réparation, vers ${clockAtOrAfter(placement.repairEndHour)} : relance alors`;
+  return `${placementLabel(placement)} après la réparation, vers ${clockAtOrAfter(placement.repairEndHour)}, panneau ouvert`;
 }
 
 const HOURS_PER_DAY = 24;
@@ -214,4 +214,13 @@ function signed(money: Money): string {
 /** The French way: a comma before the decimal. */
 function withOneDecimal(number: number): string {
   return number.toFixed(1).replace(".", ",");
+}
+
+/** @spec panel.after-repair */
+export const WAITING_FOR_REPAIRS_LABEL = "Plan appliqué. En attente de la fin des réparations pour :";
+/** @spec panel.after-repair */
+export const PLACED_AFTER_REPAIR_LABEL = "Placé après la réparation :";
+/** @spec panel.after-repair */
+export function abandonedPlacementLabel(placement: string, reason: string | null): string {
+  return reason === null ? `Abandonné, le client n'attend plus : ${placement}` : `Abandonné, refusé par le jeu : ${placement} — « ${reason} »`;
 }

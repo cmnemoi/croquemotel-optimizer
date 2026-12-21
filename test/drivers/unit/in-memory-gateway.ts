@@ -27,6 +27,18 @@ export class InMemoryHotelGateway implements HotelGateway {
     this.#refusals.set(guestId, reason);
   }
 
+  /** Every staff member repairing a bedroom is done and back in the hall. */
+  finishRepairs(): void {
+    const repairing = this.#hotel.bedrooms.filter(bedroom => bedroom.isUnderRepair());
+    for (const bedroom of repairing) this.#replaceBedroom(bedroom.withoutRepair());
+    this.#hotel = this.#hotel.withIdleStaff(this.#hotel.idleStaff + repairing.length);
+  }
+
+  /** The guest leaves the queue. */
+  sendAway(guestId: string): void {
+    this.#hotel = this.#hotel.withoutWaitingGuest(this.#hotel.waitingGuest(guestId));
+  }
+
   welcome(guest: Guest): void {
     this.#hotel = this.#hotel.withWaitingGuest(guest);
   }

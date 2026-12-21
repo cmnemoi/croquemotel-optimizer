@@ -172,6 +172,11 @@ export class Bedroom {
     return new Bedroom({ ...this, damage: Damage.of(Damage.NONE), hasStaff: true, repairEnd: end });
   }
 
+  /** The staff member is done repairing it. */
+  withoutRepair(): Bedroom {
+    return new Bedroom({ ...this, hasStaff: false, repairEnd: null });
+  }
+
   withEquipment(equipment: Equipment): Bedroom {
     return new Bedroom({ ...this, equipment: [...this.equipment, equipment] });
   }

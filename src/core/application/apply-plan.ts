@@ -1,12 +1,13 @@
 import type { Hotel } from "../domain/hotel.ts";
-import { deferredPlacementsOf, type Action } from "../domain/plan.ts";
+import { AssignAction, deferredPlacementsOf, type Action } from "../domain/plan.ts";
 import { messageOf } from "./failure-message.ts";
 import type { HotelGateway } from "./hotel-gateway.ts";
 import { proposePlan, type PlanSettings, type ProposedPlan } from "./propose-plan.ts";
 import type { PlanSearcher } from "./search-plan.ts";
 
 export type ApplyResult =
-  | { kind: "applied" }
+  /** The placements left for the end of their repair (`apply.after-repair`). */
+  | { kind: "applied"; deferred: readonly AssignAction[] }
   | { kind: "outdated"; newPlan: ProposedPlan }
   | { kind: "refused"; done: readonly Action[]; refused: Action; reason: string };
 
@@ -36,7 +37,7 @@ export async function applyPlan(
     }
     done.push(action);
   }
-  return { kind: "applied" };
+  return { kind: "applied", deferred: [...deferred].filter(action => action instanceof AssignAction) };
 }
 
 /**

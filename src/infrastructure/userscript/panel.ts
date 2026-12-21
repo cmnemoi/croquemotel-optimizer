@@ -2,11 +2,13 @@ import { diagnosticReport } from "./diagnostic.ts";
 import type { ApplyResult } from "../../core/application/apply-plan.ts";
 import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
+import type { PlacementsAfterRepairs } from "../../core/application/place-after-repairs.ts";
+import type { AssignAction } from "../../core/domain/plan.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { messageOf } from "../../core/application/failure-message.ts";
 import { note, PanelView, warning, type NumberField } from "./panel-view.ts";
 import { PlanPresenter, type Directory } from "./plan-presenter.ts";
-import { ADVICE_IN_PROGRESS_LABEL, MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
+import { abandonedPlacementLabel, ADVICE_IN_PROGRESS_LABEL, MOVE_CAP_LABEL, PLACED_AFTER_REPAIR_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL, WAITING_FOR_REPAIRS_LABEL } from "./wording.ts";
 
 declare const SCRIPT_VERSION: string;
 
@@ -26,6 +28,8 @@ export type PanelSettings = {
 export type PanelServices = {
   proposePlan(previousPlan?: ProposedPlan, preview?: (plan: ProposedPlan) => void): Promise<ProposedPlan>;
   applyPlan(plan: ProposedPlan): Promise<ApplyResult>;
+  /** Places these guests once their repair is over, as long as `stillWanted` says so. */
+  placeAfterRepairs(placements: readonly AssignAction[], stillWanted: () => boolean): Promise<PlacementsAfterRepairs>;
   compareWithServer(): Promise<Gap[]>;
   directory: Directory;
   refreshGame(): Promise<void>;
@@ -39,6 +43,7 @@ export type PanelServices = {
  * @spec apply.single-run
  * @spec apply.refresh
  * @spec oracle.show-gaps
+ * @spec panel.after-repair
  */
 export function mountPanel(page: Document, services: PanelServices): void {
   new PanelController(page, services);
@@ -86,6 +91,27 @@ class PanelController {
     if (plan.diagnostic) this.#view.showDiagnostic(diagnosticReport(plan, SCRIPT_VERSION));
   }
 
+  /** Waits for the repairs, until a new plan or application. */
+  async #placeAfterRepairs(deferred: readonly AssignAction[], plan: ProposedPlan): Promise<void> {
+    if (deferred.length === 0) return this.#view.showLines(note("Plan appliqué."));
+    const describe = (action: AssignAction) => this.#presenter.describe(action, plan);
+    this.#view.showLines(note(WAITING_FOR_REPAIRS_LABEL), ...deferred.map(action => note(describe(action))));
+    const revision = ++this.#revision;
+    let report: PlacementsAfterRepairs;
+    try {
+      report = await this.#services.placeAfterRepairs(deferred, () => revision === this.#revision);
+    } catch (failure) {
+      if (revision === this.#revision) this.#view.showLines(warning(`Échec du placement après réparation : ${messageOf(failure)}`));
+      return;
+    }
+    if (revision !== this.#revision) return;
+    await this.#services.refreshGame();
+    this.#view.showLines(
+      ...report.placed.map(action => note(`${PLACED_AFTER_REPAIR_LABEL} ${describe(action)}`)),
+      ...report.abandoned.map(({ action, reason }) => warning(abandonedPlacementLabel(describe(action), reason))),
+    );
+  }
+
   async #applyAndReport(plan: ProposedPlan): Promise<void> {
     let report: ApplyResult;
     try {
@@ -98,7 +124,7 @@ class PanelController {
       return this.#view.warnAbove("L'hôtel a changé depuis le calcul : voici le nouveau plan. Rien n'a été envoyé.");
     }
     await this.#services.refreshGame();
-    if (report.kind === "applied") return this.#view.showLines(note("Plan appliqué."));
+    if (report.kind === "applied") return this.#placeAfterRepairs(report.deferred, plan);
     this.#view.showLines(
       warning(`Le jeu a refusé : ${this.#presenter.describe(report.refused, plan)} — « ${report.reason} »`),
       note(`${report.done.length} action(s) faite(s) avant le refus. Rien d'autre n'a été envoyé.`),

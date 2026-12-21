@@ -33,7 +33,7 @@ const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10
 const MOVE = /^Déménager (.+) de la chambre \d+ en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const USE = /^(Offrir|Utiliser) (.+) en chambre \d+(?: \((.+) : satisfaction (\d+)\/10\))?$/;
 const REPAIR = /^Réparer la chambre (\d+) \(\d+ points?, \d+ C€\)$/;
-const AFTER_REPAIR = /^(.+) après la réparation, vers \d+ h \d{2} : relance alors$/;
+const AFTER_REPAIR = /^(.+) après la réparation, vers \d+ h \d{2}, panneau ouvert$/;
 const SACRIFICE = /^Sacrifier (.+) à l'Institut du bonheur \(salle (\d+)\) : −(\d+) C€(?: en moyenne)? pour les autres clients$/;
 const ATTENTION = /^Petites attentions pour .+, chambre (\d+) \(\+\d+ C€ en moyenne\)$/;
 const USABLE_NAMED = Object.fromEntries(Object.entries(USABLE_ITEM_NAMES).map(([item, name]) => [name, item])) as Record<string, UsableItem>;

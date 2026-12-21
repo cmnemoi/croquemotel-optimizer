@@ -700,6 +700,20 @@ client que la nuit ne place pas est perdu de toute façon.
   vers la chambre vide, comme une attention.
 - `{#apply.deferred}` Les placements différés (`repair.deferred-placement`)
   ne partent pas ; le bouton ne compte que les actions envoyées.
+- `{#panel.after-repair}` Pendant l'attente, le panneau l'annonce :
+  « Plan appliqué. En attente de la fin des réparations pour : … ». Puis il
+  dit ce qui est parti (« Placé après la réparation : … ») et ce qui a été
+  abandonné, avec la raison du jeu le cas échéant.
+- `{#apply.after-repair}` Après l'application, les placements différés
+  attendent la fin de leur réparation : tant que le panneau reste ouvert,
+  l'optimiseur relit l'hôtel à intervalle régulier et place le client dès
+  que sa chambre n'est plus en réparation. Un client qui n'attend plus est
+  oublié. Un placement refusé est retenté aux relectures suivantes, au plus
+  trois fois, puis abandonné avec la raison du jeu. Un nouveau calcul ou une
+  nouvelle application arrête l'attente.
+  - 🔥 : réparation de A puis placement d'Alice → la réparation part ; à la
+    première relecture A est encore en réparation, rien ne part ; à la
+    suivante elle est finie, Alice y est placée.
 - `{#apply.buy}` Un achat part par `POST /api/shop/buy` avec le numéro de
   l'article au Supermarché (`id`).
 - `{#apply.lab}` Un sacrifice part par `POST /api/guest/assignLab`
@@ -749,8 +763,9 @@ client que la nuit ne place pas est perdu de toute façon.
   (+4 C€ en moyenne) ».
 - `{#panel.repair-label}` Une réparation nomme la chambre, ses points et
   son prix : « Réparer la chambre 101 (3 points, 18 C€) ». Un placement
-  différé dit quand le faire : « Placer Alice en chambre 101 (satisfaction
-  8/10) après la réparation, vers 12 h 08 : relance alors ».
+  différé dit quand il partira, tout seul tant que le panneau reste ouvert
+  (`apply.after-repair`) : « Placer Alice en chambre 101 (satisfaction
+  8/10) après la réparation, vers 12 h 08, panneau ouvert ».
 - `{#panel.move-label}` Un déménagement nomme le client, la chambre qu'il
   quitte et celle où il va : « Déménager Alice de la chambre 101 en chambre
   203 (satisfaction 6/10) ».
@@ -907,8 +922,8 @@ contre chaque mutant, et le budget CPU ne tiendrait pas sous instrumentation.
 - `{#repair.deferred-placement}` Le client d'une chambre en réparation, par
   ce plan ou déjà en cours, y est placé à la fin de la réparation. Le plan
   compte ce placement, mais ne l'envoie pas : le serveur refuse un client
-  sur un larbin au travail. Le plan suivant, relancé après la fin, le
-  place. Dans une chambre en réparation, le plan ne fait rien d'autre
+  sur un larbin au travail. L'optimiseur l'envoie à la fin de la
+  réparation (`apply.after-repair`). Dans une chambre en réparation, le plan ne fait rien d'autre
   qu'y poser des équipements : le serveur les accepte pendant le travail du
   larbin, et ils partent tout de suite.
   - S : réparation en cours dans une chambre → le meilleur client de la file

@@ -1,4 +1,5 @@
 import { applyPlan } from "../../core/application/apply-plan.ts";
+import { placeAfterRepairs } from "../../core/application/place-after-repairs.ts";
 import { compareWithServer } from "../../core/application/compare-with-server.ts";
 import type { HotelGateway } from "../../core/application/hotel-gateway.ts";
 import { proposePlan, type PlanSettings } from "../../core/application/propose-plan.ts";
@@ -52,6 +53,14 @@ function showOnlyOnGamePage(): void {
   setInterval(followRoute, ROUTE_CHECK_MILLISECONDS);
 }
 
+/** How often the hotel is read again while placements wait for their repair. */
+const REPAIR_CHECK_MILLISECONDS = 15_000;
+
+/** Waits, then says whether the waiting is still wanted. */
+function pauseFor(milliseconds: number, stillWanted: () => boolean): Promise<boolean> {
+  return new Promise(resolve => setTimeout(() => resolve(stillWanted()), milliseconds));
+}
+
 const recorder = new RecordingHttp(browserHttp);
 const game = new CroquemotelGateway(recorder.http);
 const valued = (): HotelGateway => valuedAt(game, settings.valuation());
@@ -65,6 +74,7 @@ const searcher: PlanSearcher = workerSearcher({
 mountPanel(document, {
   proposePlan: (previousPlan, preview) => proposePlan(valued(), searcher, previousPlan, planSettings(), () => performance.now(), preview),
   applyPlan: plan => applyPlan(valued(), plan, searcher, planSettings(), () => performance.now()),
+  placeAfterRepairs: (placements, stillWanted) => placeAfterRepairs(game, placements, () => pauseFor(REPAIR_CHECK_MILLISECONDS, stillWanted)),
   compareWithServer: () => compareWithServer(game),
   directory: game.directory,
   refreshGame,

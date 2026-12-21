@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import {
+  abandonedPlacementLabel,
   applyLabel,
   attendLabel,
   deferredPlacementLabel,
@@ -179,11 +180,11 @@ test("a repair names the bedroom, its points and its price", () => {
 test("a placement after a repair says when to ask again, the minute rounded up", () => {
   assert.equal(
     deferredPlacementLabel({ guestName: "Alice", roomNumber: 101, satisfaction: 8, repairEndHour: 5000 * 24 + 12 + 7.5 / 60 }),
-    "Placer Alice en chambre 101 (satisfaction 8/10) après la réparation, vers 12 h 08 : relance alors",
+    "Placer Alice en chambre 101 (satisfaction 8/10) après la réparation, vers 12 h 08, panneau ouvert",
   );
   assert.equal(
     deferredPlacementLabel({ guestName: "Bob", roomNumber: 101, satisfaction: 8, repairEndHour: 5000 * 24 + 23 + 59.5 / 60 }),
-    "Placer Bob en chambre 101 (satisfaction 8/10) après la réparation, vers 0 h 00 : relance alors",
+    "Placer Bob en chambre 101 (satisfaction 8/10) après la réparation, vers 0 h 00, panneau ouvert",
   );
 });
 
@@ -203,4 +204,12 @@ test("a sacrifice names the guest, the Institute and what the other guests' trou
     sacrificeLabel({ guestName: "Bob", roomNumber: 102, cost: 2.04, someSpared: true }),
     "Sacrifier Bob à l'Institut du bonheur (salle 102) : −2 C€ en moyenne pour les autres clients",
   );
+});
+
+/** @spec panel.after-repair */
+test("an abandoned placement says why: the guest left, or the game's reason", () => {
+  const placement = "Placer Alice en chambre 101 (satisfaction 8/10)";
+
+  assert.equal(abandonedPlacementLabel(placement, null), "Abandonné, le client n'attend plus : Placer Alice en chambre 101 (satisfaction 8/10)");
+  assert.equal(abandonedPlacementLabel(placement, "RoomNotVacant"), "Abandonné, refusé par le jeu : Placer Alice en chambre 101 (satisfaction 8/10) — « RoomNotVacant »");
 });
