@@ -38,6 +38,8 @@ export type GameRoom = {
 export type GameHotel = {
   level: number;
   gameTime: { totalHours: number; serverTime: number; hourMs: number };
+  /** The tokens in the till. @spec snapshot.tokens */
+  tokens?: number;
   staffs?: Array<{ id: number; job?: string | null; jobEndHours?: number | null; room?: { id: number } | null }>;
   waitingList?: GameGuest[];
   /** Copies in stock, by item name; only the owner sees it. */

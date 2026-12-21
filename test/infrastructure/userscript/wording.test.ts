@@ -13,7 +13,7 @@ import {
   PARCEL_OUT_OF_TIME_LABEL,
   parcelCeilingLabel,
   parcelLabel,
-  purchaseLabel,
+  buyLabel,
   parcelsWaitingLabel,
   placementLabel,
   moveLabel,
@@ -187,16 +187,10 @@ test("a placement after a repair says when to ask again, the minute rounded up",
   );
 });
 
-/** @spec purchase.best-suggestion @spec purchase.same-placements */
-test("the advised purchase names the item as the game does, its price and what it adds with the same placements", () => {
-  assert.equal(
-    purchaseLabel({ item: "humidifier", price: 4, gain: Money.of(44) }),
-    "Achat conseillé : Climatiseur déréglé (4 jetons) → +44 C€ sur le séjour, avec les mêmes placements 🛒",
-  );
-  assert.equal(
-    purchaseLabel({ item: "repairKit", price: 1, gain: Money.of(7.5) }),
-    "Achat conseillé : Vitaclou (1 jeton) → +7,5 C€ sur le séjour, avec les mêmes placements 🛒",
-  );
+/** @spec purchase.in-plan */
+test("a purchase names the item as the game does and its price at the Supermarket", () => {
+  assert.equal(buyLabel("humidifier"), "Acheter Climatiseur déréglé au Supermarché (4 jetons) 🛒");
+  assert.equal(buyLabel("repairKit"), "Acheter Vitaclou au Supermarché (5 jetons) 🛒");
 });
 
 /** @spec lab.witnesses */

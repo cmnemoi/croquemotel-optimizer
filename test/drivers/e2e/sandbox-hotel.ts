@@ -42,6 +42,7 @@ export class SandboxHotel {
   readonly #stock: Record<string, number> = {};
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
   #idleStaff = 0;
+  #tokens = 0;
   #nextId = 1000;
   #written = false;
   readonly #sandbox: Sandbox;
@@ -76,6 +77,14 @@ export class SandboxHotel {
 
   declareLab(alias: string, lab: LabDeclaration): void {
     this.#declared.labs.set(alias, { ...lab, id: this.#nextId++ });
+  }
+
+  declareTokens(count: number): void {
+    this.#tokens = count;
+  }
+
+  async tokensLeft(): Promise<number> {
+    return (await this.#gameHotel()).tokens ?? 0;
   }
 
   declareIdleStaff(count: number): void {
@@ -215,8 +224,8 @@ export class SandboxHotel {
     await client.query(
       `UPDATE hotel SET level = $2, items = $8, "pendingCampaigns" = '[]', "gameLog" = '[]',
         "lastWakeUpDay" = $3, "lastMidnightDay" = $3, "lastTaxDay" = $7, "nextEventHours" = $4,
-        "lastClientAt" = $5, "lastSeenAt" = $5, "nextSpawnAt" = $6 WHERE id = $1`,
-      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS), thisWeeksMonday, JSON.stringify(this.#stock)],
+        "lastClientAt" = $5, "lastSeenAt" = $5, "nextSpawnAt" = $6, tokens = $9 WHERE id = $1`,
+      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS), thisWeeksMonday, JSON.stringify(this.#stock), this.#tokens],
     );
   }
 

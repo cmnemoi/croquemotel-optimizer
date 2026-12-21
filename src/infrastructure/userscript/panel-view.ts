@@ -102,7 +102,6 @@ export class PanelView {
     ];
     const advice = [
       this.#text(display.parcelAdvice, "cmo-status"),
-      ...(display.purchaseAdvice ? [this.#text(display.purchaseAdvice, "cmo-status")] : []),
     ];
     if (display.steps.length === 0) return this.#show(...summary, this.#text("Rien à faire : l'hôtel est déjà au mieux."), ...advice);
     const steps = this.#list("ol", display.steps);

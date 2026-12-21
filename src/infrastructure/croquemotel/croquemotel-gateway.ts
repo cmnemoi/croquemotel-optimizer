@@ -83,6 +83,17 @@ export const GAME_ITEM_NAMES = {
   ...Object.fromEntries(Object.entries(USABLE).map(([gameName, item]) => [item, gameName])),
 } as Record<Item, string>;
 
+/**
+ * Each item's article number at the Supermarket, `supermarket.service.ts` of
+ * the remake: what `/api/shop/buy` expects.
+ *
+ * @spec apply.buy
+ */
+export const SHOP_ARTICLES: Readonly<Partial<Record<Item, number>>> = {
+  radiator: 3, humidifier: 4, mummy: 5, buffet: 6, hifi: 7, friend: 8,
+  cupboard: 17, repairKit: 18, present: 19, bigPresent: 20, diamondBed: 21, isolation: 22, mattress: 23, fireworks: 24,
+};
+
 /** Reads and changes the hotel through the game's own HTTP API, with the player's session. */
 export class CroquemotelGateway implements HotelGateway {
   readonly #http: Http;
@@ -118,8 +129,9 @@ export class CroquemotelGateway implements HotelGateway {
     return { hotel, figures: serverFiguresIn(game) };
   }
 
-  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair @spec apply.lab */
+  /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair @spec apply.lab @spec apply.buy */
   async execute(action: Action): Promise<void> {
+    if (action.kind === "buy") return this.#send("POST", "/api/shop/buy", { id: SHOP_ARTICLES[action.item] });
     if (action.kind === "sacrifice") return this.#send("POST", "/api/guest/assignLab", { guestId: Number(action.guestId), roomId: Number(action.labId) });
     const roomId = Number(action.bedroomId);
     switch (action.kind) {
@@ -211,6 +223,7 @@ function hotelFrom(game: GameHotel, research: GameResearch, staff: StaffAtRead):
     level: HotelLevel.of(game.level),
     research: researchFrom(research),
     idleStaff: staff.availableIds().length,
+    tokens: game.tokens ?? 0,
     bedrooms: game.floors.flatMap(floor => floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staff))),
     waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
     inventory: inventoryFrom(game.items ?? {}),

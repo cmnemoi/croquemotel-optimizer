@@ -1,64 +1,97 @@
 import { scenarioTest } from "../dsl/scenario.ts";
 
-/** @spec purchase.best-suggestion */
-scenarioTest("a guest who likes heat, with no radiator in stock: a radiator is advised", async ({ hotel, optimizer }) => {
+/** With 4 tokens, the radiator is all the plan can afford. @spec purchase.in-plan */
+scenarioTest("a guest who likes heat, with no radiator in stock: the plan buys one and installs it", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("A", { floor: 1, position: 0 });
   hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
+  hotel.hasTokens(4);
 
   await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
-  await optimizer.thenBestPurchaseIs({ item: "radiator", price: 4, gain: 18 });
+  await optimizer.thenPlanIs([
+    { kind: "buy", item: "radiator" },
+    { kind: "assign", guest: "Alice", room: "A" },
+    { kind: "equip", equipment: "radiator", room: "A" },
+  ]);
 });
-
-/** @spec purchase.only-what-helps */
-scenarioTest("with a radiator already in stock, the plan uses it and advises what else she likes", async ({ hotel, optimizer }) => {
-  hotel.hasBedroom("A", { floor: 1, position: 0 });
-  hotel.hasWaitingGuest("Alice", { likes: ["heat", "humidity"] });
-  hotel.hasInStock("radiator");
-
-  await optimizer.setsTokenRate(3);
-  await optimizer.proposesPlan();
-
-  await optimizer.thenBestPurchaseIs({ item: "humidifier", price: 4, gain: 30 });
-});
-
-/** @spec purchase.only-what-helps */
-scenarioTest("with no guest to please, no purchase is advised", async ({ hotel, optimizer }) => {
-  hotel.hasBedroom("A", { floor: 1, position: 0 });
-
-  await optimizer.proposesPlan();
-
-  await optimizer.thenNoPurchaseIsSuggested();
-});
-
 
 /**
- * With the kit in stock, the plan would put Alice in the repaired bedroom;
- * the advice keeps her where the proposed plan puts her.
+ * The quick estimate keeps Alice in the plain bedroom, where a kit does
+ * nothing: only the plan rebuilt around the kit puts her in the repaired one.
  *
- * @spec purchase.same-placements
+ * @spec purchase.in-plan @spec purchase.candidates
  */
-scenarioTest("the advice keeps the placements of the proposed plan, even for a repair kit", async ({ hotel, optimizer }) => {
+scenarioTest("a wrecked luxury bedroom: the plan buys a repair kit and puts the guest there", async ({ hotel, optimizer }) => {
   hotel.hasBedroom("Damaged", { floor: 1, position: 0, level: 3, damages: 5 });
   hotel.hasBedroom("Plain", { floor: 2, position: 0 });
   hotel.hasWaitingGuest("Alice");
+  hotel.hasTokens(5);
 
   await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlanPlaces("Alice", "Plain");
-  await optimizer.thenBestPurchaseIs({ item: "repairKit", price: 5, gain: 45 });
+  await optimizer.thenPlanBuys(["repairKit"]);
+  await optimizer.thenPlanPlaces("Alice", "Damaged");
 });
 
-/** @spec purchase.same-placements */
-scenarioTest("with the same kit already in stock, the plan moves Alice into the repaired bedroom", async ({ hotel, optimizer }) => {
-  hotel.hasBedroom("Damaged", { floor: 1, position: 0, level: 3, damages: 5 });
-  hotel.hasBedroom("Plain", { floor: 2, position: 0 });
-  hotel.hasWaitingGuest("Alice");
-  hotel.hasInStock("repairKit");
+/** @spec purchase.in-plan */
+scenarioTest("with tokens to spare, the plan keeps buying as long as a purchase pays: a radiator, then a big present", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
+  hotel.hasTokens(10);
 
+  await optimizer.setsTokenRate(3);
   await optimizer.proposesPlan();
 
-  await optimizer.thenPlanPlaces("Alice", "Damaged");
+  await optimizer.thenPlanBuys(["radiator", "bigPresent"]);
+});
+
+/** @spec purchase.only-what-helps */
+scenarioTest("with no guest to please, nothing is bought", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasTokens(50);
+
+  await optimizer.setsTokenRate(3);
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanBuys([]);
+});
+
+/** @spec purchase.only-what-helps */
+scenarioTest("when a token is worth more than what the item brings, nothing is bought", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
+  hotel.hasTokens(10);
+
+  await optimizer.setsTokenRate(12);
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanBuys([]);
+});
+
+/** @spec purchase.tokens */
+scenarioTest("without the tokens for the radiator, it is not bought", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
+  hotel.hasTokens(3);
+
+  await optimizer.setsTokenRate(3);
+  await optimizer.proposesPlan();
+
+  await optimizer.thenPlanBuys([]);
+});
+
+/** @spec purchase.in-plan @spec apply.buy */
+scenarioTest("applying the plan buys the radiator at the Supermarket, then installs it", async ({ hotel, optimizer }) => {
+  hotel.hasBedroom("A", { floor: 1, position: 0 });
+  hotel.hasWaitingGuest("Alice", { likes: ["heat"] });
+  hotel.hasTokens(4);
+
+  await optimizer.setsTokenRate(3);
+  await optimizer.proposesPlan();
+  await optimizer.appliesPlan();
+
+  await optimizer.thenApplicationSucceeded();
+  await hotel.thenTokensLeftAre(0);
 });

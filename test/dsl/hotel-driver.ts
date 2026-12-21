@@ -51,6 +51,7 @@ export type PlannedAction =
   | { kind: "use"; item: UsableItem; room: string }
   | { kind: "attend"; room: string }
   | { kind: "repair"; room: string }
+  | { kind: "buy"; item: Item }
   /** `cost`: what the other guests' trouble costs the stay, rounded to the C€. */
   | { kind: "sacrifice"; guest: string; lab: string; cost: number };
 
@@ -64,9 +65,6 @@ export type ParcelView = {
   unlocks: string[];
   gain: number;
 };
-
-/** A purchase the panel advises, and what it adds to the stay. */
-export type PurchaseView = { item: Item; price: number; gain: number };
 
 export type GapView = { guest: string; figure: "satisfaction" | "gain"; server: number; computed: number };
 
@@ -88,7 +86,6 @@ export type PlanView = {
   bestParcel: ParcelView | null;
   /** Parcels still waiting in the queue once the plan is applied. */
   parcelsWaiting: number;
-  bestPurchase: PurchaseView | null;
 };
 
 export type ApplicationView =
@@ -105,6 +102,9 @@ export interface HotelDriver {
   declareLab(alias: string, lab: LabDeclaration): void;
   declareStock(item: Item, count: number): void;
   declareIdleStaff(count: number): void;
+  declareTokens(count: number): void;
+  /** The tokens left in the game, after an application. */
+  tokensLeft(): Promise<number>;
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void;
   declareWaitingGuest(alias: string, guest: WaitingGuestDeclaration): void;
   satisfactionOf(guestAlias: string): Promise<number>;

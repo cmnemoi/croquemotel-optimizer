@@ -2,7 +2,7 @@ import type { Hotel } from "../domain/hotel.ts";
 import { sacrificesAfter } from "../domain/lab-sacrifice.ts";
 import { idealParcel, type ParcelSuggestion } from "../domain/parcel-advice.ts";
 import type { Action } from "../domain/plan.ts";
-import { bestPurchase, type PurchaseSuggestion } from "../domain/purchase-advice.ts";
+import { canBuyAnything, withPurchases } from "../domain/purchases.ts";
 import { searchBestPlan, type Optimality } from "../domain/search.ts";
 import type { ProofCounts, SearchOptions } from "../domain/search-options.ts";
 import type { SearchTime } from "../domain/search-time.ts";
@@ -14,6 +14,9 @@ import type { SearchTime } from "../domain/search-time.ts";
  */
 const SEARCH_SHARE = 0.85;
 
+/** With tokens to spend, the share of the search's time left to the plan before purchases rebuild it. */
+const PLACEMENT_SHARE_WHEN_BUYING = 0.5;
+
 /** What the search found: everything else in a proposed plan follows from it. */
 export type SearchMetrics = ProofCounts & { bestPlanMs: number; planMs: number; parcelMs: number; purchaseMs: number };
 export type FoundPlan = {
@@ -24,7 +27,7 @@ export type FoundPlan = {
   optimality: Optimality;
   bestParcel: ParcelSuggestion | null;
   parcelSearchFinished: boolean;
-  bestPurchase: PurchaseSuggestion | null;
+  /** Whether every item worth trying was tried before the budget ran out. */
   purchaseSearchFinished: boolean;
 };
 
@@ -32,8 +35,9 @@ export type FoundPlan = {
 export type PlanSearcher = (hotel: Hotel, options: SearchOptions, preview?: (plan: FoundPlan) => void) => Promise<FoundPlan>;
 
 /**
- * The plan, the parcel and the purchase, within the budget. The sacrifices
- * come last: they change neither the placements nor the advice.
+ * The plan, the parcel and the purchases, within the budget. The purchases
+ * come first in the plan, the sacrifices last: they change neither the
+ * placements nor the parcel.
  *
  * @spec search.budget
  */
@@ -45,18 +49,19 @@ export function searchPlan(hotel: Hotel, budget: SearchTime, options: SearchOpti
   // result is available when the heuristic returns, including after fallback.
   let incumbentAt: number | undefined;
   const onProofBest = () => { incumbentAt = now?.(); };
-  const { best, optimality } = searchBestPlan(hotel, time, now ? { ...options, counts, onProofBest } : options);
+  const placing = canBuyAnything(hotel) ? time.first(PLACEMENT_SHARE_WHEN_BUYING) : time;
+  const { best, optimality } = searchBestPlan(hotel, placing, now ? { ...options, counts, onProofBest } : options);
   const placed = now?.() ?? 0;
-  preview?.({ actions: best.actions, optimality, bestParcel: null, parcelSearchFinished: false, bestPurchase: null, purchaseSearchFinished: false });
+  preview?.({ actions: best.actions, optimality, bestParcel: null, parcelSearchFinished: false, purchaseSearchFinished: false });
   const parcel = idealParcel(hotel, best, time, options);
   const parcelDone = now?.() ?? 0;
-  const purchase = bestPurchase(hotel, best, time);
+  const purchased = withPurchases(hotel, best, time, options, canBuyAnything(hotel) ? PLACEMENT_SHARE_WHEN_BUYING : 1);
   const bestPlanMs = (incumbentAt ?? placed) - start;
   const metrics = now ? { ...counts, bestPlanMs, planMs: placed - start, parcelMs: parcelDone - placed, purchaseMs: now() - parcelDone } : undefined;
   return {
-    metrics, actions: [...best.actions, ...sacrificesAfter(hotel, best.actions)], optimality,
+    metrics, actions: [...purchased.best.actions, ...sacrificesAfter(hotel, purchased.best.actions)], optimality,
     bestParcel: parcel.suggestion, parcelSearchFinished: parcel.triedEveryEffect,
-    bestPurchase: purchase.suggestion, purchaseSearchFinished: purchase.triedEveryItem,
+    purchaseSearchFinished: purchased.triedEveryCandidate,
   };
 }
 

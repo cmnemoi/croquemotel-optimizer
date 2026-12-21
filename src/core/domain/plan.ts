@@ -2,7 +2,7 @@ import { attentionEndFor } from "./attention.ts";
 import { repairEndFor } from "./repair.ts";
 import type { Equipment } from "./equipment.ts";
 import type { Hotel } from "./hotel.ts";
-import { isUsable, type Item, type UsableItem } from "./item.ts";
+import { isUsable, supermarketPrice, type Item, type UsableItem } from "./item.ts";
 import { Damage } from "./values/damage.ts";
 
 const GIFT_BONUS = { present: 1, bigPresent: 2 } as const;
@@ -234,7 +234,36 @@ export class SacrificeAction {
   }
 }
 
-export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction | RepairAction | SacrificeAction;
+/**
+ * Buy one copy of an item at the Supermarket: it goes into the inventory
+ * right away, for the actions that follow.
+ *
+ * @spec purchase.in-plan
+ * @spec purchase.tokens
+ */
+export class BuyAction {
+  readonly kind = "buy";
+  readonly item: Item;
+
+  constructor(item: Item) {
+    this.item = item;
+  }
+
+  isAcceptedIn(hotel: Hotel): boolean {
+    return hotel.tokens >= supermarketPrice(this.item).count;
+  }
+
+  /** @spec plan.ordered */
+  appliedTo(hotel: Hotel): Hotel {
+    return hotel.withInventory(hotel.inventory.withOne(this.item)).withTokens(hotel.tokens - supermarketPrice(this.item).count);
+  }
+
+  describe(): string {
+    return `buy ${this.item}`;
+  }
+}
+
+export type Action = CollectAction | AssignAction | MoveAction | EquipAction | UseAction | AttendAction | RepairAction | SacrificeAction | BuyAction;
 
 /**
  * The placements that wait for the end of a repair: the server refuses a
