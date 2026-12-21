@@ -34,12 +34,15 @@ test("replay preserves search inputs but replaces room and guest identifiers", (
 });
 
 /** @spec panel.diagnostic */
-test("replay keeps the Institutes and when they are free again; older diagnostics had none", () => {
-  const hotel = new Hotel({ ...smallStockedHotel(), labs: [new Lab({ id: "private-lab", constructionEnd: null, serviceEnd: GameHour.of(5) })] });
+test("replay keeps the Institutes under construction or in service; older diagnostics had none", () => {
+  const hotel = new Hotel({ ...smallStockedHotel(), labs: [
+    new Lab({ id: "private-1", constructionEnd: null, serviceEnd: GameHour.of(5) }),
+    new Lab({ id: "private-2", constructionEnd: GameHour.of(8), serviceEnd: null }),
+  ] });
   const { labs, ...older } = JSON.parse(JSON.stringify(snapshotForReplay(hotel)));
 
-  assert.deepEqual(labs, [{ id: "L0000", constructionEnd: null, serviceEnd: 5 }]);
-  assert.equal(restoreHotel({ ...older, labs }).lab("L0000").serviceEnd!.hours, 5);
+  assert.deepEqual(labs, [{ id: "L0000", constructionEnd: null, serviceEnd: 5 }, { id: "L0001", constructionEnd: 8, serviceEnd: null }]);
+  assert.deepEqual(snapshotForReplay(restoreHotel({ ...older, labs })).labs, labs);
   assert.deepEqual(restoreHotel(older).labs, []);
 });
 
