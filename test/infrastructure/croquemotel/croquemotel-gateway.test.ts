@@ -9,7 +9,7 @@ import { applyPlan } from "../../../src/core/application/apply-plan.ts";
 import { compareWithServer } from "../../../src/core/application/compare-with-server.ts";
 import { proposePlan } from "../../../src/core/application/propose-plan.ts";
 import { searchingWithin } from "../../../src/core/application/search-plan.ts";
-import { AssignAction, AttendAction, CollectAction, EquipAction, MoveAction, RepairAction, SacrificeAction, UseAction } from "../../../src/core/domain/plan.ts";
+import { AssignAction, AttendAction, BuyAction, CollectAction, EquipAction, MoveAction, RepairAction, SacrificeAction, UseAction } from "../../../src/core/domain/plan.ts";
 import { searchBestPlan } from "../../../src/core/domain/search.ts";
 import { CroquemotelGateway } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
 import { FakeGameServer } from "./fake-game-server.ts";
@@ -461,4 +461,23 @@ test("the plan sends the staff waiting in the hall first, then those at the rece
   await gateway.execute(new RepairAction({ bedroom: "11", points: 2 }));
 
   assert.deepEqual(server.requests.slice(-2).map(request => request.body), [{ staffId: 7, roomId: 10 }, { staffId: 8, roomId: 11 }]);
+});
+
+/** @spec snapshot.tokens */
+test("the tokens in the till are read, none when the game says nothing", async () => {
+  const read = async (hotel: object) => (await new CroquemotelGateway(serverWith(hotel).http).snapshot()).tokens;
+
+  assert.equal(await read({ ...gameHotel({ rooms: [] }), tokens: 55 }), 55);
+  assert.equal(await read(gameHotel({ rooms: [] })), 0);
+});
+
+/** @spec apply.buy */
+test("a purchase is sent to the Supermarket with the article's number", async () => {
+  const server = serverWith({ ...gameHotel({ rooms: [] }), tokens: 10 }).replies("POST", "/api/shop/buy", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+
+  await gateway.snapshot();
+  await gateway.execute(new BuyAction("repairKit"));
+
+  assert.deepEqual(server.requests.at(-1), { method: "POST", path: "/api/shop/buy", body: { id: 18 } });
 });

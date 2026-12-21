@@ -41,6 +41,13 @@ export class InMemoryHotelGateway implements HotelGateway {
   }
 
   async execute(action: Action): Promise<void> {
+    if (action.kind === "buy") {
+      // The server's `buy`: refused without the tokens, the item in stock at once.
+      if (!action.isAcceptedIn(this.#hotel)) throw new Error("Pas assez de jetons");
+      this.#hotel = action.appliedTo(this.#hotel);
+      this.executed.push(action);
+      return;
+    }
     if (action.kind === "sacrifice") {
       this.#sacrifice(action.guestId, action.labId);
       this.executed.push(action);

@@ -137,6 +137,9 @@ ne se confondent donc jamais.
   sait poser (voir `equip.greedy`). Les autres objets connus du jeu sont
   ignorés. Un objet inconnu suit `read.unknown-data`.
   - Z : pas de champ `items` → inventaire vide.
+- `{#snapshot.tokens}` La photo contient les jetons en caisse (`tokens` de
+  `/api/hotel`).
+  - Z : pas de champ → 0, rien n'est acheté.
 - `{#snapshot.labs}` La photo contient les Instituts du bonheur (salles
   `type: "special"`, `service: "lab"`) : leur fin de travaux et la fin de
   leurs deux heures de service (`serviceEndAt`), et le talent « Cellule
@@ -497,31 +500,37 @@ rapporte à ses voisins.
   - B : à gain égal, le colis qui ne demande pas d'autre plan l'emporte.
   - B : 3 colis attendent déjà → aucun colis n'est suggéré.
 
-## Achat conseillé
+## Achats
 
 Le Supermarché vend des objets en jetons (`supermarket.service.ts` du
 remake) ; ils arrivent dans l'inventaire tout de suite. Un objet n'est utile
-que pour les clients du moment : l'outil ne conseille donc que l'achat d'un
-objet que la nuit utilise.
+que pour les clients du moment : le plan n'achète que ce que la nuit
+utilise.
 
-- `{#purchase.best-suggestion}` Après le plan proposé, l'outil garde ses
-  placements et essaie, pour chaque objet du Supermarché, les installations
-  et les cadeaux avec un exemplaire de plus. Il propose l'objet qui augmente
-  le plus la valeur du séjour, son prix en jetons et ce gain, l'objet compté
-  à sa valeur au taux du joueur. À gain égal, l'objet le moins cher ; puis
-  l'ordre est stable.
-  - S : une cliente qui aime la chaleur, sans radiateur en stock → un
-    radiateur est conseillé.
-- `{#purchase.only-what-helps}` Aucun achat n'est conseillé s'il ne rapporte
-  pas plus que ce qu'il vaut, ou si le plan n'utiliserait pas l'objet
-  acheté ; le panneau le dit.
-- `{#purchase.same-placements}` Les placements restent ceux du plan
-  proposé : le conseil ne voit pas un objet qui ferait placer les clients
-  autrement, comme un kit de réparation qui libère une chambre pour un
-  client déjà placé ailleurs. Le panneau le précise.
-- `{#purchase.out-of-time}` Si le budget s'épuise avant que chaque objet ait
-  été essayé, le panneau propose le meilleur achat trouvé et dit que la
-  recherche n'a pas pu tout essayer.
+- `{#purchase.in-plan}` Le plan achète les objets qui le rendent meilleur :
+  pour un objet, il est refait avec un exemplaire de plus, l'objet compté à
+  sa valeur au taux du joueur (`item.value`). L'achat qui rapporte le plus
+  entre en tête du plan, puis le plan recommence avec un objet de plus, tant
+  qu'un achat rapporte. À gain égal, l'objet le moins cher, puis l'ordre du
+  Supermarché.
+  - S : une cliente qui aime la chaleur, sans radiateur en stock → le plan
+    achète un radiateur et l'installe chez elle.
+  - S : une chambre à 5 dégâts et une chambre propre, une cliente → le plan
+    achète un kit, répare la chambre abîmée et y met la cliente si c'est
+    mieux.
+- `{#purchase.only-what-helps}` Rien n'est acheté qui ne rapporte pas plus
+  que sa valeur, ni que le plan n'utilise pas.
+  - Z : aucun client → aucun achat.
+- `{#purchase.tokens}` Jamais plus que les jetons en caisse (`tokens` de
+  `/api/hotel`).
+  - B : 4 jetons, un radiateur à 4 → acheté ; 3 jetons → non.
+- `{#purchase.candidates}` Pour tenir dans le budget, le plan n'est refait
+  que pour les trois objets que l'estimation rapide met en tête (les
+  placements gardés, un exemplaire de plus), et pour le kit de réparation
+  dès qu'une chambre est abîmée : l'estimation rapide le sous-estime, car
+  il rapporte surtout en changeant qui va où.
+- `{#purchase.out-of-time}` Si le budget s'épuise, le plan garde les achats
+  déjà retenus.
 
 ## Institut du bonheur
 
@@ -691,6 +700,8 @@ client que la nuit ne place pas est perdu de toute façon.
   vers la chambre vide, comme une attention.
 - `{#apply.deferred}` Les placements différés (`repair.deferred-placement`)
   ne partent pas ; le bouton ne compte que les actions envoyées.
+- `{#apply.buy}` Un achat part par `POST /api/shop/buy` avec le numéro de
+  l'article au Supermarché (`id`).
 - `{#apply.lab}` Un sacrifice part par `POST /api/guest/assignLab`
   (`guestId`, `roomId` de l'Institut).
   - 🔥 : réparation puis placement d'Alice → seule la réparation part,

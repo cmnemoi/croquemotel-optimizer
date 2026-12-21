@@ -51,6 +51,7 @@ export class UnitDriver implements HotelDriver {
   #level = 1;
   #research: ResearchLevels = NO_RESEARCH;
   #idleStaff = 0;
+  #tokens = 0;
   #game: InMemoryHotelGateway | null = null;
   #lastPlan: ProposedPlan | null = null;
   #valuation = ItemValuation.DEFAULT;
@@ -89,6 +90,14 @@ export class UnitDriver implements HotelDriver {
   declareLab(alias: string, lab: LabDeclaration): void {
     const inHours = (hours: number | null) => (hours === null ? null : GameHour.of(this.#now + hours));
     this.#labs.push(new Lab({ id: alias, constructionEnd: inHours(lab.constructionEndsInHours), serviceEnd: inHours(lab.busyForHours) }));
+  }
+
+  declareTokens(count: number): void {
+    this.#tokens = count;
+  }
+
+  async tokensLeft(): Promise<number> {
+    return (await this.#gateway().snapshot()).tokens;
   }
 
   declareIdleStaff(count: number): void {
@@ -218,6 +227,7 @@ export class UnitDriver implements HotelDriver {
       waitingGuests: [...this.#waitingGuests],
       inventory: Inventory.of(this.#stock),
       idleStaff: this.#idleStaff,
+      tokens: this.#tokens,
       labs: [...this.#labs],
     });
   }
@@ -241,7 +251,6 @@ function planView(plan: ProposedPlan): PlanView {
         gain: plan.bestParcel.gain.amount,
       },
       parcelsWaiting: plan.parcelsWaiting,
-      bestPurchase: plan.bestPurchase && { item: plan.bestPurchase.item, price: plan.bestPurchase.price.count, gain: plan.bestPurchase.gain.amount },
     };
 }
 
@@ -254,6 +263,7 @@ function plannedActions(plan: ProposedPlan): PlannedAction[] {
 }
 
 function plannedAction(action: Action, plan: ProposedPlan): PlannedAction {
+  if (action.kind === "buy") return { kind: "buy", item: action.item };
   if (action.kind === "sacrifice") return { kind: "sacrifice", guest: action.guestId, lab: action.labId, cost: Math.round(plan.sacrificeCosts.get(action.guestId)!.amount) };
   if (action.kind === "collect") return { kind: "collect", room: action.bedroomId };
   if (action.kind === "equip") return { kind: "equip", equipment: action.equipment, room: action.bedroomId };

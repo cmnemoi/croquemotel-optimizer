@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Equipment } from "../../src/core/domain/equipment.ts";
-import type { UsableItem } from "../../src/core/domain/item.ts";
-import type { ApplicationView, HotelDriver, ParcelView, PlannedAction, PlanView, PurchaseView, SearchSettingsView } from "./hotel-driver.ts";
+import type { Item, UsableItem } from "../../src/core/domain/item.ts";
+import type { ApplicationView, HotelDriver, ParcelView, PlannedAction, PlanView, SearchSettingsView } from "./hotel-driver.ts";
 
 /** Business language for asking a plan and checking it. */
 export class OptimizerDsl {
@@ -70,12 +70,9 @@ export class OptimizerDsl {
     assert.equal(this.#proposed().parcelsWaiting, count, "parcels still waiting once the plan is applied");
   }
 
-  async thenBestPurchaseIs(purchase: PurchaseView): Promise<void> {
-    assert.deepEqual(this.#proposed().bestPurchase, purchase, "the advised purchase");
-  }
-
-  async thenNoPurchaseIsSuggested(): Promise<void> {
-    assert.equal(this.#proposed().bestPurchase, null, "no purchase should be advised");
+  async thenPlanBuys(items: Item[]): Promise<void> {
+    const bought = this.#proposed().actions.flatMap(action => (action.kind === "buy" ? [action.item] : []));
+    assert.deepEqual(bought, items, "what the plan buys");
   }
 
   async thenNoParcelIsSuggested(): Promise<void> {
