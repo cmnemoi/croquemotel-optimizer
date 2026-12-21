@@ -406,7 +406,7 @@ function gameLab(id: number, overrides: Record<string, unknown> = {}) {
 }
 
 /** The same hotel, with a guest to place and an Institut, read twice with this drift between the server's two clocks. */
-async function appliedWithLab(lab: object, drift: { serverTime: number; hours: number }) {
+async function appliedWithLab(lab: Record<string, unknown>, drift: { serverTime: number; hours: number }) {
   const rooms = [gameBedroom(10), gameLab(20, lab)];
   const read = (serverTime: number, totalHours: number) => ({ ...gameHotel({ rooms, waitingList: [gameGuest(2)] }), gameTime: { totalHours, serverTime, hourMs: HOUR_MS } });
   const server = serverWith(read(SERVER_TIME, NOW_HOURS)).replies("POST", "/api/guest/assign", { status: 200, body: {} });
