@@ -141,3 +141,22 @@ test("a hotel with damaged bedrooms and repair kits in stock is proven optimal w
   assert.equal(value.amount, 309);
   assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
 });
+
+/**
+ * A player's level 4 hotel with four bedrooms at five damage points and
+ * four staff free to repair them. With one free staff member, the proof
+ * used to run past a minute without finishing.
+ *
+ * @spec search.whole-proof @spec search.budget @spec repair.idle-staff
+ */
+test("a hotel with wrecked bedrooms and free staff is proven optimal within the default budget", async context => {
+  const read = restoreHotel(JSON.parse(readFileSync(new URL("../fixtures/diagnostics/wrecked-rooms-hotel.json", import.meta.url), "utf8")).hotel);
+  const hotel = read.withIdleStaff(4);
+
+  const { plan, spent, value } = await measurePlan(hotel);
+
+  context.diagnostic(`${Math.round(spent)} ms CPU, ${value.amount} C€ net, ${plan.optimality}`);
+  assert.equal(plan.optimality, "proven");
+  assert.equal(value.amount, 302);
+  assert.ok(spent <= DEFAULT_LIMIT.milliseconds, `${Math.round(spent)} ms`);
+});
