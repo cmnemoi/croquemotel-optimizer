@@ -375,15 +375,16 @@ test("on a real hotel with items in stock, the proof finds the guest worth placi
 });
 
 /** @spec search.whole-proof @spec repair.idle-staff @spec attend.idle-staff */
-test("on a real hotel whose staff are all at the reception, nobody is sent and the plan is proven", async () => {
+test("on a real hotel whose staff are all at the reception, one of them is sent to repair a bedroom before its guest enters, and the plan is proven", async () => {
   const read = await new CroquemotelGateway(serverWith(JSON.parse(readFileSync(new URL("./fixtures/reception-hotel.json", import.meta.url), "utf8")).hotel).http).snapshot();
   const hotel = new Hotel({ ...read, valuation: AT_3_PER_TOKEN });
 
   const { best, optimality } = searchBestPlan(hotel, SearchTime.UNLIMITED);
 
+  assert.equal(hotel.idleStaff, 2);
   assert.equal(optimality, "proven");
-  assert.equal(best.value.amount, 180);
-  assert.deepEqual(best.actions.map(action => action.describe()).filter(step => !step.startsWith("assign")), ["equip humidifier 3754"]);
+  assert.equal(best.value.amount, 183);
+  assert.deepEqual(best.actions.map(action => action.describe()).filter(step => !step.startsWith("assign")), ["repair 3754", "equip humidifier 3754"]);
 });
 
 /** @spec apply.stale-check @spec snapshot.server-time */
@@ -430,4 +431,34 @@ test("a sacrifice is sent to the Institute with the game's own request", async (
   await gateway.execute(new SacrificeAction({ guest: "5", lab: "20" }));
 
   assert.deepEqual(server.requests.at(-1), { method: "POST", path: "/api/guest/assignLab", body: { guestId: 5, roomId: 20 } });
+});
+
+/** @spec snapshot.staff */
+test("the staff at the reception count as available, like those waiting in the hall", async () => {
+  const staffs = [
+    { id: 7, job: null, jobEndHours: null, room: null },
+    { id: 8, job: "lobby", jobEndHours: null, room: { id: 99 } },
+    { id: 9, job: "lobby", jobEndHours: null, room: { id: 99 } },
+  ];
+
+  const snapshot = await new CroquemotelGateway(serverWith(gameHotel({ rooms: [], staffs })).http).snapshot();
+
+  assert.equal(snapshot.idleStaff, 3);
+});
+
+/** @spec apply.repair @spec snapshot.staff */
+test("the plan sends the staff waiting in the hall first, then those at the reception", async () => {
+  const rooms = [gameBedroom(10, { damages: 3 }), gameBedroom(11, { position: 1, damages: 2 })];
+  const staffs = [
+    { id: 8, job: "lobby", jobEndHours: null, room: { id: 99 } },
+    { id: 7, job: null, jobEndHours: null, room: null },
+  ];
+  const server = serverWith(gameHotel({ rooms, staffs })).replies("POST", "/api/staff/assign", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+
+  await gateway.snapshot();
+  await gateway.execute(new RepairAction({ bedroom: "10", points: 3 }));
+  await gateway.execute(new RepairAction({ bedroom: "11", points: 2 }));
+
+  assert.deepEqual(server.requests.slice(-2).map(request => request.body), [{ staffId: 7, roomId: 10 }, { staffId: 8, roomId: 11 }]);
 });
