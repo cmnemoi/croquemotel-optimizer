@@ -123,7 +123,7 @@ test("on 100 small hotels with items and staff, the proof alone matches the brut
 });
 
 /** What keeps the independent proof away from a hotel, one at a time. */
-type Breach = "bomb" | "hysteric" | "staff" | "level1";
+type Breach = "bomb" | "hysteric" | "level1";
 
 /**
  * Ordinary stocked hotels that fail exactly one condition of the independent
@@ -131,11 +131,10 @@ type Breach = "bomb" | "hysteric" | "staff" | "level1";
  * always in the stock: without one, a Hysteric has nothing to scream at.
  */
 const borderlineHotel = fc
-  .tuple(smallHotel, stock(0, 2, 2), fc.constantFrom<Equipment>("fireworks", "mattress"), fc.constantFrom<Breach>("bomb", "hysteric", "staff", "level1"), fc.nat())
+  .tuple(smallHotel, stock(0, 2, 2), fc.constantFrom<Equipment>("fireworks", "mattress"), fc.constantFrom<Breach>("bomb", "hysteric", "level1"), fc.nat())
   .map(derived((source, drawn, night, breach, chosen) => {
     const inventory = Inventory.of({ ...drawn.copies, [night]: 1 });
     const hotel = ordinaryHotel(source, inventory);
-    if (breach === "staff") return hotel.withIdleStaff(1);
     if (breach === "level1") return new Hotel({ ...hotel, level: HotelLevel.of(1) });
     const family = breach;
     const waiting = hotel.waitingGuests.length;
@@ -191,6 +190,30 @@ test("the independent proof matches brute force on ordinary hotels with gifts an
 test("the independent proof matches brute force on ordinary hotels with damaged bedrooms and repair kits", async () => {
   const hotels = fc.tuple(smallHotel, roomDamages(0.5, 5), fc.integer({ min: 0, max: 3 })).map(derived((source, damages, rate) => {
     const hotel = ordinaryHotel(source, Inventory.of({ repairKit: 2, present: 1, isolation: 1 }), rate);
+    return hotel.bedrooms.reduce((damaged, bedroom, index) =>
+      !bedroom.hasStaff && damages[index]! > 0 ? damaged.withBedroom(bedroom.withDamage(Damage.of(damages[index]!))) : damaged, hotel);
+  }));
+  await check(fc.property(hotels, hotel => {
+    assert.ok(hasIndependentReceptions(hotel), "the independent proof applies");
+    const proof = provenBest(hotel, NEVER_OUT_OF_TIME, NO_MOVES);
+    const brute = bruteForce(hotel);
+
+    assert.ok(proof.finished);
+    assert.ok(proof.best.value.isSameAs(brute.value), `${proof.best.value.amount} != ${brute.value.amount}`);
+    assert.equal(proof.best.guestsAtTen, brute.guestsAtTen, "guests at ten");
+    assert.equal(proof.best.actions.length, brute.actions.length, "actions");
+  }), 60);
+});
+
+/**
+ * A staff member repairs one empty bedroom or attends to one guest: either
+ * only changes that bedroom, so the staff are a stock shared like the kits.
+ *
+ * @spec search.whole-proof @spec repair.idle-staff @spec attend.best-expected
+ */
+test("the independent proof matches brute force on ordinary hotels with free staff", async () => {
+  const hotels = fc.tuple(smallHotel, roomDamages(0.5, 5), fc.integer({ min: 0, max: 3 }), fc.integer({ min: 1, max: 2 })).map(derived((source, damages, rate, staff) => {
+    const hotel = ordinaryHotel(source, Inventory.of({ repairKit: 1, present: 1 }), rate).withIdleStaff(staff);
     return hotel.bedrooms.reduce((damaged, bedroom, index) =>
       !bedroom.hasStaff && damages[index]! > 0 ? damaged.withBedroom(bedroom.withDamage(Damage.of(damages[index]!))) : damaged, hotel);
   }));
