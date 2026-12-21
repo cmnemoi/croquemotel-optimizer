@@ -18,6 +18,8 @@ export type SearchRequest = {
   tokenRate: number;
   budgetMilliseconds: number;
   moveCap: number;
+  /** Whether the plan may buy from the Supermarket. */
+  buys: boolean;
 };
 
 export type SearchReply = { id: number; found: FoundPlanData } | { id: number; preview: FoundPlanData } | { id: number; failure: string };
@@ -34,7 +36,7 @@ export async function answer(request: SearchRequest, send?: (reply: SearchReply)
     const hotel = await valuedAt(game, ItemValuation.atRate(Money.of(request.tokenRate))).snapshot();
     if (hotel.fingerprint() !== request.fingerprint) return { id: request.id, failure: "The game's answers are not those of the hotel read" };
     const budget = searchTimeWithin(Duration.ofMilliseconds(request.budgetMilliseconds));
-    const plan = searchPlan(hotel, budget, { moveCap: request.moveCap }, () => performance.now(), preview => {
+    const plan = searchPlan(hotel, budget, { moveCap: request.moveCap, buys: request.buys }, () => performance.now(), preview => {
       send?.({ id: request.id, preview: encodeFoundPlan(preview) });
     });
     return { id: request.id, found: encodeFoundPlan(plan) };

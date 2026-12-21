@@ -49,7 +49,7 @@ test("the plan, parcel and purchase are timed separately and each search starts 
 test("the cached report retains the original inputs, timings and execution mode without exporting the server response", async () => {
   const hotel = aHotel([aBedroom("private-room", 0)], [aGuest("private-guest")]);
   const gateway = new InMemoryHotelGateway(hotel);
-  const settings = { budget: Duration.ofSeconds(15), moveCap: 1, tokenRate: 3 };
+  const settings = { budget: Duration.ofSeconds(15), moveCap: 1, tokenRate: 3, buys: true };
   const readings = [5, 25, 100];
   const plan = await proposePlan(gateway, async (basis, options) => ({
     ...searchPlan(basis, SearchTime.UNLIMITED, options, () => 0),
@@ -68,6 +68,7 @@ test("the cached report retains the original inputs, timings and execution mode 
   assert.equal(report.readMs, 20);
   assert.equal(report.totalMs, 95);
   assert.equal(report.settings.budgetMs, 15000);
+  assert.equal(report.settings.buys, true);
   assert.equal(report.hotel.waitingGuests.length, 1);
   assert.equal(report.hotel.bedrooms[0].guest, null);
   assert.equal(report.actionCount, 1);

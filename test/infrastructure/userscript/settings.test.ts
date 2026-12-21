@@ -44,6 +44,18 @@ test("a budget or a cap that is not one is refused and the previous one stays", 
   assert.equal(settings.moveCap.value(), 4);
 });
 
+/** @spec panel.buys */
+test("the plan buys nothing until the player allows it, and the choice is read back on the next visit", () => {
+  const storage = memoryStorage();
+  assert.equal(new Settings(storage).buys.value(), false);
+
+  new Settings(storage).buys.save(true);
+  assert.equal(new Settings(storage).buys.value(), true);
+
+  new Settings(storage).buys.save(false);
+  assert.equal(new Settings(storage).buys.value(), false);
+});
+
 /** @spec panel.token-rate */
 test("with nothing saved, a token is worth 12 C€", () => {
   assert.equal(new Settings(memoryStorage()).tokenRate.value(), 12);

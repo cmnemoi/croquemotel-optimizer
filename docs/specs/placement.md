@@ -507,6 +507,11 @@ remake) ; ils arrivent dans l'inventaire tout de suite. Un objet n'est utile
 que pour les clients du moment : le plan n'achète que ce que la nuit
 utilise.
 
+- `{#purchase.opt-in}` Le plan n'achète que si le joueur l'a demandé
+  (`panel.buys`), pour qu'il puisse garder ses jetons, par exemple pour un
+  employé. Sinon, aucun achat n'est cherché et tout le temps de calcul va au
+  placement.
+  - Z : réglage jamais touché, 50 jetons, une cliente → aucun achat.
 - `{#purchase.in-plan}` Le plan achète les objets qui le rendent meilleur :
   pour un objet, il est refait avec un exemplaire de plus, l'objet compté à
   sa valeur au taux du joueur (`item.value`). L'achat qui rapporte le plus
@@ -788,6 +793,9 @@ client que la nuit ne place pas est perdu de toute façon.
   - B : jeton à 10 C€ → un Cadeau (20 C€) qui rapporte moins reste en stock.
 - `{#panel.settings}` Réglages : budget de temps, plafond de déménagements.
   Ils sont gardés d'une visite à l'autre, comme `panel.token-rate`.
+- `{#panel.buys}` Case « Acheter au Supermarché » (`purchase.opt-in`),
+  décochée par défaut. Elle est gardée d'une visite à l'autre ; la changer
+  recalcule le plan.
 
 ## Traçabilité
 
