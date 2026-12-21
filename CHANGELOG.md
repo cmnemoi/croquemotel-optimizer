@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.16.0...croquemotel-optimizer-v0.17.0) (2026-12-21)
+
+
+### Nouveautés
+
+* les achats au Supermarché sont une option, décochée par défaut ([#51](https://github.com/cmnemoi/croquemotel-optimizer/issues/51)) ([7709389](https://github.com/cmnemoi/croquemotel-optimizer/commit/7709389bc2527e9239d7184092d2543e1ec27536))
+
 ## [0.16.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.15.0...croquemotel-optimizer-v0.16.0) (2026-12-21)
 
 
