@@ -697,7 +697,8 @@ client que la nuit ne place pas est perdu de toute façon.
   rien, recalcule et montre le nouveau plan.
   - B 🔥 : les deux horloges du serveur (`totalHours`, `serverTime`)
     décalées d'une milliseconde entre deux lectures → le plan part quand
-    même.
+    même, y compris avec un Institut en service.
+  - B : un Institut redevenu libre depuis le calcul → nouveau plan.
 - `{#apply.attend}` Une attention part par `POST /api/staff/assign`
   (`staffId`, `roomId`), avec un larbin libre de la dernière lecture, chacun
   une seule fois.

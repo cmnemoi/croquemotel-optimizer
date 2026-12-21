@@ -90,13 +90,15 @@ class PanelController {
 
   async #applyAndReport(plan: ProposedPlan): Promise<void> {
     let report: ApplyResult;
+    const started = performance.now();
     try {
       report = await this.#services.applyPlan(plan);
     } catch (failure) {
       return this.#view.showLines(warning(`Échec de l'application : ${messageOf(failure)}`));
     }
     if (report.kind === "outdated") {
-      this.#showPlan(report.newPlan, await this.#services.compareWithServer(), Duration.ofMilliseconds(0));
+      const searchTime = Duration.between(started, performance.now());
+      this.#showPlan(report.newPlan, await this.#services.compareWithServer(), searchTime);
       return this.#view.warnAbove("L'hôtel a changé depuis le calcul : voici le nouveau plan. Rien n'a été envoyé.");
     }
     await this.#services.refreshGame();
