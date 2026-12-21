@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.15.0...croquemotel-optimizer-v0.16.0) (2026-12-21)
+
+
+### Nouveautés
+
+* buy from the Supermarket as part of the plan ([#48](https://github.com/cmnemoi/croquemotel-optimizer/issues/48)) ([2a80260](https://github.com/cmnemoi/croquemotel-optimizer/commit/2a802605055d8c5db47e2f8fb8491c6b5f905dcd))
+* les larbins de l'accueil peuvent réparer et faire des attentions ([#47](https://github.com/cmnemoi/croquemotel-optimizer/issues/47)) ([458dc8e](https://github.com/cmnemoi/croquemotel-optimizer/commit/458dc8e497f8e9ac0787c059d9ece9c56bec4157))
+
+
+### Performances
+
+* la preuve indépendante prend en compte les larbins libres ([#46](https://github.com/cmnemoi/croquemotel-optimizer/issues/46)) ([4be6b4a](https://github.com/cmnemoi/croquemotel-optimizer/commit/4be6b4a523d5525b71120d34840e6cb364f919ef))
+
 ## [0.15.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.14.1...croquemotel-optimizer-v0.15.0) (2026-12-19)
 
 
