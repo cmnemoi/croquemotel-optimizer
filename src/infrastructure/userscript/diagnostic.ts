@@ -2,6 +2,7 @@ import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import { Bedroom } from "../../core/domain/bedroom.ts";
 import { Guest } from "../../core/domain/guest.ts";
 import { Hotel } from "../../core/domain/hotel.ts";
+import { Lab } from "../../core/domain/lab.ts";
 import { Inventory } from "../../core/domain/inventory.ts";
 import { ItemValuation } from "../../core/domain/item.ts";
 import { ResearchBonuses } from "../../core/domain/research.ts";
@@ -23,6 +24,7 @@ function aliases(entries: readonly { id: string }[], prefix: string) {
 /** @spec panel.diagnostic */
 export function snapshotForReplay(hotel: Hotel) {
   const roomId = aliases(hotel.bedrooms, "R");
+  const labId = aliases(hotel.labs, "L");
   const guestId = aliases([...hotel.waitingGuests, ...hotel.occupiedBedrooms().map(room => room.guest!)], "G");
   const guest = (person: Guest) => ({
     id: guestId(person.id), family: person.family, isVip: person.isVip,
@@ -43,6 +45,7 @@ export function snapshotForReplay(hotel: Hotel) {
       constructionEnd: room.constructionEnd?.hours ?? null, repairEnd: room.repairEnd?.hours ?? null,
       hasStaff: room.hasStaff, forgotten: Boolean(room.forgottenItem),
     })),
+    labs: hotel.labs.map(lab => ({ id: labId(lab.id), constructionEnd: lab.constructionEnd?.hours ?? null, serviceEnd: lab.serviceEnd?.hours ?? null })),
   };
 }
 
@@ -59,6 +62,8 @@ export function restoreHotel(snapshot: Snapshot): Hotel {
     now: GameHour.of(snapshot.now), level: HotelLevel.of(snapshot.level), idleStaff: snapshot.idleStaff,
     // Diagnostics older than the purchases carry no tokens: nothing is bought from them.
     tokens: (snapshot as { tokens?: number }).tokens ?? 0,
+    // Nor do the older ones carry the Institutes.
+    labs: ((snapshot as Partial<Snapshot>).labs ?? []).map(lab => new Lab({ id: lab.id, constructionEnd: hour(lab.constructionEnd), serviceEnd: hour(lab.serviceEnd) })),
     research: new ResearchBonuses(snapshot.research), valuation: ItemValuation.atRate(Money.of(snapshot.tokenRate)),
     inventory: Inventory.of(snapshot.copies, snapshot.otherItems), waitingGuests: snapshot.waitingGuests.map(guest),
     bedrooms: snapshot.bedrooms.map(room => new Bedroom({

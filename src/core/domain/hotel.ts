@@ -174,11 +174,11 @@ export class Hotel {
     return this.#fingerprint();
   }
 
-  /** The plan only reads these dates through remaining payments and construction status. */
+  /** The plan only reads these dates through remaining payments, and whether a construction or an Institute's service is over. */
   planningFingerprint(): string {
     return this.#fingerprint((key, date) => {
       if (key === "departure") return this.now.midnightsUntil(date);
-      if (key === "constructionEnd") return date.isAfter(this.now);
+      if (key === "constructionEnd" || key === "serviceEnd") return date.isAfter(this.now);
       return date;
     });
   }

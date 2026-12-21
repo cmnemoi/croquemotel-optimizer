@@ -405,6 +405,32 @@ function gameLab(id: number, overrides: Record<string, unknown> = {}) {
   return { id, type: "special", position: 1, service: "lab", buildingEndAt: null, serviceEndAt: null, progress: 0, guest: null, ...overrides };
 }
 
+/** The same hotel, with a guest to place and an Institut, read twice with this drift between the server's two clocks. */
+async function appliedWithLab(lab: object, drift: { serverTime: number; hours: number }) {
+  const rooms = [gameBedroom(10), gameLab(20, lab)];
+  const read = (serverTime: number, totalHours: number) => ({ ...gameHotel({ rooms, waitingList: [gameGuest(2)] }), gameTime: { totalHours, serverTime, hourMs: HOUR_MS } });
+  const server = serverWith(read(SERVER_TIME, NOW_HOURS)).replies("POST", "/api/guest/assign", { status: 200, body: {} });
+  const gateway = new CroquemotelGateway(server.http);
+  const plan = await proposePlan(gateway, searchingWithin(SearchTime.UNLIMITED));
+
+  server.replies("GET", "/api/hotel", { status: 200, body: read(SERVER_TIME + drift.serverTime, NOW_HOURS + drift.hours) });
+  return (await applyPlan(gateway, plan, searchingWithin(SearchTime.UNLIMITED))).kind;
+}
+
+/** @spec apply.stale-check @spec snapshot.labs */
+test("a plan is still applied when an Institut is busy and the server's two clocks drift by a millisecond", async () => {
+  const busy = { serviceEndAt: new Date(SERVER_TIME + HOUR_MS).toISOString() };
+
+  assert.equal(await appliedWithLab(busy, { serverTime: 1, hours: 0 }), "applied");
+});
+
+/** @spec apply.stale-check @spec snapshot.labs */
+test("an Institut that became free since the plan makes it outdated", async () => {
+  const busy = { serviceEndAt: new Date(SERVER_TIME + HOUR_MS).toISOString() };
+
+  assert.equal(await appliedWithLab(busy, { serverTime: 2 * HOUR_MS, hours: 2 }), "outdated");
+});
+
 /** @spec snapshot.labs */
 test("the Instituts du bonheur are read with their construction and service ends; other special rooms are not", async () => {
   const rooms = [

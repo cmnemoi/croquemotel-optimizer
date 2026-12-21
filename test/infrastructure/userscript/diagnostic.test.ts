@@ -2,6 +2,7 @@ import { ItemValuation } from "../../../src/core/domain/item.ts";
 import { Money } from "../../../src/core/domain/values/money.ts";
 import { proposePlan } from "../../../src/core/application/propose-plan.ts";
 import { Hotel } from "../../../src/core/domain/hotel.ts";
+import { Lab } from "../../../src/core/domain/lab.ts";
 import { Inventory } from "../../../src/core/domain/inventory.ts";
 import { Outcome } from "../../../src/core/domain/objective.ts";
 import { Stay } from "../../../src/core/domain/stay.ts";
@@ -30,6 +31,16 @@ test("replay preserves search inputs but replaces room and guest identifiers", (
   assert.doesNotMatch(JSON.stringify(snapshot), /Abominanoze|Inflafique|Frankenpouf|Stryleur|Volcagus/);
   assert.ok(restored.bedrooms.every(room => !hotel.bedrooms.some(original => original.id === room.id)));
   assert.deepEqual(snapshotForReplay(restored), snapshot);
+});
+
+/** @spec panel.diagnostic */
+test("replay keeps the Institutes and when they are free again; older diagnostics had none", () => {
+  const hotel = new Hotel({ ...smallStockedHotel(), labs: [new Lab({ id: "private-lab", constructionEnd: null, serviceEnd: GameHour.of(5) })] });
+  const { labs, ...older } = JSON.parse(JSON.stringify(snapshotForReplay(hotel)));
+
+  assert.deepEqual(labs, [{ id: "L0000", constructionEnd: null, serviceEnd: 5 }]);
+  assert.equal(restoreHotel({ ...older, labs }).lab("L0000").serviceEnd!.hours, 5);
+  assert.deepEqual(restoreHotel(older).labs, []);
 });
 
 /** @spec panel.diagnostic */
