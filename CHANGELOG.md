@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.17.1...croquemotel-optimizer-v0.18.0) (2026-12-22)
+
+
+### Nouveautés
+
+* pas de sacrifice tant que la taxe du Consortium n'est pas couverte ([#55](https://github.com/cmnemoi/croquemotel-optimizer/issues/55)) ([33c9272](https://github.com/cmnemoi/croquemotel-optimizer/commit/33c9272a67b4290fc04e8d9a0a2876e566ec3e1f))
+
 ## [0.17.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.17.0...croquemotel-optimizer-v0.17.1) (2026-12-21)
 
 
