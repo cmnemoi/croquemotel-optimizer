@@ -1,8 +1,10 @@
+import { attentionCost } from "./attention.ts";
 import type { Bedroom } from "./bedroom.ts";
 import type { Guest } from "./guest.ts";
 import type { Hotel } from "./hotel.ts";
 import { Outcome } from "./objective.ts";
 import { SacrificeAction, type Action } from "./plan.ts";
+import { repairPriceOf } from "./repair.ts";
 import { GameHour } from "./values/game-hour.ts";
 import { Money } from "./values/money.ts";
 
@@ -13,12 +15,14 @@ const MOST_SPARED = 0.66;
 /**
  * The sacrifices to add after the plan: each free Institute takes a guest
  * the plan leaves in the queue, except those a bedroom freed before
- * midnight could still welcome.
+ * midnight could still welcome. None before the Consortium's tax is covered.
  *
+ * @spec lab.tax-first
  * @spec lab.sacrifice-unplaced
  * @spec lab.keeps-for-tonight
  */
 export function sacrificesAfter(hotel: Hotel, actions: readonly Action[]): SacrificeAction[] {
+  if (!coversTax(hotel, actions)) return [];
   const reached = hotel.after(actions);
   const unplaced = reached.waitingGuests.filter(guest => !guest.isParcel());
   const sacrificed = byPriority(unplaced.slice(bedroomsFreedBeforeMidnight(reached)));
@@ -27,6 +31,21 @@ export function sacrificesAfter(hotel: Hotel, actions: readonly Action[]): Sacri
     const guest = sacrificed[index];
     return guest ? [new SacrificeAction({ guest: guest.id, lab: lab.id })] : [];
   });
+}
+
+/** Whether the till still covers the Consortium's next tax once the plan's staff are paid. */
+function coversTax(hotel: Hotel, actions: readonly Action[]): boolean {
+  return hotel.moneyAfterTax !== null && !staffCostsOf(hotel, actions).isGreaterThan(hotel.moneyAfterTax);
+}
+
+function staffCostsOf(hotel: Hotel, actions: readonly Action[]): Money {
+  return Money.sum(
+    actions.map(action => {
+      if (action.kind === "repair") return repairPriceOf(hotel.bedroom(action.bedroomId), hotel, action.points);
+      if (action.kind === "attend") return attentionCost(hotel.research);
+      return Money.ZERO;
+    }),
+  );
 }
 
 /** Abominations first, as they count double; then from the back of the queue. */

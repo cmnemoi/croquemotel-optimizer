@@ -43,6 +43,7 @@ export class SandboxHotel {
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
   #idleStaff = 0;
   #tokens = 0;
+  #money = 0;
   #nextId = 1000;
   #written = false;
   readonly #sandbox: Sandbox;
@@ -81,6 +82,10 @@ export class SandboxHotel {
 
   declareTokens(count: number): void {
     this.#tokens = count;
+  }
+
+  declareMoney(amount: number): void {
+    this.#money = amount;
   }
 
   async tokensLeft(): Promise<number> {
@@ -224,8 +229,8 @@ export class SandboxHotel {
     await client.query(
       `UPDATE hotel SET level = $2, items = $8, "pendingCampaigns" = '[]', "gameLog" = '[]',
         "lastWakeUpDay" = $3, "lastMidnightDay" = $3, "lastTaxDay" = $7, "nextEventHours" = $4,
-        "lastClientAt" = $5, "lastSeenAt" = $5, "nextSpawnAt" = $6, tokens = $9 WHERE id = $1`,
-      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS), thisWeeksMonday, JSON.stringify(this.#stock), this.#tokens],
+        "lastClientAt" = $5, "lastSeenAt" = $5, "nextSpawnAt" = $6, tokens = $9, money = $10 WHERE id = $1`,
+      [HOTEL_ID, this.#level, today, this.#nowHours() + FAR_AWAY_HOURS, this.#dateAt(this.#nowHours()), this.#dateAt(this.#nowHours() + FAR_AWAY_HOURS), thisWeeksMonday, JSON.stringify(this.#stock), this.#tokens, this.#money],
     );
   }
 

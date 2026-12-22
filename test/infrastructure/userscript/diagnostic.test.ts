@@ -46,6 +46,15 @@ test("replay keeps the Institutes under construction or in service; older diagno
   assert.deepEqual(restoreHotel(older).labs, []);
 });
 
+/** @spec panel.diagnostic @spec snapshot.tax */
+test("replay keeps what the till has left after the tax; older diagnostics did not say", () => {
+  const { moneyAfterTax, ...older } = JSON.parse(JSON.stringify(snapshotForReplay(new Hotel({ ...smallStockedHotel(), moneyAfterTax: Money.of(-40) }))));
+
+  assert.equal(moneyAfterTax, -40);
+  assert.equal(restoreHotel({ ...older, moneyAfterTax }).moneyAfterTax!.amount, -40);
+  assert.equal(restoreHotel(older).moneyAfterTax, null);
+});
+
 /** @spec panel.diagnostic */
 test("the plan, parcel and purchase are timed separately and each search starts with fresh counters", () => {
   const hotel = smallStockedHotel();

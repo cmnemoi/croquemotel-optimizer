@@ -36,6 +36,8 @@ import type {
 } from "../../dsl/hotel-driver.ts";
 import { InMemoryHotelGateway } from "./in-memory-gateway.ts";
 
+/** The most the Consortium asks from a hotel at level 1. */
+const TAX = 100;
 const NEVER_OUT_OF_TIME = searchingWithin(SearchTime.UNLIMITED);
 
 const HOURS_PER_DAY = 24;
@@ -52,6 +54,7 @@ export class UnitDriver implements HotelDriver {
   #research: ResearchLevels = NO_RESEARCH;
   #idleStaff = 0;
   #tokens = 0;
+  #money = 0;
   #game: InMemoryHotelGateway | null = null;
   #lastPlan: ProposedPlan | null = null;
   #valuation = ItemValuation.DEFAULT;
@@ -95,6 +98,10 @@ export class UnitDriver implements HotelDriver {
 
   declareTokens(count: number): void {
     this.#tokens = count;
+  }
+
+  declareMoney(amount: number): void {
+    this.#money = amount;
   }
 
   async tokensLeft(): Promise<number> {
@@ -233,6 +240,7 @@ export class UnitDriver implements HotelDriver {
       inventory: Inventory.of(this.#stock),
       idleStaff: this.#idleStaff,
       tokens: this.#tokens,
+      moneyAfterTax: Money.of(this.#money - TAX),
       labs: [...this.#labs],
     });
   }

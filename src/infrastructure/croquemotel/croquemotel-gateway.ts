@@ -15,6 +15,7 @@ import { Duration } from "../../core/domain/values/duration.ts";
 import { Effects } from "../../core/domain/values/effects.ts";
 import { GameHour } from "../../core/domain/values/game-hour.ts";
 import { HotelLevel } from "../../core/domain/values/hotel-level.ts";
+import { Money } from "../../core/domain/values/money.ts";
 import { RoomLevel } from "../../core/domain/values/room-level.ts";
 import { LastReadDirectory } from "./last-read-directory.ts";
 import type { GameEquipment, GameGuest, GameHotel, GameResearch, GameRoom } from "./game-format.ts";
@@ -224,11 +225,17 @@ function hotelFrom(game: GameHotel, research: GameResearch, staff: StaffAtRead):
     research: researchFrom(research),
     idleStaff: staff.availableIds().length,
     tokens: game.tokens ?? 0,
+    moneyAfterTax: moneyAfterTaxOf(game),
     bedrooms: game.floors.flatMap(floor => floor.rooms.filter(room => room.type === "bed").map(room => bedroomFrom(room, floor.level, clock, staff))),
     waitingGuests: (game.waitingList ?? []).map(guest => guestFrom(guest, Stay.waiting(guest.stayDays))),
     inventory: inventoryFrom(game.items ?? {}),
     labs: roomsOf(game).filter(isLab).map(room => labFrom(room, clock)),
   });
+}
+
+/** @spec snapshot.tax */
+function moneyAfterTaxOf(game: GameHotel): Money | null {
+  return typeof game.money === "number" && typeof game.tax?.amount === "number" ? Money.of(game.money - game.tax.amount) : null;
 }
 
 /** @spec snapshot.labs */

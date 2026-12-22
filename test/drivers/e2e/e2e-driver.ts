@@ -105,6 +105,10 @@ export class E2eDriver implements HotelDriver {
     this.#server.declareTokens(count);
   }
 
+  declareMoney(amount: number): void {
+    this.#server.declareMoney(amount);
+  }
+
   tokensLeft(): Promise<number> {
     return this.#server.tokensLeft();
   }

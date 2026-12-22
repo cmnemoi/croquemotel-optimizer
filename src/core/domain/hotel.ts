@@ -7,6 +7,7 @@ import type { ResearchBonuses } from "./research.ts";
 import { sortedById } from "./stable-order.ts";
 import { GameHour } from "./values/game-hour.ts";
 import { Integer } from "./values/number-sets.ts";
+import type { Money } from "./values/money.ts";
 import type { HotelLevel } from "./values/hotel-level.ts";
 
 export type HotelState = {
@@ -23,6 +24,8 @@ export type HotelState = {
   idleStaff?: number;
   /** The tokens in the till, to buy at the Supermarket. */
   tokens?: number;
+  /** What the till keeps once the Consortium's next tax is paid, below zero when it falls short; null when unknown. */
+  moneyAfterTax?: Money | null;
   /** The Instituts du bonheur. */
   labs?: readonly Lab[];
 };
@@ -38,6 +41,7 @@ export class Hotel {
   readonly valuation: ItemValuation;
   readonly idleStaff: number;
   readonly tokens: number;
+  readonly moneyAfterTax: Money | null;
   readonly labs: readonly Lab[];
   /** Built on first use, and shared with the hotels derived from this one that keep every bedroom in its place. */
   #layout: Layout | null = null;
@@ -53,6 +57,7 @@ export class Hotel {
     this.valuation = state.valuation ?? ItemValuation.DEFAULT;
     this.idleStaff = Integer.from(0).require(state.idleStaff ?? 0, "A count of idle staff");
     this.tokens = Integer.from(0).require(state.tokens ?? 0, "A count of tokens");
+    this.moneyAfterTax = state.moneyAfterTax ?? null;
     this.labs = state.labs ?? [];
   }
 
@@ -190,6 +195,8 @@ export class Hotel {
       bedrooms: sortedById(this.bedrooms),
       waitingGuests: sortedById(this.waitingGuests),
       labs: sortedById(this.labs),
+      // The till only decides on sacrifices.
+      moneyAfterTax: this.labs.length > 0 ? this.moneyAfterTax : null,
     };
     return JSON.stringify(inStableOrder, (key, value) => {
       if (planningDate && value instanceof GameHour) return planningDate(key, value);

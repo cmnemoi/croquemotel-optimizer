@@ -69,6 +69,10 @@ export class HotelDsl {
     this.#driver.declareTokens(count);
   }
 
+  hasMoney(amount: number): void {
+    this.#driver.declareMoney(amount);
+  }
+
   async thenTokensLeftAre(count: number): Promise<void> {
     assert.equal(await this.#driver.tokensLeft(), count, "tokens left");
   }
