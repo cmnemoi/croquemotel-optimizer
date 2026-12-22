@@ -35,7 +35,7 @@ export function snapshotForReplay(hotel: Hotel) {
   });
   const copies = hotel.inventory.copies;
   return {
-    now: hotel.now.hours, level: hotel.level.level, idleStaff: hotel.idleStaff, tokens: hotel.tokens,
+    now: hotel.now.hours, level: hotel.level.level, idleStaff: hotel.idleStaff, tokens: hotel.tokens, moneyAfterTax: hotel.moneyAfterTax?.amount ?? null,
     research: { ...hotel.research }, tokenRate: hotel.valuation.moneyPerToken.amount,
     copies, otherItems: hotel.inventory.itemsInPocket - Object.values(copies).reduce((sum, count) => sum + count, 0),
     waitingGuests: hotel.waitingGuests.map(guest),
@@ -62,6 +62,7 @@ export function restoreHotel(snapshot: Snapshot): Hotel {
     now: GameHour.of(snapshot.now), level: HotelLevel.of(snapshot.level), idleStaff: snapshot.idleStaff,
     // Diagnostics older than the purchases carry no tokens: nothing is bought from them.
     tokens: (snapshot as { tokens?: number }).tokens ?? 0,
+    moneyAfterTax: moneyOrNull((snapshot as Partial<Snapshot>).moneyAfterTax),
     // Nor do the older ones carry the Institutes.
     labs: ((snapshot as Partial<Snapshot>).labs ?? []).map(lab => new Lab({ id: lab.id, constructionEnd: hour(lab.constructionEnd), serviceEnd: hour(lab.serviceEnd) })),
     research: new ResearchBonuses(snapshot.research), valuation: ItemValuation.atRate(Money.of(snapshot.tokenRate)),
@@ -71,6 +72,10 @@ export function restoreHotel(snapshot: Snapshot): Hotel {
       constructionEnd: hour(room.constructionEnd), repairEnd: hour(room.repairEnd), forgottenItem: room.forgotten ? "item" : null,
     })),
   });
+}
+
+function moneyOrNull(amount: number | null | undefined): Money | null {
+  return typeof amount === "number" ? Money.of(amount) : null;
 }
 
 export function diagnosticReport(plan: ProposedPlan, version: string) {

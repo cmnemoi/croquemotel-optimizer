@@ -145,6 +145,10 @@ ne se confondent donc jamais.
   leurs deux heures de service (`serviceEndAt`), et le talent « Cellule
   capitonnée » (`padded_cell`).
   - Z : aucun Institut → aucun sacrifice.
+- `{#snapshot.tax}` La photo contient ce qui reste en caisse une fois payée
+  la prochaine taxe du Consortium (`money` − `tax.amount` de `/api/hotel`).
+  Ce montant ne sert qu'aux sacrifices : sans Institut, il ne change pas
+  l'empreinte de l'hôtel (`panel.plan-cache`).
 
 ## Satisfaction
 
@@ -555,6 +559,15 @@ client que la nuit ne place pas est perdu de toute façon.
   - S : une chambre, deux clients en file, un Institut libre → l'un est
     placé, l'autre sacrifié.
   - Z : Institut occupé ou en travaux → aucun sacrifice.
+- `{#lab.tax-first}` Aucun sacrifice tant que la prochaine taxe du
+  Consortium n'est pas couverte : la caisse, moins ce que coûtent les
+  réparations et les attentions du plan, doit atteindre le montant de la
+  taxe. Les recettes à venir ne comptent pas. Une fois la taxe couverte, le
+  coût du sacrifice ne l'empêche pas.
+  - B : 1 500 C€ en caisse pour une taxe de 1 500 C€ → sacrifice permis ;
+    1 499 C€ → non.
+  - B : 1 500 C€ en caisse, mais une réparation dans le plan → non.
+  - Z : taxe ou caisse inconnue → aucun sacrifice.
 - `{#lab.keeps-for-tonight}` Une chambre qui se libère avant minuit (départ,
   fin de travaux ou de réparation) pourra accueillir un client de la file :
   le plan en garde autant en file, les premiers de la file, et ne sacrifie

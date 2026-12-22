@@ -103,6 +103,8 @@ export interface HotelDriver {
   declareStock(item: Item, count: number): void;
   declareIdleStaff(count: number): void;
   declareTokens(count: number): void;
+  /** The money in the till, in C€. */
+  declareMoney(amount: number): void;
   /** The tokens left in the game, after an application. */
   tokensLeft(): Promise<number>;
   declareLodgedGuest(alias: string, guest: GuestDeclaration): void;

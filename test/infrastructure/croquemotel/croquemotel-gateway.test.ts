@@ -497,6 +497,16 @@ test("the tokens in the till are read, none when the game says nothing", async (
   assert.equal(await read(gameHotel({ rooms: [] })), 0);
 });
 
+/** @spec snapshot.tax */
+test("what the till keeps after the Consortium's next tax is read, unknown when the game says nothing", async () => {
+  const read = async (hotel: object) => (await new CroquemotelGateway(serverWith(hotel).http).snapshot()).moneyAfterTax?.amount;
+
+  assert.equal(await read({ ...gameHotel(), money: 1072, tax: { amount: 500 } }), 572);
+  assert.equal(await read({ ...gameHotel(), money: 300, tax: { amount: 500 } }), -200);
+  assert.equal(await read({ ...gameHotel(), money: 300, tax: null }), undefined);
+  assert.equal(await read({ ...gameHotel(), tax: { amount: 500 } }), undefined);
+});
+
 /** @spec apply.buy */
 test("a purchase is sent to the Supermarket with the article's number", async () => {
   const server = serverWith({ ...gameHotel({ rooms: [] }), tokens: 10 }).replies("POST", "/api/shop/buy", { status: 200, body: {} });

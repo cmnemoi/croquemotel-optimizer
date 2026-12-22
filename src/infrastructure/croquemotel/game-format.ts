@@ -40,6 +40,9 @@ export type GameHotel = {
   gameTime: { totalHours: number; serverTime: number; hourMs: number };
   /** The tokens in the till. @spec snapshot.tokens */
   tokens?: number;
+  /** The till, and the Consortium's next tax. @spec snapshot.tax */
+  money?: number;
+  tax?: { amount: number } | null;
   staffs?: Array<{ id: number; job?: string | null; jobEndHours?: number | null; room?: { id: number } | null }>;
   waitingList?: GameGuest[];
   /** Copies in stock, by item name; only the owner sees it. */
