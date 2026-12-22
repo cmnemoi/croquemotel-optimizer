@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.18.0...croquemotel-optimizer-v0.18.1) (2026-12-22)
+
+
+### Corrections
+
+* les recettes estimées s'affichent en C€ entiers ([#57](https://github.com/cmnemoi/croquemotel-optimizer/issues/57)) ([34c7f2a](https://github.com/cmnemoi/croquemotel-optimizer/commit/34c7f2a9b6ac5612664728346f0ef04ac568fabd))
+
 ## [0.18.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.17.1...croquemotel-optimizer-v0.18.0) (2026-12-22)
 
 
