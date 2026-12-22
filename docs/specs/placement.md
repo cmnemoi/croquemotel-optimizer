@@ -773,6 +773,10 @@ client que la nuit ne place pas est perdu de toute façon.
 - `{#panel.move-label}` Un déménagement nomme le client, la chambre qu'il
   quitte et celle où il va : « Déménager Alice de la chambre 101 en chambre
   203 (satisfaction 6/10) ».
+- `{#panel.revenue}` Le panneau affiche les recettes restantes estimées
+  avant et après le plan, arrondies au C€ : « Recettes restantes estimées :
+  328 C€ → 384 C€ ». Une attention en cours compte en moyenne, d'où les
+  décimales que l'arrondi retire.
 - `{#panel.departure-costs}` Le panneau affiche les coûts de départ prévus
   une fois le plan appliqué, arrondis au C€ : « Coûts de départ prévus : 30
   C€ ». Sans coût, il n'affiche rien.

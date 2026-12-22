@@ -23,6 +23,11 @@ export function searchStatusLabel(optimality: Optimality): string {
   return SEARCH_STATUS[optimality];
 }
 
+/** @spec panel.revenue */
+export function revenueLabel(before: Money, after: Money): string {
+  return `Recettes restantes estimées : ${Math.round(before.amount)} C€ → ${Math.round(after.amount)} C€`;
+}
+
 /** @spec panel.departure-costs */
 export function departureCostsLabel(costs: Money): string {
   return `Coûts de départ prévus : ${Math.round(costs.amount)} C€`;

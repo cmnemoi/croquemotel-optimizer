@@ -19,6 +19,7 @@ import {
   buyLabel,
   placementLabel,
   repairLabel,
+  revenueLabel,
   sacrificeLabel,
   searchStatusLabel,
   searchTimeLabel,
@@ -58,7 +59,7 @@ export class PlanPresenter {
     const searchLabel = plan.fromCache ? "retrouvé dans le cache ⚡" : searchTimeLabel(searchTime);
     const sentNow = actionsSentNow(plan);
     return {
-      revenue: `Recettes restantes estimées : ${plan.revenueBefore.amount} C€ → ${plan.revenueAfter.amount} C€`,
+      revenue: revenueLabel(plan.revenueBefore, plan.revenueAfter),
       departureCosts: hasDepartureCosts(plan) ? departureCostsLabel(plan.departureCosts) : null,
       status: `${searchStatusLabel(plan.optimality)}, ${searchLabel}.`,
       gaps: gaps.map(gap => this.#describeGap(gap)),

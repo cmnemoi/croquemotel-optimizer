@@ -7,6 +7,7 @@ import {
   attendLabel,
   deferredPlacementLabel,
   repairLabel,
+  revenueLabel,
   sacrificeLabel,
   departureCostsLabel,
   equipLabel,
@@ -141,6 +142,12 @@ test("a move names the guest, the bedroom they leave and the one they go to", ()
     moveLabel({ guestName: "Alice", fromRoomNumber: 101, roomNumber: 203, satisfaction: 6 }),
     "Déménager Alice de la chambre 101 en chambre 203 (satisfaction 6/10)",
   );
+});
+
+/** @spec panel.revenue */
+test("the revenue is rounded to the C€", () => {
+  assert.equal(revenueLabel(Money.of(328.4), Money.of(384)), "Recettes restantes estimées : 328 C€ → 384 C€");
+  assert.equal(revenueLabel(Money.of(0), Money.of(12.6)), "Recettes restantes estimées : 0 C€ → 13 C€");
 });
 
 /** @spec panel.departure-costs */
