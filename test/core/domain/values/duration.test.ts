@@ -30,6 +30,11 @@ test("a duration divided by another says how many times it holds it", () => {
 });
 
 /** @spec value.duration */
+test("a duration can be repeated, even by a fraction", () => {
+  assert.equal(Duration.ofSeconds(3600).times(0.5).seconds, 1800);
+});
+
+/** @spec value.duration */
 test("a duration refuses NaN and infinity", () => {
   assert.throws(() => Duration.ofMilliseconds(Number.NaN), RangeError);
   assert.throws(() => Duration.ofSeconds(Number.POSITIVE_INFINITY), RangeError);

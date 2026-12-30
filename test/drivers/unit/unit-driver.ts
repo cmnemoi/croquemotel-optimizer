@@ -96,6 +96,14 @@ export class UnitDriver implements HotelDriver {
     this.#labs.push(new Lab({ id: alias, constructionEnd: inHours(lab.constructionEndsInHours), serviceEnd: inHours(lab.busyForHours) }));
   }
 
+  declareServiceMachine(): void {
+    throw new Error("Only the userscript answers the guests' requests by itself");
+  }
+
+  async allowRoomService(): Promise<string> {
+    throw new Error("Only the userscript answers the guests' requests by itself");
+  }
+
   declareTokens(count: number): void {
     this.#tokens = count;
   }

@@ -15,6 +15,11 @@ leur séjour, et applique le plan si tu le confirmes.
 
 Tampermonkey propose ensuite seul chaque nouvelle version.
 
+Avec la case « Répondre aux demandes de service tout seul », décochée par
+défaut, le script sert le linge, les chaussures, etc. dès qu'une machine est
+libre. Le talent « Boule de cristal » lui donne l'heure exacte des prochaines
+demandes. Un onglet du jeu doit rester ouvert : fermé, rien n'est servi.
+
 Le panneau compare aussi, à chaque ouverture, ses calculs avec ceux du
 serveur. S'il affiche un écart, les règles du jeu ont changé : ne fais pas
 confiance au plan.

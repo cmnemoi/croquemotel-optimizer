@@ -8,6 +8,7 @@ export class OptimizerDsl {
   readonly #driver: HotelDriver;
   #plan: PlanView | null = null;
   #application: ApplicationView | null = null;
+  #serviceStatus = "";
 
   constructor(driver: HotelDriver) {
     this.#driver = driver;
@@ -35,6 +36,14 @@ export class OptimizerDsl {
 
   async forbidsPurchases(): Promise<void> {
     await this.#driver.setBuys(false);
+  }
+
+  async allowsRoomService(): Promise<void> {
+    this.#serviceStatus = await this.#driver.allowRoomService();
+  }
+
+  async thenServiceStatusSays(expected: string): Promise<void> {
+    assert.ok(this.#serviceStatus.includes(expected), `the panel should say "${expected}"; it says: ${this.#serviceStatus}`);
   }
 
   async thenSearchSettingsShownAre(expected: SearchSettingsView): Promise<void> {

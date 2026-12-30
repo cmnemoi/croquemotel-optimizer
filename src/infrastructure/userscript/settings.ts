@@ -9,6 +9,7 @@ const TOKEN_RATE_KEY = "cmo.tokenRate";
 const BUDGET_KEY = "cmo.searchBudget";
 const MOVE_CAP_KEY = "cmo.moveCap";
 const BUYS_KEY = "cmo.buys";
+const ROOM_SERVICE_KEY = "cmo.roomService";
 const DEFAULT_BUDGET_SECONDS = 2;
 /** Below this, the search would barely start; above, the player would wait for nothing. */
 const SHORTEST_BUDGET_SECONDS = 0.5;
@@ -63,9 +64,11 @@ export class SwitchSetting {
 
 /**
  * What the player sets on the panel: what a token is worth, how long the
- * search may run, how many guests a plan may move and whether it may buy.
+ * search may run, how many guests a plan may move, whether it may buy, and
+ * whether the tool answers the guests' requests by itself.
  *
  * @spec panel.buys
+ * @spec service.opt-in
  * @spec panel.settings
  * @spec panel.token-rate
  */
@@ -77,12 +80,15 @@ export class Settings {
   readonly moveCap: NumberSetting;
   /** Whether the plan may buy from the Supermarket. */
   readonly buys: SwitchSetting;
+  /** Whether the tool answers the guests' requests by itself. */
+  readonly roomService: SwitchSetting;
 
   constructor(storage: KeptBetweenVisits) {
     this.tokenRate = new NumberSetting({ storage, key: TOKEN_RATE_KEY, fallback: ItemValuation.DEFAULT.moneyPerToken.amount, isValid: isValidRate });
     this.searchBudgetSeconds = new NumberSetting({ storage, key: BUDGET_KEY, fallback: DEFAULT_BUDGET_SECONDS, isValid: isValidBudget });
     this.moveCap = new NumberSetting({ storage, key: MOVE_CAP_KEY, fallback: DEFAULT_MOVE_CAP, isValid: isValidMoveCap });
     this.buys = new SwitchSetting({ storage, key: BUYS_KEY });
+    this.roomService = new SwitchSetting({ storage, key: ROOM_SERVICE_KEY });
   }
 
   valuation(): ItemValuation {

@@ -7,7 +7,7 @@ import type { GameHotel } from "../../../src/infrastructure/croquemotel/game-for
 import { NOON } from "../../dsl/hotel-dsl.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";
 import type { Sandbox } from "./sandbox.ts";
-import type { BedroomDeclaration, GuestDeclaration, LabDeclaration, WaitingGuestDeclaration } from "../../dsl/hotel-driver.ts";
+import type { BedroomDeclaration, GuestDeclaration, LabDeclaration, ServiceMachineDeclaration, WaitingGuestDeclaration } from "../../dsl/hotel-driver.ts";
 import { gameEquipment, gameMask, gameType, talentRows } from "./sandbox-rows.ts";
 import type { Item } from "../../../src/core/domain/item.ts";
 import { GAME_ITEM_NAMES } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
@@ -38,6 +38,7 @@ type Declared = {
  */
 export class SandboxHotel {
   readonly #declared: Declared = { bedrooms: new Map(), labs: new Map(), lodged: new Map(), waiting: new Map() };
+  readonly #machines: ServiceMachineDeclaration[] = [];
   #level = 1;
   readonly #stock: Record<string, number> = {};
   #research: ResearchLevels = { satisfactionBonus: 0, bombMastery: 0, deafFishMastery: 0, plantMastery: 0 };
@@ -78,6 +79,10 @@ export class SandboxHotel {
 
   declareLab(alias: string, lab: LabDeclaration): void {
     this.#declared.labs.set(alias, { ...lab, id: this.#nextId++ });
+  }
+
+  declareServiceMachine(machine: ServiceMachineDeclaration): void {
+    this.#machines.push(machine);
   }
 
   declareTokens(count: number): void {
@@ -211,6 +216,9 @@ export class SandboxHotel {
       for (const alias of this.#declared.waiting.keys()) await this.#insertWaiting(client, alias);
       for (const bedroom of this.#declared.bedrooms.values()) await this.#insertBedroom(client, bedroom, floorIds);
       for (const lab of this.#declared.labs.values()) await this.#insertLab(client, lab, floorIds);
+      for (const machine of this.#machines) {
+        await client.query(`INSERT INTO room (type, "floorId", position, service) VALUES ('service', $1, $2, $3)`, [floorIds.get(machine.floor), machine.position, machine.service]);
+      }
       await client.query(`INSERT INTO room (type, "floorId", position, level, damages) VALUES ('lobby', $1, $2, 0, 0)`, [floorIds.get(0), LOBBY_POSITION]);
       for (let staff = 0; staff < this.#idleStaff; staff++) await client.query(`INSERT INTO staff ("hotelId") VALUES ($1)`, [HOTEL_ID]);
       for (const talent of talentRows(HOTEL_ID, this.#research)) {
@@ -235,7 +243,7 @@ export class SandboxHotel {
   }
 
   async #writeFloors(client: pg.Client): Promise<Map<number, number>> {
-    const levels = new Set([0, ...[...this.#declared.bedrooms.values(), ...this.#declared.labs.values()].map(room => room.floor)]);
+    const levels = new Set([0, ...[...this.#declared.bedrooms.values(), ...this.#declared.labs.values(), ...this.#machines].map(room => room.floor)]);
     const floorIds = new Map<number, number>();
     for (const level of levels) {
       const inserted = await client.query(
@@ -299,8 +307,8 @@ export class SandboxHotel {
   async #insertGuest(client: pg.Client, alias: string, guest: GuestDeclaration & { id: number }, queueOrder: number): Promise<void> {
     await client.query(
       `INSERT INTO guest (id, "hotelId", type, name, likes, dislikes, effects, "isVip", "movePenalty", "stayDays", "lastPayHours",
-        "serviceEndHours", "activityEndHours", "troubleCount", "bonusHappy", "queueOrder", "baseHappyBonus", "pendingFriend")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $13, $14, $15, $16, false)`,
+        "serviceEndHours", "activityEndHours", "troubleCount", "bonusHappy", "queueOrder", "baseHappyBonus", "serviceType", "pendingFriend")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, false)`,
       [
         guest.id,
         HOTEL_ID,
@@ -313,11 +321,13 @@ export class SandboxHotel {
         guest.movePenalty,
         Math.max(1, guest.leavesAfterNights),
         this.#nowHours(),
+        this.#nowHours() + (guest.asksFor?.expiresInHours ?? FAR_AWAY_HOURS),
         this.#nowHours() + FAR_AWAY_HOURS,
         guest.troubles,
         guest.bonus,
         queueOrder,
         guest.masteryBonus,
+        guest.asksFor?.service ?? null,
       ],
     );
   }

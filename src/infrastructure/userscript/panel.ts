@@ -4,14 +4,18 @@ import type { Gap } from "../../core/application/compare-with-server.ts";
 import type { ProposedPlan } from "../../core/application/propose-plan.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
 import { messageOf } from "../../core/application/failure-message.ts";
+import type { ServiceNews } from "./service-watch.ts";
 import { note, PanelView, warning, type SettingFields } from "./panel-view.ts";
 import { PlanPresenter, type Directory } from "./plan-presenter.ts";
-import { ADVICE_IN_PROGRESS_LABEL, BUYS_LABEL, MOVE_CAP_LABEL, SEARCH_BUDGET_LABEL, TOKEN_RATE_LABEL } from "./wording.ts";
+import { ADVICE_IN_PROGRESS_LABEL, BUYS_LABEL, MOVE_CAP_LABEL, ROOM_SERVICE_LABEL, SEARCH_BUDGET_LABEL, serviceNewsLabel, TOKEN_RATE_LABEL } from "./wording.ts";
 
 declare const SCRIPT_VERSION: string;
 
 /** A number the player sets on the panel; saving returns false when the value is not a valid one. */
 type NumberSetting = { value(): number; save(value: number): boolean };
+
+/** A choice the player ticks on the panel. */
+type SwitchSetting = { value(): boolean; save(value: boolean): void };
 
 export type PanelSettings = {
   /** C€ per token. */
@@ -21,7 +25,9 @@ export type PanelSettings = {
   /** The most guests a plan may move. */
   moveCap: NumberSetting;
   /** Whether the plan may buy from the Supermarket. */
-  buys: { value(): boolean; save(value: boolean): void };
+  buys: SwitchSetting;
+  /** Whether the tool answers the guests' requests by itself. */
+  roomService: SwitchSetting;
 };
 
 /** What the panel needs from the rest of the userscript. */
@@ -42,8 +48,8 @@ export type PanelServices = {
  * @spec apply.refresh
  * @spec oracle.show-gaps
  */
-export function mountPanel(page: Document, services: PanelServices): void {
-  new PanelController(page, services);
+export function mountPanel(page: Document, services: PanelServices): { showServiceNews(news: ServiceNews): void } {
+  return new PanelController(page, services);
 }
 
 /** What the panel does when the player opens it, changes a setting or applies the plan. */
@@ -60,6 +66,11 @@ class PanelController {
     this.#presenter = new PlanPresenter(services.directory);
     const propose = () => void this.#propose();
     this.#view = new PanelView(page, settingFields(services.settings), { onOpen: propose, onSettingChanged: propose });
+  }
+
+  /** @spec service.status */
+  showServiceNews(news: ServiceNews): void {
+    this.#view.showServiceStatus(serviceNewsLabel(news));
   }
 
   async #propose(): Promise<void> {
@@ -114,6 +125,7 @@ class PanelController {
  * @spec panel.token-rate
  * @spec panel.settings
  * @spec panel.buys
+ * @spec service.opt-in
  */
 function settingFields(settings: PanelSettings): SettingFields {
   return {
@@ -122,6 +134,9 @@ function settingFields(settings: PanelSettings): SettingFields {
       { id: "cmo-search-budget", label: SEARCH_BUDGET_LABEL, unit: "s", min: 0.5, step: 0.5, setting: settings.searchBudgetSeconds },
       { id: "cmo-move-cap", label: MOVE_CAP_LABEL, unit: "", min: 0, step: 1, setting: settings.moveCap },
     ],
-    switches: [{ id: "cmo-buys", label: BUYS_LABEL, setting: settings.buys }],
+    switches: [
+      { id: "cmo-buys", label: BUYS_LABEL, setting: settings.buys },
+      { id: "cmo-room-service", label: ROOM_SERVICE_LABEL, setting: settings.roomService },
+    ],
   };
 }

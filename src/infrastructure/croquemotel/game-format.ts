@@ -13,6 +13,9 @@ export type GameGuest = {
   troubleCount: number | null;
   bonusHappy: number | null;
   baseHappyBonus: number | null;
+  /** The machine the guest asks for, and until when, in game hours. @spec service.from-api */
+  serviceType?: string | null;
+  serviceEndHours?: number | null;
 };
 
 export type GameEquipment = string | { name: string } | null;
@@ -21,7 +24,7 @@ export type GameRoom = {
   id: number;
   type: string;
   position: number;
-  /** What a special room is: `"lab"` for an Institut du bonheur. */
+  /** What a special room is, `"lab"` for an Institut du bonheur, or what a machine does, `"wash"` for a laundry. */
   service?: string | { name: string };
   level?: number | { level: number };
   damages?: number;
@@ -50,4 +53,4 @@ export type GameHotel = {
   floors: Array<{ level: number; rooms: GameRoom[] }>;
 };
 
-export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop" | "adaptability" | "attend_cost" | "attend_chance" | "attend_duration" | "padded_cell", number>>;
+export type GameResearch = Partial<Record<"satisfaction_bonus" | "spec_bomb" | "spec_aqua" | "spec_vegetal" | "repair_cost" | "damage_resist" | "spec_fire" | "item_drop" | "adaptability" | "attend_cost" | "attend_chance" | "attend_duration" | "padded_cell" | "service_medium", number>>;

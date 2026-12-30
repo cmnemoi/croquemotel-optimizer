@@ -9,6 +9,7 @@ import {
   repairLabel,
   revenueLabel,
   sacrificeLabel,
+  serviceNewsLabel,
   departureCostsLabel,
   equipLabel,
   PARCEL_OUT_OF_TIME_LABEL,
@@ -209,5 +210,23 @@ test("a sacrifice names the guest, the Institute and what the other guests' trou
   assert.equal(
     sacrificeLabel({ guestName: "Bob", roomNumber: 102, cost: 2.04, someSpared: true }),
     "Sacrifier Bob à l'Institut du bonheur (salle 102) : −2 C€ en moyenne pour les autres clients",
+  );
+});
+
+/** @spec service.status @spec service.no-machine */
+test("the room service says what it did, what it cannot do, and when it comes back", () => {
+  const at = new Date(2026, 11, 30, 14, 2).getTime();
+  const nextAt = new Date(2026, 11, 30, 14, 32).getTime();
+  const round = { served: 1, refusals: [], withoutMachine: 0, waitBeforeNext: Duration.ofSeconds(1800) };
+
+  assert.equal(serviceNewsLabel({ kind: "off" }), null);
+  assert.equal(serviceNewsLabel({ kind: "round", round, at, nextAt }), "Service en chambre, à 14 h 02 : 1 demande servie. Prochaine vérification vers 14 h 32.");
+  assert.equal(
+    serviceNewsLabel({ kind: "round", round: { ...round, served: 0, withoutMachine: 3, refusals: ["Machine occupée"] }, at, nextAt }),
+    "Service en chambre, à 14 h 02 : 0 demande servie. 3 demandes sans machine pour y répondre. Le jeu a refusé : « Machine occupée ». Prochaine vérification vers 14 h 32.",
+  );
+  assert.equal(
+    serviceNewsLabel({ kind: "failed", reason: "HTTP 502", at, nextAt }),
+    "Service en chambre, à 14 h 02 : jeu injoignable (« HTTP 502 »). Prochaine vérification vers 14 h 32.",
   );
 });
