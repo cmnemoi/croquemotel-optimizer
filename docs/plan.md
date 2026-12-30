@@ -608,4 +608,5 @@ ZOMBIES, avant tout code.
 
 Accessoire, sans priorité :
 
-- **Machines de service.** Quelles demandes servir, dans quel ordre.
+- **Services dans le plan.** Compter les demandes à venir dans les recettes,
+  et servir par gain plutôt que par urgence (`service.most-urgent`).

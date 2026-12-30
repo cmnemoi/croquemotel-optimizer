@@ -61,11 +61,15 @@ export class PanelView {
   readonly #panel: HTMLElement;
   readonly #fields: SettingFields;
   readonly #events: PanelEvents;
+  /** Kept when the panel shows something else. */
+  readonly #serviceStatus: HTMLElement;
 
   constructor(page: Document, fields: SettingFields, events: PanelEvents) {
     this.#page = page;
     this.#fields = fields;
     this.#events = events;
+    this.#serviceStatus = this.#text("", "cmo-status");
+    this.#serviceStatus.id = "cmo-service-status";
     const style = page.createElement("style");
     style.textContent = STYLE;
     const toggle = this.#button("Optimiser");
@@ -88,6 +92,11 @@ export class PanelView {
   /** A line above everything the panel already shows. */
   warnAbove(content: string): void {
     this.#panel.prepend(this.#line(warning(content)));
+  }
+
+  /** @spec service.status */
+  showServiceStatus(content: string | null): void {
+    this.#serviceStatus.textContent = content ?? "";
   }
 
   /**
@@ -141,7 +150,7 @@ export class PanelView {
   }
 
   #show(...content: Node[]): void {
-    this.#panel.replaceChildren(this.#heading("Optimiseur CroqueMotel"), ...content, this.#settings());
+    this.#panel.replaceChildren(this.#heading("Optimiseur CroqueMotel"), ...content, this.#settings(), this.#serviceStatus);
   }
 
   /**

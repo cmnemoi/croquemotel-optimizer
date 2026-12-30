@@ -1,3 +1,4 @@
+import type { ServiceNews } from "./service-watch.ts";
 import type { Equipment } from "../../core/domain/equipment.ts";
 import { supermarketPrice, type Item, type UsableItem } from "../../core/domain/item.ts";
 import { Duration } from "../../core/domain/values/duration.ts";
@@ -143,6 +144,39 @@ export const MOVE_CAP_LABEL = "Déménagements au plus :";
 
 /** @spec panel.buys */
 export const BUYS_LABEL = "Acheter au Supermarché";
+
+/** @spec service.opt-in */
+export const ROOM_SERVICE_LABEL = "Répondre aux demandes de service tout seul, tant que le jeu est ouvert";
+
+/**
+ * What the automatic room service last did; null when it is off.
+ *
+ * @spec service.status
+ * @spec service.no-machine
+ */
+export function serviceNewsLabel(news: ServiceNews): string | null {
+  if (news.kind === "off") return null;
+  const next = `Prochaine vérification vers ${timeOfDay(news.nextAt)}.`;
+  const heading = `Service en chambre, à ${timeOfDay(news.at)} :`;
+  if (news.kind === "failed") return `${heading} jeu injoignable (« ${news.reason} »). ${next}`;
+  const { served, withoutMachine, refusals } = news.round;
+  return [
+    `${heading} ${counted(served, "demande servie", "demandes servies")}.`,
+    ...(withoutMachine > 0 ? [`${counted(withoutMachine, "demande", "demandes")} sans machine pour y répondre.`] : []),
+    ...refusals.map(reason => `Le jeu a refusé : « ${reason} ».`),
+    next,
+  ].join(" ");
+}
+
+function counted(count: number, one: string, many: string): string {
+  return `${count} ${count > 1 ? many : one}`;
+}
+
+/** On the player's own clock. */
+function timeOfDay(instant: number): string {
+  const date = new Date(instant);
+  return `${date.getHours()} h ${String(date.getMinutes()).padStart(2, "0")}`;
+}
 
 /** The names the game gives the items used at once. */
 export const USABLE_ITEM_NAMES: Readonly<Record<UsableItem, string>> = {

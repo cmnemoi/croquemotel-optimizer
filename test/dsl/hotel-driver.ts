@@ -27,6 +27,9 @@ export type LabDeclaration = {
   constructionEndsInHours: number | null;
 };
 
+/** A machine that answers the guests' requests, such as a laundry. */
+export type ServiceMachineDeclaration = { floor: number; position: number; service: string };
+
 export type GuestTraits = {
   family: GuestFamily;
   vip: boolean;
@@ -39,7 +42,12 @@ export type GuestTraits = {
   movePenalty: number;
 };
 
-export type GuestDeclaration = GuestTraits & { room: string; leavesAfterNights: number };
+export type GuestDeclaration = GuestTraits & {
+  room: string;
+  leavesAfterNights: number;
+  /** The machine this guest asks for, and how long the request still holds. */
+  asksFor?: { service: string; expiresInHours: number };
+};
 
 export type WaitingGuestDeclaration = GuestTraits & { stayNights: number };
 
@@ -100,6 +108,7 @@ export interface HotelDriver {
   declareResearch(research: ResearchLevels): void;
   declareBedroom(alias: string, bedroom: BedroomDeclaration): void;
   declareLab(alias: string, lab: LabDeclaration): void;
+  declareServiceMachine(machine: ServiceMachineDeclaration): void;
   declareStock(item: Item, count: number): void;
   declareIdleStaff(count: number): void;
   declareTokens(count: number): void;
@@ -136,6 +145,8 @@ export interface HotelDriver {
   setMoveCap(moves: number): Promise<void>;
   /** Whether the plan may buy from the Supermarket. */
   setBuys(buys: boolean): Promise<void>;
+  /** Lets the tool answer the guests' requests by itself, and waits for what it says of its first visit. */
+  allowRoomService(): Promise<string>;
   /** The search settings the panel shows. */
   shownSearchSettings(): Promise<SearchSettingsView>;
   /** Leaves the game and comes back, like the next day. */

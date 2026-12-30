@@ -1,4 +1,4 @@
-import type { Http, HttpResponse } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
+import type { Http, HttpResponse } from "../../../src/infrastructure/croquemotel/game-api.ts";
 
 type Reply = { status: number; body: unknown } | Error;
 

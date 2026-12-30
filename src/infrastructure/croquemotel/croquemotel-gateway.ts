@@ -11,18 +11,15 @@ import type { Action } from "../../core/domain/plan.ts";
 import { ResearchBonuses } from "../../core/domain/research.ts";
 import { Stay } from "../../core/domain/stay.ts";
 import { Damage } from "../../core/domain/values/damage.ts";
-import { Duration } from "../../core/domain/values/duration.ts";
 import { Effects } from "../../core/domain/values/effects.ts";
 import { GameHour } from "../../core/domain/values/game-hour.ts";
 import { HotelLevel } from "../../core/domain/values/hotel-level.ts";
 import { Money } from "../../core/domain/values/money.ts";
 import { RoomLevel } from "../../core/domain/values/room-level.ts";
+import { GameApi, type Http } from "./game-api.ts";
 import { LastReadDirectory } from "./last-read-directory.ts";
+import { ServerClock } from "./server-clock.ts";
 import type { GameEquipment, GameGuest, GameHotel, GameResearch, GameRoom } from "./game-format.ts";
-
-export type HttpResponse = { ok: boolean; status: number; json(): Promise<unknown> };
-/** The part of `fetch` the adapter needs, so that tests can answer in the game's place. */
-export type Http = (path: string, init?: { method: string; body: string }) => Promise<HttpResponse>;
 
 /** The game's guest types, named the domain's way. */
 export const FAMILIES: Readonly<Record<string, GuestFamily>> = {
@@ -97,14 +94,14 @@ export const SHOP_ARTICLES: Readonly<Partial<Record<Item, number>>> = {
 
 /** Reads and changes the hotel through the game's own HTTP API, with the player's session. */
 export class CroquemotelGateway implements HotelGateway {
-  readonly #http: Http;
+  readonly #api: GameApi;
   /** What the game calls the guests and bedrooms read so far. */
   readonly directory = new LastReadDirectory();
   /** Staff waiting in the hall at the last read; each is sent once. */
   #idleStaffIds: number[] = [];
 
   constructor(http: Http) {
-    this.#http = http;
+    this.#api = new GameApi(http);
   }
 
   async snapshot(): Promise<Hotel> {
@@ -121,8 +118,8 @@ export class CroquemotelGateway implements HotelGateway {
    * @spec read.fail-loudly
    */
   async snapshotWithServerFigures(): Promise<{ hotel: Hotel; figures: ServerFigures[] }> {
-    const game = (await this.#read("/api/hotel")) as GameHotel;
-    const research = (await this.#read("/api/research/bonuses")) as GameResearch;
+    const game = (await this.#api.read("/api/hotel")) as GameHotel;
+    const research = (await this.#api.read("/api/research/bonuses")) as GameResearch;
     const staff = new StaffAtRead(game.staffs ?? []);
     this.#idleStaffIds = staff.availableIds();
     const hotel = hotelFrom(game, research, staff);
@@ -132,23 +129,23 @@ export class CroquemotelGateway implements HotelGateway {
 
   /** @spec apply.sequential @spec apply.stop-on-failure @spec apply.attend @spec apply.repair @spec apply.lab @spec apply.buy */
   async execute(action: Action): Promise<void> {
-    if (action.kind === "buy") return this.#send("POST", "/api/shop/buy", { id: SHOP_ARTICLES[action.item] });
-    if (action.kind === "sacrifice") return this.#send("POST", "/api/guest/assignLab", { guestId: Number(action.guestId), roomId: Number(action.labId) });
+    if (action.kind === "buy") return this.#api.send("POST", "/api/shop/buy", { id: SHOP_ARTICLES[action.item] });
+    if (action.kind === "sacrifice") return this.#api.send("POST", "/api/guest/assignLab", { guestId: Number(action.guestId), roomId: Number(action.labId) });
     const roomId = Number(action.bedroomId);
     switch (action.kind) {
       case "collect":
-        return this.#send("POST", "/api/lost-objects/collect", { roomId });
+        return this.#api.send("POST", "/api/lost-objects/collect", { roomId });
       case "equip":
-        return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "equip", equipment: GAME_EQUIPMENT_NAMES[action.equipment] });
+        return this.#api.send("PATCH", "/api/hotel/build/room", { room: roomId, type: "equip", equipment: GAME_EQUIPMENT_NAMES[action.equipment] });
       case "use":
-        return this.#send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
+        return this.#api.send("PATCH", "/api/hotel/build/room", { room: roomId, type: "use", equipment: GAME_ITEM_NAMES[action.item] });
       case "move":
-        return this.#send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
+        return this.#api.send("POST", "/api/guest/move", { guestId: Number(action.guestId), roomId });
       case "attend":
       case "repair":
-        return this.#send("POST", "/api/staff/assign", { staffId: this.#nextIdleStaffId(), roomId });
+        return this.#api.send("POST", "/api/staff/assign", { staffId: this.#nextIdleStaffId(), roomId });
       case "assign":
-        return this.#send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
+        return this.#api.send("POST", "/api/guest/assign", { guestId: Number(action.guestId), roomId });
     }
   }
 
@@ -156,17 +153,6 @@ export class CroquemotelGateway implements HotelGateway {
     const staffId = this.#idleStaffIds.shift();
     if (staffId === undefined) throw new Error("Aucun larbin libre");
     return staffId;
-  }
-
-  async #read(path: string): Promise<unknown> {
-    const response = await this.#http(path);
-    if (!response.ok) throw new Error(`The game refused to show the hotel: ${await reasonOf(response)}`);
-    return response.json();
-  }
-
-  async #send(method: "POST" | "PATCH", path: string, body: unknown): Promise<void> {
-    const response = await this.#http(path, { method, body: JSON.stringify(body) });
-    if (!response.ok) throw new Error(await reasonOf(response));
   }
 }
 
@@ -276,24 +262,6 @@ function serverFiguresIn(game: GameHotel): ServerFigures[] {
   );
 }
 
-/** Converts the server's dates to game hours with the server's own clock, never the browser's. */
-class ServerClock {
-  readonly #gameTime: GameHotel["gameTime"];
-
-  constructor(gameTime: GameHotel["gameTime"]) {
-    this.#gameTime = gameTime;
-  }
-
-  now(): GameHour {
-    return GameHour.of(this.#gameTime.totalHours);
-  }
-
-  at(isoDate: string): GameHour {
-    const sinceServerRead = Duration.between(this.#gameTime.serverTime, Date.parse(isoDate));
-    return this.now().plusHours(sinceServerRead.dividedBy(Duration.ofMilliseconds(this.#gameTime.hourMs)));
-  }
-}
-
 function bedroomFrom(room: GameRoom, floor: number, clock: ServerClock, staff: StaffAtRead): Bedroom {
   const lodged = room.guest ? guestFrom(room.guest, Stay.lodgedUntil(departureOf(room.guest, room, clock))) : null;
   const attentionEnd = staff.attentionEndIn(room.id);
@@ -369,13 +337,4 @@ function inventoryFrom(items: Record<string, number>): Inventory {
     else throw new Error(`Unknown item: ${name}`);
   }
   return Inventory.of(copies, otherItems);
-}
-
-async function reasonOf(response: HttpResponse): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: string; message?: string } | null;
-    return body?.error ?? body?.message ?? `HTTP ${response.status}`;
-  } catch {
-    return `HTTP ${response.status}`;
-  }
 }

@@ -15,6 +15,7 @@ import type {
   PlannedAction,
   PlanView,
   SearchSettingsView,
+  ServiceMachineDeclaration,
   WaitingGuestDeclaration,
 } from "../../dsl/hotel-driver.ts";
 import { SandboxHotel } from "./sandbox-hotel.ts";
@@ -28,6 +29,8 @@ const TOKEN_RATE = "#cmo-token-rate";
 const SEARCH_BUDGET = "#cmo-search-budget";
 const MOVE_CAP = "#cmo-move-cap";
 const BUYS = "#cmo-buys";
+const ROOM_SERVICE = "#cmo-room-service";
+const SERVICE_STATUS = "#cmo-service-status";
 const ROOM = /en chambre (\d+)/;
 const PLACEMENT = /^Placer (.+?) en chambre \d+ \(satisfaction (\d+)\/10\)$/;
 const INSTALLATION = /^Poser (.+) en chambre \d+ \((.+) : satisfaction (\d+)\/10\)$/;
@@ -99,6 +102,10 @@ export class E2eDriver implements HotelDriver {
 
   declareLab(alias: string, lab: LabDeclaration): void {
     this.#server.declareLab(alias, lab);
+  }
+
+  declareServiceMachine(machine: ServiceMachineDeclaration): void {
+    this.#server.declareServiceMachine(machine);
   }
 
   declareTokens(count: number): void {
@@ -197,6 +204,12 @@ export class E2eDriver implements HotelDriver {
 
   async setBuys(buys: boolean): Promise<void> {
     await this.#changeSetting(BUYS, field => field.setChecked(buys));
+  }
+
+  async allowRoomService(): Promise<string> {
+    await this.#changeSetting(ROOM_SERVICE, field => field.setChecked(true));
+    const status = this.#opened().locator(SERVICE_STATUS).filter({ hasText: "Prochaine vérification" });
+    return status.innerText({ timeout: 15_000 });
   }
 
   async runningWorkers(): Promise<number> {

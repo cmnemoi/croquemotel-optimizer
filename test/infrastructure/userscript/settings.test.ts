@@ -56,6 +56,15 @@ test("the plan buys nothing until the player allows it, and the choice is read b
   assert.equal(new Settings(storage).buys.value(), false);
 });
 
+/** @spec service.opt-in */
+test("the tool answers no request until the player allows it, and the choice is read back on the next visit", () => {
+  const storage = memoryStorage();
+  assert.equal(new Settings(storage).roomService.value(), false);
+
+  new Settings(storage).roomService.save(true);
+  assert.equal(new Settings(storage).roomService.value(), true);
+});
+
 /** @spec panel.token-rate */
 test("with nothing saved, a token is worth 12 C€", () => {
   assert.equal(new Settings(memoryStorage()).tokenRate.value(), 12);

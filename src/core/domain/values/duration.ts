@@ -35,6 +35,10 @@ export class Duration {
     return this.milliseconds < other.milliseconds;
   }
 
+  times(factor: number): Duration {
+    return Duration.ofMilliseconds(this.milliseconds * factor);
+  }
+
   dividedBy(other: Duration): number {
     return this.milliseconds / other.milliseconds;
   }

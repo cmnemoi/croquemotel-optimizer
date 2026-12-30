@@ -942,17 +942,57 @@ contre chaque mutant, et le budget CPU ne tiendrait pas sous instrumentation.
   - S 🔥 : réparation en cours, Alice aime la chaleur, un radiateur en stock
     → le radiateur est posé tout de suite, Alice entre à la fin.
 
+## Service en chambre
+
+Un client demande parfois une machine (linge, chaussures, frigo, boissons).
+Y répondre occupe la machine 30 min et donne +1 de satisfaction ; une
+demande manquée ne coûte rien (`fulfillService` et `processServices` du
+remake). Cela ne passe pas par le plan : l'outil sert les demandes au fil
+de l'eau, tant qu'un onglet du jeu est ouvert.
+
+- `{#service.opt-in}` Case « Répondre aux demandes de service tout seul »,
+  décochée par défaut et gardée d'une visite à l'autre. C'est la seule
+  action que l'outil fait sans confirmation. La cocher sert tout de suite.
+- `{#service.from-api}` Les demandes viennent de `/api/hotel`
+  (`guest.serviceType`, `guest.serviceEndHours`), comme les machines
+  (`type: "service"`). Une réponse part par
+  `POST /api/service-requests/fulfill` avec la chambre (`roomId`).
+- `{#service.window}` Une demande est ouverte pendant ses 6 dernières
+  heures : le serveur refuse une réponse avant.
+  - B : 6 h avant l'échéance → servie ; un peu plus tôt → pas encore.
+- `{#service.machine}` Chaque machine libre, construite et du bon type, sert
+  une demande.
+  - M : trois demandes de linge, deux machines à laver → deux servies.
+- `{#service.most-urgent}` La demande qui expire en premier passe en premier.
+- `{#service.no-machine}` Une demande ouverte sans machine du bon type dans
+  l'hôtel est comptée et affichée : seul le joueur peut en construire une.
+- `{#service.next-check}` L'outil relit l'hôtel au plus tard une heure de jeu
+  après, plus tôt si une machine se libère pour une demande ouverte.
+  - B 🔥 : une demande refusée alors qu'une machine est libre attend cette
+    heure, au lieu d'être renvoyée en boucle.
+- `{#service.crystal-ball}` Avec le talent « Boule de cristal »
+  (`service_medium`), l'outil revient à l'heure exacte où la prochaine
+  demande s'ouvre. Sans lui, il n'utilise pas cette heure, que le jeu cache
+  au joueur : il la découvre à la vérification suivante.
+- `{#service.refusal}` Un refus du jeu n'empêche pas de servir les autres
+  demandes ; sa raison est affichée.
+- `{#service.failure}` Jeu injoignable → l'outil le dit et réessaie dix
+  minutes plus tard.
+- `{#service.status}` Sous les réglages, le panneau dit ce que la dernière
+  vérification a fait et quand aura lieu la suivante.
+
+Limite connue : le jeu refuse un Cadeau à un client qui a déjà un bonus
+(`PresentForbidden`). Un client servi ne peut donc plus en recevoir.
+
 ## Plus tard (planifié)
 
 Ces mécaniques changent la satisfaction ou l'argent. Elles entrent dans le
 périmètre du produit, après les lots actuels. Elles auront leurs propres
 règles et IDs quand leur lot commencera :
 
-1. **Machines de service**, accessoires (linge, chaussures, frigo,
-   boissons) : un client formule une demande, visible dans ses 6 dernières
-   heures ; y répondre occupe la machine 30 min et donne +1. Une demande
-   manquée ne coûte rien. L'outil dirait quelles demandes servir, dans quel
-   ordre.
+1. **Services dans le plan** : les demandes à venir ne comptent pas dans les
+   recettes estimées, et le service en chambre les sert par urgence, pas par
+   gain.
 
 ## Hors périmètre
 
