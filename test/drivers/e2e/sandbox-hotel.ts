@@ -2,7 +2,7 @@ import { REPAIR_HOURS_PER_POINT } from "../../../src/core/domain/repair.ts";
 import pg from "pg";
 import type { Equipment } from "../../../src/core/domain/equipment.ts";
 import type { ResearchLevels } from "../../../src/core/domain/research.ts";
-import type { Http } from "../../../src/infrastructure/croquemotel/croquemotel-gateway.ts";
+import type { Http } from "../../../src/infrastructure/croquemotel/game-api.ts";
 import type { GameHotel } from "../../../src/infrastructure/croquemotel/game-format.ts";
 import { NOON } from "../../dsl/hotel-dsl.ts";
 import { Duration } from "../../../src/core/domain/values/duration.ts";

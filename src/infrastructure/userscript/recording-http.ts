@@ -1,4 +1,4 @@
-import type { Http } from "../croquemotel/croquemotel-gateway.ts";
+import type { Http } from "../croquemotel/game-api.ts";
 
 /** What the game answered to each read, by path. */
 export type GameAnswers = Readonly<Record<string, unknown>>;
