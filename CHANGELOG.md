@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.18.1...croquemotel-optimizer-v0.19.0) (2026-12-30)
+
+
+### Nouveautés
+
+* le service en chambre se fait tout seul, sur option ([#60](https://github.com/cmnemoi/croquemotel-optimizer/issues/60)) ([8f23990](https://github.com/cmnemoi/croquemotel-optimizer/commit/8f23990ab488cdad83290d23a9ecac8092bcf95c))
+
 ## [0.18.1](https://github.com/cmnemoi/croquemotel-optimizer/compare/croquemotel-optimizer-v0.18.0...croquemotel-optimizer-v0.18.1) (2026-12-22)
 
 
